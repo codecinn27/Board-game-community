@@ -3,10 +3,12 @@
 **Date**: 2026-11-27
 **Status**: In Progress
 **Revised**: 2026-11-27, by the engineer: the auth pages change from the violet night sky to the "Cream Table" colors (cream to sand sky, terracotta button) so they match the rest of the site and sit well around Google's white button. Adds AC-14 and build task 9. Behaviour, actions, and security are unchanged.
+**Revised**: 2026-11-28, by the engineer: a person who started with Google and then enters the invite code sees only the Google button (plus a "use email instead" link) on the next page, not the email form. Adds AC-15 and build task 10. The invite gate, the refuse and delete rule (AC-3), and usernames are unchanged.
+**Revised**: 2026-11-30, by the engineer: signing out shows a full screen loading view, "Boxes go back on the shelf" (option C of the [sign out loading canvas](https://claude.ai/artifact/NLiWGkximWtApZAf5qwxqx)). It applies to every member, not only Google members. Adds AC-16 and build task 11. Sign out itself is unchanged.
 
 ## Summary
 
-Members can sign in with Google as well as with email and password. A new person still needs the community invite code first. We use Google's own button and hand its proof of identity (an "ID token", a signed note from Google saying who you are) to Supabase, so Google's screen shows your site and nothing costs money. This brings back the Google option that spec 0010 removed on 2026-11-07.
+Members can sign in with Google as well as with email and password. A new person still needs the community invite code first. We use Google's own button and hand its proof of identity (an "ID token", a signed note from Google saying who you are) to Supabase, so Google's screen shows your site and nothing costs money. This brings back the Google option that spec 0010 removed on 2026-11-07. A person who starts with Google is kept on the Google path after the invite code, so they never see the email form.
 
 ## Context
 
@@ -40,6 +42,8 @@ Not deciding costs little. Email sign in already works, so this is a convenience
 - **AC-12**: With no `NEXT_PUBLIC_GOOGLE_CLIENT_ID` set, no Google button, hint, or script appears and the site behaves as today.
 - **AC-13**: A public Terms of Service page exists at `/terms` in English and Chinese, linked from the register form line and the privacy note, so Google's consent screen can point to it.
 - **AC-14**: Sign in, create account, forgot password, and reset password use the Cream Table colors (option A in [docs/design/sign-in/index.html](../design/sign-in/index.html)): a cream to warm sand sky, dark brown headings, cream clouds, a sage die and a terracotta die, terracotta links and icons, and a solid terracotta submit button. The scene's layout, art, motion, and font stay as spec 0010 describes. Colors stay `--auth-*` tokens and every text pair passes the contrast test.
+- **AC-15**: After the AC-3 refusal, the invite step remembers that the person came from Google (`next` is still kept). After a correct code, create account shows the "use Google" heading, the Google button, the AC-9 hint, and a "Use email and password instead" link, and no email form. The link opens the normal create account form while the pass is still held. Reaching create account any other way (the footer link, or a direct visit) shows the email form with Google underneath, as today. With Google turned off (AC-12), the email form shows. The remembered value only changes what the page shows: it never grants, skips, or extends the invite pass.
+- **AC-16**: After tapping Sign out on `/me`, a full screen view covers the page, header, and tab bar until the home page shows: game boxes on two shelves that pulse one after another, the title "Signing you out", and the line "Putting the games back on the shelf." It appears for email and Google members alike, in English and Chinese, with no sideways scroll at 360px. Screen readers announce the text and skip the art. With reduced motion on, the boxes stay still. The button cannot be tapped twice. No delay is added to make the view last longer.
 
 ## Options considered
 
@@ -114,7 +118,7 @@ Any error in steps 2 to 5 means no session cookie is written.
 |---|---|
 | Has an `email` identity, or `app_metadata.invited` | Member: save session, go to `next` |
 | Neither, valid invite pass | New member: set `invited` first. If that fails, return `generic` and keep the pass. Then fix the display name if needed, delete the pass cookie, save session, send welcome mail, go to `next` |
-| Neither, no valid pass | Refuse: sign out the unsaved session, read the account again, delete it only if it still has neither fact and was created in the last 5 minutes. Redirect to `/sign-in?mode=register&error=googleInvite&next=…` |
+| Neither, no valid pass | Refuse: sign out the unsaved session, read the account again, delete it only if it still has neither fact and was created in the last 5 minutes. Redirect to `/sign-in?mode=register&error=googleInvite&via=google&next=…` |
 
 A failed delete still refuses; log the user id only. The rule reads stored facts, so a later try is refused again. The button ignores further Google callbacks while one is pending.
 
@@ -127,7 +131,24 @@ A failed delete still refuses; log the user id only. The rule reads stored facts
 - Initialize again on every mount, so mode, language, `next`, and nonce are never stale.
 - States: a 44px placeholder while loading; disabled with a spinner after the callback; errors in the form notice style directly above the button; the 8 second give up of AC-9.
 
-**Messages** (both files): `auth.google.or`, `auth.google.hint`, `auth.errors.google`, `auth.errors.googleInvite` (shown on the invite step; add to `NOTICES`), `privacy.handlers.google` (add `google` to `HANDLERS`). Reword `auth.errors.emailTaken` to mention signing in with Google, and `auth.me.googleNote` to cover AC-10.
+**Google path after the invite code** (AC-15):
+- The marker is the query value `via=google`. Only the exact value `google` counts; anything else is dropped. It is a display hint, so a query value is enough (no cookie, no signing): typing it by hand only hides the email form, and the pass check is unchanged.
+- `signInWithGoogle` adds `via: "google"` to the refusal redirect (table above).
+- `SignInContent` reads `via` and passes it to `InviteForm`, which sends it as a hidden `via` field (next to `HiddenContext`).
+- `verifyInvite` forwards `via=google` on its redirect to `mode=register` only when the field is exactly `google`. A wrong code keeps the person on the invite step with the field still set.
+- `SignInContent`, in register mode with a valid pass, `via=google`, and a Google client ID: renders no `RegisterForm`. It shows the heading `auth.register.googleHeading`, the subheading `auth.register.googleSubheading`, the `GoogleButton` (its `key` includes `via`), and a `Link` labelled `auth.register.useEmail` to `/sign-in?mode=register` with `next` kept and no `via`. The link always shows, even while Google's script is loading or after it gives up, so the page is never a dead end.
+- The footer switch link and the "use email" link never carry `via`.
+- A pass that expires on this page: the Google click is refused again (AC-3) and lands on the invite step with `via=google`, so the path repeats.
+
+**Sign out loading view** (AC-16):
+- A new client component, `src/components/auth/sign-out-button.tsx`, replaces the button inside the existing `signOut` form in `me-content.tsx`. It reads `useFormStatus().pending`, disables the button while pending, and then renders the view. The `signOut` action does not change.
+- The view is a fixed layer over the whole screen, above the header (`z-40`) and the bottom tab bar, on `bg-background`, with its content centred.
+- Art, drawn in code (no image files): two shelves of four boxes each. Box fills use the `cover-1` to `cover-6` tokens and the shelf boards use `bg-border`, with no literal colors. It is `aria-hidden`.
+- Motion: a soft opacity pulse, each box starting a little after the one before, set with an inline `style={{ animationDelay }}` (see `src/lib/auth/AGENTS.md`). Only under `motion-safe:`.
+- Text: a `role="status"` block with the title and the line under it.
+- It goes away when the home page replaces `/me`. If the action fails, the existing error page takes over. Without JavaScript the form still signs out, with no view.
+
+**Messages** (both files): `auth.me.signingOutTitle`, `auth.me.signingOutBody` (AC-16), `auth.register.googleHeading`, `auth.register.googleSubheading`, `auth.register.useEmail` (AC-15), `auth.google.or`, `auth.google.hint`, `auth.errors.google`, `auth.errors.googleInvite` (shown on the invite step; add to `NOTICES`), `privacy.handlers.google` (add `google` to `HANDLERS`). Reword `auth.errors.emailTaken` to mention signing in with Google, and `auth.me.googleNote` to cover AC-10.
 
 **Value sourcing**:
 
@@ -148,6 +169,12 @@ A failed delete still refuses; log the user id only. The rule reads stored facts
 | Welcome mail | locale, site URL | action locale, `siteUrl()` |
 | Welcome mail | display name | `profiles.display_name`, read with the admin client inside `after()`; if the read fails, the Google name, else "Member" |
 | `/me` | show password and username | identities include `email` |
+| Invite step, create account | came from Google | query `via`, exactly `google`; set by the refusal redirect, carried by the `InviteForm` hidden field and `verifyInvite` |
+| Create account | Google only view | valid pass and `via=google` and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` set |
+| "Use email instead" link | target | `/sign-in?mode=register`, plus `next` when not `/` |
+| Sign out view | shown or not | `useFormStatus().pending` of the `signOut` form |
+| Sign out view | title and line | `auth.me.signingOutTitle`, `auth.me.signingOutBody`, page locale |
+| Sign out view | box and shelf colors | `cover-1` to `cover-6` and `border` tokens |
 
 **Key invariants**:
 - Our pages never save a session for a Google account without an `email` identity, `invited`, or a valid pass.
@@ -178,6 +205,8 @@ Personal data: Google gives name, email, and picture link. We use name and email
 - Returning and linked: marked user and email identity user pass with no pass and no mail, verifies **AC-4, 5, 7**.
 - Failure: missing nonce cookie, second use of a token, Supabase rejects the token, verifies **AC-8**.
 - Page: Playwright with a dummy client ID and the Google request blocked shows the hint and no gap; Vitest covers the unset variable, verifies **AC-9, 12**.
+- Google path: `verifyInvite` forwards `via=google` only for the exact value and drops any other; the refusal redirect carries it; create account with pass and `via=google` shows the Google button and the "use email" link and no email form; without `via`, or with no client ID, the email form shows. Playwright with Google stubbed: refusal, then code, then the Google only view, then "use email" opens the form, verifies **AC-15**.
+- Sign out view: Vitest shows the view and a disabled button only while pending; Playwright holds the sign out request, checks the view at 360px and 1280px with no sideways scroll, then lands on home signed out, verifies **AC-16**.
 - Real Google by hand (cannot be automated): new, returning, and same email linking on the hosted site, in English and Chinese, at 360px, verifies **AC-1, 5, 10, 11**.
 
 ## Build plan
@@ -193,6 +222,8 @@ Tracer Bullet (one real thread through every layer, then thicken).
 7. Checks: Vitest, Playwright, hand test list, `src/lib/auth/AGENTS.md`, satisfies **AC-1 to AC-12**.
 8. Terms of Service page, both languages, links and a browser check (built 2026-11-27, ahead of the rest), satisfies **AC-13**.
 9. Cream Table colors: new `--auth-*` values in `globals.css`, `--auth-star` and `--auth-die*` tokens, `--auth-magenta` renamed `--auth-fin`, the `/design` preview, and `docs/design.md` (built 2026-11-27), satisfies **AC-14**.
+10. Google path after the invite code: `via` on the refusal redirect, the invite form, and `verifyInvite`; the Google only view in `SignInContent` with the "use email" link; three messages in both languages; Vitest and a Playwright check, satisfies **AC-15**.
+11. Sign out loading view: `sign-out-button.tsx` with the shelf art, its use in `me-content.tsx`, two messages in both languages, Vitest and a Playwright check, satisfies **AC-16**.
 
 ## Consequences
 
@@ -204,7 +235,8 @@ Tracer Bullet (one real thread through every layer, then thicken).
 - One more outside service and setup to look after.
 - Google often refuses to work inside chat app browsers (WhatsApp, WeChat, Instagram) and is blocked in mainland China, so email sign in must stay.
 - The button does not work on Vercel preview addresses or a phone using your computer's number address, because Google needs each address listed.
-- A Google only member has no username sign in.
+- A Google only member has no username sign in. Their generated username stays hidden on `/me` (AC-10), and no member can change a username today (decided 2026-11-28).
+- Create account has one more state (the Google only view) to keep in mind.
 - The two accepted risks above.
 - Spec 0010 AC-4 and AC-16 ("no social sign in buttons") no longer hold.
 
@@ -218,6 +250,7 @@ Tracer Bullet (one real thread through every layer, then thicken).
 - [ ] Native reader check of the new Chinese text, including the Terms of Service.
 - [ ] Read the Terms of Service yourself. It is a plain starting draft, not legal advice.
 - [ ] After deploy, add `https://tabletop.ianhee.com/en/terms` to the Google branding page.
+- [ ] Maybe later: let members change their username on `/me` (its own feature through `/scope`, not part of this spec).
 
 ## References
 
@@ -278,11 +311,4 @@ SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=your-client-id
 you-client-id both the same one use from the client id from google auth platform clients
 
 
-It's the same Client ID as NEXT_PUBLIC_GOOGLE_CLIENT_ID, so you paste one value into both lines.
-
-To find it, go to Google Cloud, switch to your Board Game Shelf project (not "My First Project"), open Google Auth Platform, then Clients, and click the copy icon next to your client. It looks like 123456789-abc123.apps.googleusercontent.com.
-
-
-NEXT_PUBLIC_GOOGLE_CLIENT_ID=123456789-abc123.apps.googleusercontent.com
-SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=123456789-abc123.apps.googleusercontent.com
-There are two names because two things read it: the first is for your website's button, and the second is for the local Supabase on your computer. Neither does anything until the code is built.
+8. add it in vercel environment

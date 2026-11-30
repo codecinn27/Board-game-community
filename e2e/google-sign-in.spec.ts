@@ -94,3 +94,36 @@ test("the button follows the page language (AC-11)", async ({ page }) => {
   ).toBeVisible();
   await noSidewaysScroll(page);
 });
+
+// The refusal itself needs a real token, so this starts at the address the
+// refusal redirects to (the action tests cover that redirect).
+test("after the invite code, a Google starter sees only Google (AC-15)", async ({
+  page,
+}) => {
+  await page.route(SCRIPT, (route) =>
+    route.fulfill({ contentType: "text/javascript", body: STUB }),
+  );
+  await page.goto(
+    "/en/sign-in?mode=register&error=googleInvite&via=google&next=%2Fshelf",
+  );
+  await page
+    .getByLabel("Invite code")
+    .fill(process.env.E2E_INVITE_CODE ?? "local-invite-code-1234");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Join with Google" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Stub Google en" }),
+  ).toBeVisible();
+  await expect(page.getByText("or", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Email", { exact: true })).toHaveCount(0);
+  await noSidewaysScroll(page);
+
+  await page
+    .getByRole("link", { name: "Use email and password instead" })
+    .click();
+  await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/mode=register&next=%2Fshelf$/);
+});

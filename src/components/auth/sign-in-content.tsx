@@ -1,7 +1,9 @@
 import { getMessages, getTranslations } from "next-intl/server";
 import { IntlClientProvider } from "@/i18n/intl-client-provider";
+import { Link } from "@/i18n/navigation";
 import { hasInvitePass } from "@/lib/auth/invite-cookie";
 import { safeNext } from "@/lib/auth/safe-next";
+import { VIA_GOOGLE } from "@/lib/auth/via-google";
 import { requireEnv } from "@/lib/supabase/env";
 import { AuthCard, AuthFooter } from "./auth-scene";
 import { Notice } from "./form-parts";
@@ -49,6 +51,9 @@ export async function SignInContent({
   // No client ID turns Google sign in off. It never shows on the invite step.
   const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
   const showGoogle = !register || hasPass;
+  // A person who started with Google stays on that path after the code (AC-15).
+  const viaGoogle = first(params.via) === VIA_GOOGLE;
+  const googleOnly = hasPass && viaGoogle && Boolean(googleClientId);
 
   // The footer switch keeps the return page (AC-17).
   const query = (mode?: "register") => ({
@@ -58,9 +63,14 @@ export async function SignInContent({
 
   const copy = !register
     ? { title: t("signIn.heading"), subtitle: t("signIn.subheading") }
-    : hasPass
-      ? { title: t("register.heading"), subtitle: t("register.subheading") }
-      : { title: t("invite.heading"), subtitle: t("invite.body") };
+    : googleOnly
+      ? {
+          title: t("register.googleHeading"),
+          subtitle: t("register.googleSubheading"),
+        }
+      : hasPass
+        ? { title: t("register.heading"), subtitle: t("register.subheading") }
+        : { title: t("invite.heading"), subtitle: t("invite.body") };
 
   return (
     <AuthCard title={copy.title} subtitle={copy.subtitle}>
@@ -69,18 +79,28 @@ export async function SignInContent({
           {noticeKey ? <Notice message={t(`errors.${noticeKey}`)} /> : null}
           {!register ? (
             <SignInForm siteKey={siteKey} next={next} />
-          ) : hasPass ? (
+          ) : !hasPass ? (
+            <InviteForm siteKey={siteKey} next={next} viaGoogle={viaGoogle} />
+          ) : googleOnly ? null : (
             <RegisterForm siteKey={siteKey} next={next} />
-          ) : (
-            <InviteForm siteKey={siteKey} next={next} />
           )}
           {googleClientId && showGoogle ? (
             // A new key per mode and return page, so nothing goes stale.
             <GoogleButton
-              key={`${register}:${next}`}
+              key={`${register}:${next}:${viaGoogle}`}
               clientId={googleClientId}
               next={next}
+              divider={!googleOnly}
             />
+          ) : null}
+          {googleOnly ? (
+            // Always there, so a blocked Google script is never a dead end.
+            <Link
+              href={{ pathname: "/sign-in", query: query("register") }}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg px-1 text-center text-sm font-bold text-auth-link underline underline-offset-4 focus-visible:ring-3 focus-visible:ring-auth-ring focus-visible:outline-none"
+            >
+              {t("register.useEmail")}
+            </Link>
           ) : null}
         </div>
       </IntlClientProvider>

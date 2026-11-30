@@ -70,9 +70,18 @@ function loadScript(): Promise<void> {
   return scriptLoad;
 }
 
-type GoogleButtonProps = { clientId: string; next: string };
+type GoogleButtonProps = {
+  clientId: string;
+  next: string;
+  /** The "or" line, for when a form sits above the button. */
+  divider?: boolean;
+};
 
-export function GoogleButton({ clientId, next }: GoogleButtonProps) {
+export function GoogleButton({
+  clientId,
+  next,
+  divider = true,
+}: GoogleButtonProps) {
   const t = useTranslations("auth");
   const locale = useLocale();
   const container = useRef<HTMLDivElement>(null);
@@ -154,14 +163,16 @@ export function GoogleButton({ clientId, next }: GoogleButtonProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div
-        aria-hidden
-        className="flex items-center gap-3 text-sm text-auth-ink-muted"
-      >
-        <span className="h-px flex-1 bg-current opacity-30" />
-        {t("google.or")}
-        <span className="h-px flex-1 bg-current opacity-30" />
-      </div>
+      {divider ? (
+        <div
+          aria-hidden
+          className="flex items-center gap-3 text-sm text-auth-ink-muted"
+        >
+          <span className="h-px flex-1 bg-current opacity-30" />
+          {t("google.or")}
+          <span className="h-px flex-1 bg-current opacity-30" />
+        </div>
+      ) : null}
       <FormError error={state.error} />
       <div className="relative min-h-11">
         {/* Google draws inside this box; React never renders into it. */}

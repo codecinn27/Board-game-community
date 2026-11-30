@@ -35,6 +35,8 @@ Pages: `src/app/[locale]/{sign-in,forgot-password,reset-password,me,privacy}/`. 
 - The scene's look and motion rules (art, rockets in flight, tokens, `authSceneClass` as a plain string) live in the "Auth Dice Galaxy scene" section of [docs/design.md](../../../docs/design.md); change them there along with the code.
 - Stagger scene animations with an inline `style={{ animationDelay }}`, never an `[animation-delay:…]` class: `motion-safe:animate-auth-*` emits the `animation` shorthand later and resets the class delay to 0 (the five exhaust puffs stacked into one this way).
 - Google sign in: `signInWithGoogle` exchanges the token on a client that saves nothing, and calls `setSession` on the cookie client only after the gate. Member means an `email` identity or `app_metadata.invited` (written only by the admin client); never read it from `user_metadata`. Never delete an account that has either fact. Never log the token, nonce, email, or name.
+- A Google refusal adds `via=google` ([via-google.ts](via-google.ts)); the invite form and `verifyInvite` carry it so create account shows only the Google button and a "use email" link. It is a display hint only: never let it affect the invite pass.
+- Sign out shows a full screen shelf of game boxes while it runs (`src/components/auth/sign-out-button.tsx`, `useFormStatus`), so it must stay inside the `signOut` form.
 - `NEXT_PUBLIC_GOOGLE_CLIENT_ID` empty turns Google off. The Google client must list each origin, so the button does not work on preview or LAN addresses. Browser checks stub Google's script (`e2e/google-sign-in.spec.ts`).
 
 ## Gotchas

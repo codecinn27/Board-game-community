@@ -1,6 +1,5 @@
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { signOut, updatePassword } from "@/app/[locale]/me/actions";
-import { Button } from "@/components/ui/button";
 import { IntlClientProvider } from "@/i18n/intl-client-provider";
 import { Link, redirect } from "@/i18n/navigation";
 import { getViewer } from "@/lib/auth/viewer";
@@ -9,6 +8,7 @@ import { getUsername } from "@/lib/supabase/usernames";
 import { AuthHeading } from "./auth-layout";
 import { DisplayNameForm } from "./display-name-form";
 import { PasswordForm } from "./password-form";
+import { SignOutButton } from "./sign-out-button";
 
 /**
  * The `/me` body. It reads the session, so it runs under Suspense. A guest is
@@ -99,13 +99,7 @@ export async function MeContent() {
 
       <form action={signOut}>
         <input type="hidden" name="locale" value={locale} />
-        <Button
-          type="submit"
-          variant="outline"
-          className="h-11 w-full text-base"
-        >
-          {t("signOut")}
-        </Button>
+        <SignOutButton />
       </form>
     </IntlClientProvider>
   );

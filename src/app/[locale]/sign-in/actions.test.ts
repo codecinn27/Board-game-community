@@ -148,6 +148,27 @@ describe("verifyInvite", () => {
   });
 });
 
+describe("verifyInvite on the Google path (spec 0015, AC-15)", () => {
+  async function target(extra: Record<string, string>) {
+    const { verifyInvite } = await import("./actions");
+    const values = { code: "right-code-123", turnstileToken: "t", ...extra };
+    return verifyInvite({}, form(values)).then(
+      () => "no redirect",
+      (error: Error) => error.message,
+    );
+  }
+
+  it("forwards via=google and keeps next", async () => {
+    expect(await target({ via: "google", next: "/shelf" })).toContain(
+      '"query":{"mode":"register","via":"google","next":"/shelf"}',
+    );
+  });
+
+  it.each(["", "Google", "email", "google "])("drops via=%j", async (via) => {
+    expect(await target({ via })).not.toContain('"via"');
+  });
+});
+
 describe("signUpWithEmail", () => {
   it("is refused without an invite pass", async () => {
     const { signUpWithEmail } = await import("./actions");
@@ -552,7 +573,7 @@ describe("signInWithGoogle", () => {
 
   it("refuses and deletes a new account with no pass, keeping next", async () => {
     await expect(run()).rejects.toThrow(
-      '"query":{"mode":"register","error":"googleInvite","next":"/shelf"}',
+      '"query":{"mode":"register","error":"googleInvite","via":"google","next":"/shelf"}',
     );
     expect(unsaved.signOut).toHaveBeenCalledWith({ scope: "local" });
     expect(adminAuth.deleteUser).toHaveBeenCalledWith(id);
