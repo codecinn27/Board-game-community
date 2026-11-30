@@ -263,11 +263,11 @@ Keeps the nav for places to go, and puts the Add action where it is used.
 Add leaves the bottom bar and the desktop header, and becomes a round plus button floating at the bottom right of the shelf page.
 **Done when:** no page shows Add in the nav, every signed in member sees the floating button on the shelf only, it opens the Add page, guests see none, and it never hides the last row of games.
 - [x] Design it (spec): `/architect add button on the shelf`
-- [ ] Build it: `/develop add button on the shelf`
-  - [ ] Floating button on the shelf for members, with messages in both languages (AC-2 to 5, 7, 9)
-  - [ ] Remove Add from the nav and its unused styles, update `/design` and tests (AC-1)
-  - [ ] Browser checks at 360 and 1280, and docs (AC-4, 6, 8, 9)
-Spec [0017](../specs/0017-shelf-add-button.md)
+- [x] Build it: `/develop add button on the shelf`
+  - [x] Floating button on the shelf for members, with messages in both languages (AC-2 to 5, 7, 9)
+  - [x] Remove Add from the nav and its unused styles, update `/design` and tests (AC-1)
+  - [x] Browser checks at 360 and 1280, and docs (AC-4, 6, 8, 9)
+Spec [0017](../specs/0017-shelf-add-button.md), code in `src/components/shelf/add-game-button.tsx` and `src/lib/app-shell/`
 
 ## Slice 3: Fill game details from online
 

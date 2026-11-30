@@ -38,7 +38,7 @@ export async function BottomTabBar({
               href={tab.href}
               icon={tab.icon}
               label={tab.label}
-              variant={tab.raised ? "raised" : "tab"}
+              variant="tab"
               pathname={pathname}
             />
           </li>

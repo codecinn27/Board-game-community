@@ -8,7 +8,6 @@
     "tabs": {
       "home": "首页",
       "shelf": "游戏架",
-      "add": "添加",
       "review": "审核",
       "signIn": "登录",
       "me": "我的"
@@ -66,6 +65,7 @@
       "description": "群组拥有的所有桌游。"
     },
     "heading": "游戏架",
+    "add": "添加游戏",
     "count": "{count, plural, other {# 款游戏}}",
     "switch": {
       "label": "显示方式",

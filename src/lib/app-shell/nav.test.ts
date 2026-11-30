@@ -12,20 +12,19 @@ describe("visibleTabs", () => {
     ]);
   });
 
-  it("gives a member home, shelf, add, and me", () => {
+  // Spec 0017, AC-1.
+  it("gives a member home, shelf, and me, with no add", () => {
     expect(visibleTabs("member").map((i) => i.key)).toEqual([
       "home",
       "shelf",
-      "add",
       "me",
     ]);
   });
 
-  it("gives an admin the member tabs plus review, between add and me", () => {
+  it("gives an admin the member tabs plus review, between shelf and me", () => {
     expect(visibleTabs("admin").map((i) => i.key)).toEqual([
       "home",
       "shelf",
-      "add",
       "review",
       "me",
     ]);
@@ -44,18 +43,16 @@ describe("visibleTabs", () => {
     ]);
   });
 
-  it("orders the member set home, shelf, add, me", () => {
+  it("orders the member set home, shelf, me", () => {
     expect(visibleTabs("member", allOn).map((i) => i.key)).toEqual([
       "home",
       "shelf",
-      "add",
       "me",
     ]);
   });
 
   it("never shows a member item to a guest", () => {
     const guestKeys = visibleTabs("guest", allOn).map((i) => i.key);
-    expect(guestKeys).not.toContain("add");
     expect(guestKeys).not.toContain("me");
   });
 
@@ -73,10 +70,6 @@ describe("visibleTabs", () => {
 
   it("skips disabled items", () => {
     expect(visibleTabs("member", [])).toEqual([]);
-  });
-
-  it("marks only add as raised", () => {
-    expect(allOn.filter((i) => i.raised).map((i) => i.key)).toEqual(["add"]);
   });
 
   it("has unique keys", () => {

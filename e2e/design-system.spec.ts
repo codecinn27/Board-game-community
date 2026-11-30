@@ -72,7 +72,7 @@ test("the phone shows a bottom bar with Home and Shelf, Home active", async ({
   await expect(page.getByRole("link", { name: "Game Shelf" })).toBeVisible();
 });
 
-test("/design previews both tab sets with the raised Add and an active Shelf", async ({
+test("/design previews both tab sets with no Add and an active Shelf", async ({
   page,
 }, testInfo) => {
   await page.goto("/en/design");
@@ -86,7 +86,7 @@ test("/design previews both tab sets with the raised Add and an active Shelf", a
   // Each preview has a bottom bar, plus header links from 768px up.
   const desktop = testInfo.project.name.startsWith("desktop");
   await expect(bars).toHaveCount(desktop ? 4 : 2);
-  await expect(page.getByRole("link", { name: "Add" }).first()).toBeAttached();
+  await expect(previews.getByRole("link", { name: "Add" })).toHaveCount(0);
   const active = previews.locator('a[aria-current="page"]');
   await expect(active.first()).toContainText("Shelf");
 });
@@ -117,7 +117,6 @@ test("/design walks the member header links in order at desktop", async ({
     "Game Shelf",
     "Home",
     "Shelf",
-    "Add",
     "Me",
   ]);
 

@@ -5,13 +5,11 @@ import {
   House,
   LibraryBig,
   LogIn,
-  Plus,
   ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 import { Suspense, useSyncExternalStore } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
-import { buttonVariants } from "@/components/ui/button";
 import { isActiveTab, type NavIcon } from "@/lib/app-shell/nav";
 import { cn } from "@/lib/utils";
 
@@ -20,23 +18,18 @@ import { cn } from "@/lib/utils";
 const icons: Record<NavIcon, LucideIcon> = {
   House,
   LibraryBig,
-  Plus,
   ShieldCheck,
   LogIn,
   CircleUser,
 };
 
-export type NavLinkVariant = "tab" | "inline" | "raised" | "action";
+export type NavLinkVariant = "tab" | "inline";
 
 type NavLinkProps = {
   href: string;
   icon: NavIcon;
   label: string;
-  /**
-   * tab: bottom bar item. inline: desktop header link.
-   * raised: the bottom bar's round center action. action: the same action as a
-   * button in the desktop header.
-   */
+  /** tab: bottom bar item. inline: desktop header link. */
   variant: NavLinkVariant;
   /** Overrides the real path, for the `/design` preview. */
   pathname?: string;
@@ -99,45 +92,6 @@ function NavLinkView({
   active,
 }: NavLinkProps & { active: boolean }) {
   const Icon = icons[icon];
-
-  if (variant === "raised") {
-    return (
-      <Link
-        href={href}
-        aria-current={active ? "page" : undefined}
-        className={cn(
-          "group flex min-h-11 min-w-11 flex-1 flex-col items-center justify-start gap-1 rounded-lg pt-0 text-xs font-medium text-muted-foreground",
-          focusRing,
-          active && "text-primary",
-        )}
-      >
-        <span
-          aria-hidden
-          className="-mt-3 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out motion-safe:group-active:scale-95"
-        >
-          <Icon className="size-6" />
-        </span>
-        <span>{label}</span>
-      </Link>
-    );
-  }
-
-  if (variant === "action") {
-    return (
-      <Link
-        href={href}
-        aria-current={active ? "page" : undefined}
-        className={cn(
-          buttonVariants({ variant: "default" }),
-          "min-h-11 min-w-11 gap-2 px-4 text-sm",
-          focusRing,
-        )}
-      >
-        <Icon aria-hidden className="size-5" />
-        {label}
-      </Link>
-    );
-  }
 
   if (variant === "inline") {
     return (

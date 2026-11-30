@@ -27,7 +27,7 @@ export async function AppShell({ children }: AppShellProps) {
           // The paddings are variables so a full bleed block (the auth clay
           // scene) can cancel them exactly.
           "mx-auto flex w-full max-w-screen-2xl flex-1 flex-col px-(--page-gutter) pt-(--main-pt) pb-(--main-pb) [--main-pb:2.5rem] [--main-pt:1.5rem]",
-          // Clears the 64px bar, the raised Add, and the iPhone home indicator.
+          // Clears the 64px bar and the iPhone home indicator.
           hasBottomBar &&
             "[--main-pb:calc(5.5rem+env(safe-area-inset-bottom))] md:[--main-pb:2.5rem]",
         )}

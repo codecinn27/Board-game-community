@@ -17,7 +17,6 @@ export type ShellTab = {
   href: string;
   icon: NavIcon;
   label: string;
-  raised: boolean;
 };
 
 /**
@@ -36,6 +35,5 @@ export async function getShellTabs(
     href: item.href,
     icon: item.icon,
     label: t(item.labelKey),
-    raised: item.raised,
   }));
 }

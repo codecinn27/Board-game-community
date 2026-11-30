@@ -1,7 +1,7 @@
 # 0017. Move Add game from the nav to a floating button on the shelf
 
 **Date**: 2026-12-01
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 
@@ -106,11 +106,11 @@ The button is a server component (rendered on the server, no extra browser code)
 
 Ordered so members always have a way to add a game.
 
-1. Add `shelf.add` to `messages/en.json` and `messages/zh.json`, create `AddGameButton` with a test for guest and member (including a disabled one), and place it on the shelf page, satisfies **AC-2**, **AC-3**, **AC-4**, **AC-5**, **AC-7**, **AC-9**
-2. Remove the nav entry: the `add` item, the `add` key, and the `Plus` icon in `src/lib/app-shell/nav.ts`; the `raised` field there and in `shell-tabs.ts`; the `raised` and `action` variants in `nav-link.tsx`, `bottom-tab-bar.tsx`, and `site-header.tsx`; `shell.tabs.add` in both message files; the comment in `app-shell.tsx`. Update `nav.test.ts`, satisfies **AC-1**
-3. Update `/design` (the "raised Add" radius note and anything its previews expect) and `e2e/design-system.spec.ts` (test name, Add link check, member header order Home, Shelf, Me), satisfies **AC-1**
-4. Browser check for the button at 360px and 1280px: member and guest, scroll to the end, sheet open, `pnpm build` still prerenders the shelf, satisfies **AC-4**, **AC-6**, **AC-8**, **AC-9**
-5. Update the docs: `docs/design.md` (replace the raised Add rules with the shelf's floating button), root `AGENTS.md` (nav and shelf rules), and `src/lib/auth/AGENTS.md` (the shelf button now reads the session too), satisfies **AC-1**, **AC-2**
+1. [x] Add `shelf.add` to `messages/en.json` and `messages/zh.json`, create `AddGameButton` with a test for guest and member (including a disabled one), and place it on the shelf page, satisfies **AC-2**, **AC-3**, **AC-4**, **AC-5**, **AC-7**, **AC-9**
+2. [x] Remove the nav entry: the `add` item, the `add` key, and the `Plus` icon in `src/lib/app-shell/nav.ts`; the `raised` field there and in `shell-tabs.ts`; the `raised` and `action` variants in `nav-link.tsx`, `bottom-tab-bar.tsx`, and `site-header.tsx`; `shell.tabs.add` in both message files; the comment in `app-shell.tsx`. Update `nav.test.ts`, satisfies **AC-1**
+3. [x] Update `/design` (the "raised Add" radius note and anything its previews expect) and `e2e/design-system.spec.ts` (test name, Add link check, member header order Home, Shelf, Me), satisfies **AC-1**
+4. [x] Browser check for the button at 360px and 1280px: member and guest, scroll to the end, sheet open, `pnpm build` still prerenders the shelf, satisfies **AC-4**, **AC-6**, **AC-8**, **AC-9**
+5. [x] Update the docs: `docs/design.md` (replace the raised Add rules with the shelf's floating button), root `AGENTS.md` (nav and shelf rules), and `src/lib/auth/AGENTS.md` (the shelf button now reads the session too), satisfies **AC-1**, **AC-2**
 
 ## Consequences
 

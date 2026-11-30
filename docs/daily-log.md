@@ -2,6 +2,10 @@
 
 One high level sentence per feature built each day, newest first. Written from the git history.
 
+## 2026-12-01
+
+- Add button on the shelf: Add left the nav and is now a floating plus button on the shelf for signed in members.
+
 ## 2026-11-30
 
 - Super admin: a community page to change or remove the invite code and choose admins, built and tested locally, not released yet.

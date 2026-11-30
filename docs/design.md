@@ -39,7 +39,7 @@ The site is always light: tokens sit in `:root` with `color-scheme: light`, and 
 |---|---|
 | `background` / `foreground` | page and body text (cream / warm charcoal) |
 | `card`, `popover` (+ `-foreground`) | cards, sheets, menus, the bottom bar |
-| `primary` / `primary-foreground` | terracotta: main buttons, active tab, links, the raised Add |
+| `primary` / `primary-foreground` | terracotta: main buttons, active tab, links, the shelf's Add button |
 | `secondary` / `secondary-foreground` | sand: quiet buttons, chips |
 | `muted` / `muted-foreground` | skeletons and subtle fills / secondary text and stats |
 | `accent` / `accent-foreground` | hover and pressed surfaces |
@@ -77,10 +77,10 @@ Numbers in stats and scores use `tabular-nums`.
 
 ## Shape, elevation, motion, icons
 
-- Radius base `--radius: 0.75rem`. Cards and sheets `rounded-xl`; buttons and inputs `rounded-lg`; chips and score buttons `rounded-md`; the raised Add `rounded-full`.
-- Flat by default with a `border`. Only the bottom bar (`shadow-sm`) and the raised Add (`shadow-md`) carry a shadow. Cards may lift on hover, on pointer devices only.
+- Radius base `--radius: 0.75rem`. Cards and sheets `rounded-xl`; buttons and inputs `rounded-lg`; chips and score buttons `rounded-md`; the shelf's Add button `rounded-full`.
+- Flat by default with a `border`. Only the bottom bar (`shadow-sm`) and the shelf's Add button (`shadow-md`) carry a shadow. Cards may lift on hover, on pointer devices only.
 - Motion: 150 to 200ms ease out for press and hover, always behind `motion-safe:` so reduced motion turns it off.
-- Icons: lucide. 20px (`size-5`) in tabs and buttons, 24px (`size-6`) for the raised Add and the brand mark. The brand mark is `Dices`. Decorative icons get `aria-hidden`.
+- Icons: lucide. 20px (`size-5`) in tabs and buttons, 24px (`size-6`) for the shelf's Add button and the brand mark. The brand mark is `Dices`. Decorative icons get `aria-hidden`.
 
 ## Components
 
@@ -88,11 +88,15 @@ Numbers in stats and scores use `tabular-nums`.
 
 Code in [`src/components/app-shell/`](../src/components/app-shell/); tabs in [`src/lib/app-shell/nav.ts`](../src/lib/app-shell/nav.ts).
 
-- **Header**: sticky, 56px, translucent `bg-background` with blur and a bottom border. Wordmark (`Dices` + `shell.brand`) links to `/`. From `md` up it also shows the tabs as inline links, the member Add as a primary button.
-- **Bottom tab bar**: phones only, fixed to the bottom, 64px plus the iPhone safe area, `bg-card`, top border, `shadow-sm`. Icon above label, equal widths. The member Add sits in the center as a 56px round primary button raised 12px. It comes after `<main>` so keyboard order is header, main, bar.
+- **Header**: sticky, 56px, translucent `bg-background` with blur and a bottom border. Wordmark (`Dices` + `shell.brand`) links to `/`. From `md` up it also shows the tabs as inline links.
+- **Bottom tab bar**: phones only, fixed to the bottom, 64px plus the iPhone safe area, `bg-card`, top border, `shadow-sm`. Icon above label, equal widths. Tabs are places to go, never actions. The bar comes after `<main>` so keyboard order is header, main, bar.
 - **Two tab rule**: the bar and the inline links render only when the viewer has 2 or more enabled tabs. When the bar renders, `<main>` gets matching bottom padding so nothing hides behind it.
 - **Active tab**: `aria-current="page"`, primary color, an indicator bar on top (tabs) or underneath (header links).
 - **Adding a page to the nav**: flip its `enabled` flag in `nav.ts`. Don't add tabs anywhere else. The shell owns the page's only `<main>`; pages render a plain wrapper.
+
+### Shelf Add button (spec 0017)
+
+Code in [`src/components/shelf/add-game-button.tsx`](../src/components/shelf/add-game-button.tsx). Signed in members only, on the shelf page only: a 56px round primary button with a `Plus` and `shadow-md`, fixed at the bottom right on the page gutter (above the bottom bar and the home indicator on phones). It sits under the bar, the header, and the game sheet (`z-30`), and brings a spacer so the last row of games scrolls clear of it.
 
 ### Game card (feature 8)
 

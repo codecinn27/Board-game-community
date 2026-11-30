@@ -28,7 +28,7 @@ Pages: `src/app/[locale]/{sign-in,forgot-password,reset-password,me,privacy}/`. 
 ## Conventions
 
 - Check the session with `getClaims()` or `getUser()`, never `getSession()`.
-- Only the nav (`ShellHeader`, `ShellBottomBar`) and the auth pages read the session, each under `Suspense`; cached pages must not read cookies.
+- Only the nav (`ShellHeader`, `ShellBottomBar`), the shelf's Add button (`AddGameButton`), and the auth pages read the session, each under `Suspense`; cached pages must not read cookies.
 - `next` has no language prefix and goes through `safeNext()` at every use, not only where it is read.
 - A Turnstile token works once. When Supabase also checks it (sign in, sign up, reset), do not call `verifyTurnstile` too; `verifyInvite` has no Supabase call, so it does. Forms remount the widget after each answer (`useAuthForm`).
 - Role and status are never read from user editable metadata.
