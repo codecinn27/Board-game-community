@@ -60,7 +60,7 @@ export async function SiteHeader({
                       href={tab.href}
                       icon={tab.icon}
                       label={tab.label}
-                      variant={tab.raised ? "action" : "inline"}
+                      variant="inline"
                       pathname={pathname}
                     />
                   </li>

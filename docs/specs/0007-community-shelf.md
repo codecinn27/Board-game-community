@@ -3,6 +3,13 @@
 **Date**: 2026-11-01
 **Status**: Accepted
 
+## Update: 2026-12-01
+
+- All games cards now show players, duration, and owner count, one per line (AC-2, AC-16). The star rating left the card and stays in the game sheet.
+- Card design A, "Detail lines", was picked on the [design canvas](https://claude.ai/artifact/LajFx8x351GDrnRWnbhowV).
+- A player or duration line is hidden when either end of its range is missing.
+- Spacing fix: the card no longer keeps an empty second line under a one line name. The facts follow the name after 6px, so they do not line up across a row.
+
 ## Summary
 
 `/shelf` becomes the real shelf: a grid of every game the group owns, listed A to Z, with a two option switch (All games, By owner) built to the approved canvas mock. It reads the same typed dummy data as the home page, so feature 21 can later swap the reads for Supabase without touching the components. The work is split in two parts of one feature: part 1 builds the All games grid, the switch, and the empty, loading, and error states, with By owner showing a placeholder; part 2 builds the By owner view itself and is specced here so nothing is invented later.
@@ -27,7 +34,8 @@ The project runs Next.js with Cache Components on (`cacheComponents: true`), so 
 
 *Part 1: All games*
 - **AC-1**: `/en/shelf` and `/zh/shelf` render an `h1` "Shelf" with the game count next to it ("12 games"), the view switch, and a grid with one card per game. Each card is one whole link (cover tile, name, and meta row) to `/games/{id}` in the current language, through `Link` from `@/i18n/navigation`. Until feature 9 ships, that path shows the translated 404.
-- **AC-2**: A card shows the `CoverTile` (decorative, `aria-hidden`), the name clamped to 2 lines, and one meta row. The meta row has the owner count with a `Users` icon (visible as an icon and a number, with `sr-only` text so screen readers hear "1 owner" or "2 owners", pluralized in both languages) and, only when `avg_recommendation` is not null, a star with the average to exactly one decimal (8.0, not 8), whose visible text is `aria-hidden` and followed by `sr-only` text, so screen readers hear "8.5 out of 10". A game with no average shows no rating text at all (Just One shows only its owner count).
+- **AC-2** (amended 2026-12-01): A card shows the `CoverTile` (decorative, `aria-hidden`), the name clamped to 2 lines, and up to three facts: owner count (`Users` icon), players, and duration. Every fact is readable without color or icon alone: the visible short form is `aria-hidden` and followed by `sr-only` text, so screen readers hear "2 owners", "3 to 6 players", and "30 to 45 minutes", pluralized in both languages. The card shows no star and no rating text, rated or not; the rating stays in the game sheet.
+- **AC-16** (added 2026-12-01): Players and duration come from `players_min`/`players_max` and `play_time_min`/`play_time_max`, read with `formatRange` (the same rule as the game sheet): two different values show as a range ("3–6 players", "30–45 min"), equal values show as one number ("4 players", "30 min"). When either value of a pair is null, that fact is left out (no "?", no empty slot with an icon). At 360px wide, in both languages, no fact is cut off or overflows its card. The facts sit directly under the name (no empty second line), so in a row with names of different lengths they do not line up. The By owner view is unchanged.
 - **AC-3**: Cards are ordered by name A to Z: names compared by code point (not by UTF-16 unit) after lowercasing, ties by `id` ascending. The order is the same in `/en` and `/zh`. With the dummy data it is: Ark Nova, Azul, Cascadia, Codenames, Dixit, Just One, Magical Athlete, SETI, Splendor, Ticket to Ride, Wingspan, 三国杀.
 - **AC-4**: The grid has 2 columns below `sm` (640px), 3 from `sm`, 6 from `md` (768px), and 10 from `xl` (1280px). Tiles are square. At 360px wide there is no horizontal page scroll in either language, and every card and switch item is at least 44px tall.
 - **AC-5**: The switch is a `nav` with two links, "All games" and "By owner", styled as a two part segmented control. "All games" goes to `/shelf`, "By owner" to `/shelf?view=owner`, both in the current language. The current one has `aria-current="page"`. Any other `view` value, a repeated `view`, or no value shows All games. The language menu keeps the query, so the chosen view survives a language change.
@@ -112,7 +120,11 @@ export type ShelfCard = {
   name: string;
   coverTint: string | null;
   ownerCount: number;
-  avgRecommendation: number | null;
+  avgRecommendation: number | null; // not drawn on the card; the sheet preview still uses it
+  playersMin: number | null;
+  playersMax: number | null;
+  playTimeMin: number | null;
+  playTimeMax: number | null;
 };
 // part 2
 export type OwnerGame = { id: number; name: string; coverTint: string | null };
@@ -151,7 +163,8 @@ Relationships: owner `game_id` to game `id` (N:1), owner `member_id` to profile 
 | Header | game count "12 games" | `ShelfData.games.length` |
 | Card | name, cover tint | `ShelfGame.name`, `ShelfGame.cover_tint` |
 | Card | owner count | derived: count of `DummyOwner` rows with that `game_id` |
-| Card | average, one decimal | `ShelfGame.avg_recommendation`, formatted by `format.number` with 1 fixed decimal; hidden when null |
+| Card | players | `players_min`, `players_max` from `game_stats` through `formatRange`; hidden when either is null |
+| Card | duration in minutes | `play_time_min`, `play_time_max` from `game_stats` through `formatRange`; hidden when either is null |
 | Card | link target | `/games/{ShelfGame.id}` through `@/i18n/navigation` |
 | Card | tile letter and colors | `coverInitial(name)` and `coverTheme(cover_tint)` through `CoverTile` (spec 0006, AC-6) |
 | Order | A to Z | `compareNames(name)`, then `id` ascending |
@@ -184,7 +197,13 @@ Relationships: owner `game_id` to game `id` (N:1), owner `member_id` to profile 
 | `shelf.switch.all` | All games | 全部游戏 |
 | `shelf.switch.owner` | By owner | 按主人 |
 | `shelf.card.owners` | `{count, plural, one {# owner} other {# owners}}` | `{count, plural, other {# 位主人}}` |
-| `shelf.card.ratingLabel` | `{rating} out of 10` | `{rating} 分（满分 10）` |
+| `shelf.card.players` | `{count, plural, one {# player} other {# players}}` | `{count} 人` |
+| `shelf.card.playersRange` | `{min}–{max} players` | `{min}–{max} 人` |
+| `shelf.card.playersRangeLabel` | `{min} to {max} players` | `{min} 到 {max} 位玩家` |
+| `shelf.card.minutes` | `{count} min` | `{count} 分钟` |
+| `shelf.card.minutesLabel` | `{count, plural, one {# minute} other {# minutes}}` | `{count} 分钟` |
+| `shelf.card.minutesRange` | `{min}–{max} min` | `{min}–{max} 分钟` |
+| `shelf.card.minutesRangeLabel` | `{min} to {max} minutes` | `{min} 到 {max} 分钟` |
 | `shelf.empty.title` | The shelf is empty | 游戏架还是空的 |
 | `shelf.empty.body` | Nobody has added a game yet. Members can add the games they own, and they show up here. | 还没有人添加游戏。成员可以添加自己拥有的游戏，它们会显示在这里。 |
 | `shelf.loading` | Loading games | 正在加载游戏 |
@@ -195,14 +214,14 @@ Relationships: owner `game_id` to game `id` (N:1), owner `member_id` to profile 
 | `shelf.byOwner.soon.body` (part 1 only) | Soon you will see each member's games here. | 很快就能在这里看到每位成员的游戏。 |
 | `shelf.byOwner.count` (part 2) | `{count, plural, one {# game} other {# games}}` | `{count, plural, other {# 款游戏}}` |
 
-The average goes through `format.number(avg, { minimumFractionDigits: 1, maximumFractionDigits: 1 })`, with the accessible label on its wrapper and the star `aria-hidden`. `ShelfError` is presentational and takes its title, body, and retry label as props; `ShelfLoader` passes them from the server translations. The backstop `error.tsx` is a client component, so the `shelf.error` namespace is added to the picked namespaces the existing `IntlClientProvider` in `src/app/[locale]/layout.tsx` already sends (alongside `common.time`). No nested provider is created, because a nested one replaces its parent's messages and would drop `common.time`.
+Numbers go through `format.number`; a range is joined with an en dash, as in the sheet. `shelf.card.ratingLabel` is removed if nothing else reads it. The exact visible wording may follow the picked design. `ShelfError` is presentational and takes its title, body, and retry label as props; `ShelfLoader` passes them from the server translations. The backstop `error.tsx` is a client component, so the `shelf.error` namespace is added to the picked namespaces the existing `IntlClientProvider` in `src/app/[locale]/layout.tsx` already sends (alongside `common.time`). No nested provider is created, because a nested one replaces its parent's messages and would drop `common.time`.
 
 **Layout** (from the mock; Tailwind values are the intent, `/develop` may round to the scale):
 - Page wrapper: the shell already provides the gutter, `max-w-6xl`, and the bottom padding for the tab bar. Sections use `gap-4` on a phone and `gap-6` from `md`.
 - Heading row: `h1` 24px semibold on a phone, 30px from `md`; the count is a sibling `<p>` beside it (not inside the `h1`) in `text-muted-foreground`, 14 to 15px. From `md` the switch sits right on the same row, 300px wide; on a phone it is full width on its own row.
 - Switch: a `nav` with `aria-label` from `shelf.switch.label`, container `rounded-xl bg-muted p-1`, two equal items each `min-h-11 rounded-lg` with the current one `bg-card shadow-sm` and `font-semibold`; items are links, so focus rings follow the project style.
 - Grid: `grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 md:grid-cols-6 md:gap-x-4 xl:grid-cols-10`.
-- Card: `CoverTile` `rounded-xl`, `gap-2`; name `font-semibold` clamped to 2 lines and given room for 2 lines so a row of cards stays level; meta row 13px `text-muted-foreground`, tabular numbers, rating in `text-foreground` semibold with a primary colored star.
+- Card: `CoverTile` `rounded-xl`, `gap-2`; name `font-semibold` clamped to 2 lines with no reserved second line, so the facts follow the last line of the name after a 6px gap (`gap-1.5`); then one fact per line in the order players (`Dices`), duration (`Clock`), owners (`Users`): 13px `text-muted-foreground`, tabular numbers, 20px line, 2px between lines, 6px icon gap. On cards narrower than 120px the icons are hidden and the words carry the meaning. The skeleton takes the same footprint.
 - Empty and error blocks: shadcn `Empty`, about 96px below the heading on a phone, centered, text centered, icon in a 72px round `bg-muted` (error: `destructive` icon).
 - Part 2 sections: `gap-7` between members; heading row with 36px avatar; strip `gap-2.5` on a phone and `gap-3.5` from `md`, bleeding to the screen edge on a phone like `JustAdded`.
 
@@ -247,6 +266,13 @@ Order follows the project default, Tracer Bullet: the thin thread (read layer, t
 7. [x] `ShelfEmpty` (both views), `ShelfError`, the catch in `ShelfLoader`, the backstop `error.tsx` using `retry()`, and adding the `shelf.error` namespace to the locale layout's provider, satisfies **AC-7**, **AC-9**.
 8. [x] Keep `generateMetadata` and `getAlternates("/shelf")`; add previews of the skeleton, empty, and error blocks to `/design`, satisfies **AC-8**, **AC-9**, **AC-10**.
 9. [x] Vitest component tests for AC-7 to AC-9; browser checks in `e2e/shelf.spec.ts` (360px and 1280px, light theme, both languages) for AC-1 to AC-6; update `e2e/home.spec.ts` where it expects the tracer page, satisfies **AC-1** to **AC-9**.
+
+*Amendment 2026-12-01: players and duration on the card*
+
+13. [x] Pick one of the three card designs and copy its sizes into *Layout*.
+14. [x] Read the four player and time columns in `fetchShelfGames`, carry them through `ShelfGame` and `ShelfCard`, update fixtures and builder tests, satisfies **AC-16**.
+15. [x] Redraw `ShelfCard` and `ShelfSkeleton`, add the messages in `en.json` and `zh.json`, update card and browser tests and `/design`, satisfies **AC-2**, **AC-16**.
+16. [x] Update the "Game card" paragraph in `docs/design.md`.
 
 *Part 2: By owner (later strand of this feature)*
 10. [x] Extend `buildShelfData` with `owners: OwnerShelf[]` (members A to Z, games A to Z, members with no games left out) and tests, satisfies **AC-13**.

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// Spec 0007, AC-1 to AC-6.
+// Spec 0007, AC-1 to AC-6, AC-16.
 
 const order = [
   "Ark Nova",
@@ -25,7 +25,8 @@ const copy = {
     members: ["Arif", "Jun", "Mei", "Sara"],
     counts: ["5 games", "5 games", "5 games", "6 games"],
     owners: "4 owners",
-    rating: "8.7 out of 10",
+    players: "1 to 4 players",
+    minutes: "40 to 160 minutes",
   },
   zh: {
     count: "12 款游戏",
@@ -34,7 +35,8 @@ const copy = {
     members: ["Arif", "Jun", "Mei", "Sara"],
     counts: ["5 款游戏", "5 款游戏", "5 款游戏", "6 款游戏"],
     owners: "4 位主人",
-    rating: "8.7 分（满分 10）",
+    players: "1 到 4 位玩家",
+    minutes: "40 到 160 分钟",
   },
 } as const;
 
@@ -68,13 +70,11 @@ for (const locale of ["en", "zh"] as const) {
       );
 
       const seti = page.getByRole("link", { name: /SETI/ });
-      await expect(seti).toContainText(t.rating);
+      await expect(seti).toContainText(t.players);
+      await expect(seti).toContainText(t.minutes);
       await expect(page.getByRole("link", { name: /Wingspan/ })).toContainText(
         t.owners,
       );
-      await expect(
-        page.getByRole("link", { name: /Just One/ }),
-      ).not.toContainText(/\d\.\d/);
     });
 
     test("uses the right number of columns, with tall tap targets and no page scroll", async ({

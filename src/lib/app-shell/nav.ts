@@ -5,10 +5,10 @@ import { isAdminRole, type Role } from "@/lib/auth/roles";
 
 export type Viewer = "guest" | "member" | "admin";
 
-export type NavKey = "home" | "shelf" | "add" | "review" | "signIn" | "me";
+export type NavKey = "home" | "shelf" | "review" | "signIn" | "me";
 
 export type NavIcon =
-  "House" | "LibraryBig" | "Plus" | "ShieldCheck" | "LogIn" | "CircleUser";
+  "House" | "LibraryBig" | "ShieldCheck" | "LogIn" | "CircleUser";
 
 export type NavItem = {
   key: NavKey;
@@ -17,13 +17,12 @@ export type NavItem = {
   /** Key under `shell.tabs` in the message files. */
   labelKey: NavKey;
   audience: "all" | Viewer;
-  /** The member set's center action: a round, raised button. */
-  raised: boolean;
   enabled: boolean;
 };
 
-// Order matters: guest is home, shelf, signIn; member is home, shelf, add, me;
-// an admin also gets review, between add and me.
+// Order matters: guest is home, shelf, signIn; member is home, shelf, me; an
+// admin also gets review, between shelf and me. Tabs are places to go, not
+// actions: Add is a button on the shelf page (spec 0017).
 export const navItems: readonly NavItem[] = [
   {
     // Feature 15 (Home page).
@@ -32,7 +31,6 @@ export const navItems: readonly NavItem[] = [
     icon: "House",
     labelKey: "home",
     audience: "all",
-    raised: false,
     enabled: true,
   },
   {
@@ -42,17 +40,6 @@ export const navItems: readonly NavItem[] = [
     icon: "LibraryBig",
     labelKey: "shelf",
     audience: "all",
-    raised: false,
-    enabled: true,
-  },
-  {
-    // Feature 7 (Add a game I own).
-    key: "add",
-    href: "/games/new",
-    icon: "Plus",
-    labelKey: "add",
-    audience: "member",
-    raised: true,
     enabled: true,
   },
   {
@@ -62,7 +49,6 @@ export const navItems: readonly NavItem[] = [
     icon: "ShieldCheck",
     labelKey: "review",
     audience: "admin",
-    raised: false,
     enabled: true,
   },
   {
@@ -72,7 +58,6 @@ export const navItems: readonly NavItem[] = [
     icon: "LogIn",
     labelKey: "signIn",
     audience: "guest",
-    raised: false,
     enabled: true,
   },
   {
@@ -82,7 +67,6 @@ export const navItems: readonly NavItem[] = [
     icon: "CircleUser",
     labelKey: "me",
     audience: "member",
-    raised: false,
     enabled: true,
   },
 ];

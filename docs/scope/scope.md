@@ -26,6 +26,8 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 7 | Add a game I own | Slice 2 | done |
 | 24 | Google sign in | Next: Easier sign in | in-progress |
 | 26 | Super admin: invite code and admin roles | Next: Community control | in-progress |
+| 27 | Add button on the shelf | Next: Tidier navigation | in-progress |
+| 28 | BGG Top 200 | Next: Discover top games | in-progress |
 | 10 | Online game lookup | Slice 3 | planned |
 | 11 | Paste a link to auto fill | Slice 3 | planned |
 | 12 | Rating form | Slice 4 | planned |
@@ -253,6 +255,36 @@ The super admin changes or removes the invite code and makes or removes admins f
   - [x] Member list and admin roles, super admin protection (AC-11 to 13)
   - [x] Messages, privacy note, browser tests, notes, release steps (AC-14, 15)
 Spec [0016](../specs/0016-super-admin-invite-roles/index.md), code in `src/lib/community/`, `src/components/community/`, `src/app/[locale]/admin/community/` (built and tested locally; the release steps on the real project are not run yet)
+
+## Next: Tidier navigation
+
+Keeps the nav for places to go, and puts the Add action where it is used.
+
+### 27. Add button on the shelf · in-progress
+Add leaves the bottom bar and the desktop header, and becomes a round plus button floating at the bottom right of the shelf page.
+**Done when:** no page shows Add in the nav, every signed in member sees the floating button on the shelf only, it opens the Add page, guests see none, and it never hides the last row of games.
+- [x] Design it (spec): `/architect add button on the shelf`
+- [x] Build it: `/develop add button on the shelf`
+  - [x] Floating button on the shelf for members, with messages in both languages (AC-2 to 5, 7, 9)
+  - [x] Remove Add from the nav and its unused styles, update `/design` and tests (AC-1)
+  - [x] Browser checks at 360 and 1280, and docs (AC-4, 6, 8, 9)
+Spec [0017](../specs/0017-shelf-add-button.md), code in `src/components/shelf/add-game-button.tsx` and `src/lib/app-shell/`
+
+## Next: Discover top games
+
+Shows the hobby's highest ranked games next to what the community owns.
+
+### 28. BGG Top 200 · in-progress
+A Top 200 page lists BoardGameGeek's 200 highest ranked games for everyone, with an Owned chip on games the community has. You refresh it by hand with a VPN (`pnpm sync:top200`, BGG is blocked in Malaysia), and covers are copied into Supabase. Members can add an unowned top game to the shelf in one tap. Admins get Top 200 and Review in one nav cell with a drop up.
+**Done when:** the sync fills 200 ranked rows with covers, guests and members see the Top 200 tab and admins the shared cell, owned games open the normal sheet with a BGG rank chip, unowned ones open a Top 200 sheet, and "I own this" adds a game once, in both languages.
+- [x] Design it (spec): `/architect BGG Top 200`
+- [ ] Build it: `/develop BGG Top 200`
+  - [ ] Database and a thin sync: table, bucket, add function, pgTAP, XML API fetch (AC-8 to 10, 13)
+  - [ ] Page and nav: Top 200 rows, admin drop up cell, covers, Chinese names, states (AC-1 to 4, 12)
+  - [ ] Link existing shelf games in the sync (AC-11)
+  - [ ] Sheets and one tap add: BGG rank chip, Top 200 sheet and page, "I own this" (AC-5 to 8)
+  - [ ] `/design` previews and browser checks at 360 and 1280 (AC-1 to 7, 12)
+Spec [0018](../specs/0018-bgg-top-200.md)
 
 ## Slice 3: Fill game details from online
 

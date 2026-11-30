@@ -107,7 +107,7 @@ const radii = [
   ["md", "rounded-md", "chips, score buttons"],
   ["lg", "rounded-lg", "buttons, inputs"],
   ["xl", "rounded-xl", "cards, sheets"],
-  ["full", "rounded-full", "raised Add"],
+  ["full", "rounded-full", "the shelf's Add button"],
 ] as const;
 
 // The real sheet in the four states the live routes cannot all reach

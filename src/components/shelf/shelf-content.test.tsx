@@ -20,6 +20,10 @@ const data: ShelfData = {
       coverPath: null,
       ownerCount: 3,
       avgRecommendation: 7.8,
+      playersMin: 2,
+      playersMax: 4,
+      playTimeMin: 30,
+      playTimeMax: 45,
     },
     {
       id: 2,
@@ -28,6 +32,10 @@ const data: ShelfData = {
       coverPath: null,
       ownerCount: 1,
       avgRecommendation: null,
+      playersMin: 2,
+      playersMax: 4,
+      playTimeMin: 30,
+      playTimeMax: 45,
     },
   ],
   owners: [

@@ -9,6 +9,16 @@
     Features:
         i. Shopping cart
 
+
+3. https://nonsense-boardgame-cafe.ooijin02.chatgpt.site/games
+
+4. https://kuplayboardgamestore.com/
+
+5. https://boardgamecafe.biz/
+
+
+
+
 # Boardgame author
 
 1. https://www.cilipadigames.com/home
@@ -37,3 +47,16 @@
 1. https://boardgamecafe.net/2025/10/31/my-top-50-games-2025/
 
 2. https://www.reddit.com/r/homeassistant/comments/1ua5n2n/board_game_dashboard/
+
+
+# Record gameplay 
+
+1. https://geekgroup.app/
+
+2. https://kallax.io
+
+
+# Landing page to copy
+1. https://tabletopia.com/
+
+2. 

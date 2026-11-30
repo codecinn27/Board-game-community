@@ -1,7 +1,8 @@
-import { Star, Users } from "lucide-react";
+import { Clock, Dices, type LucideIcon, Users } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { CoverTile } from "@/components/games/cover-tile";
 import { SheetLink } from "@/components/game-sheet/sheet-link";
+import { formatRange } from "@/lib/games/range";
 import { type ShelfCard as ShelfCardData } from "@/lib/games/shelf";
 import { cn } from "@/lib/utils";
 
@@ -12,16 +13,39 @@ type ShelfCardProps = {
 const focusRing =
   "outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
+/** What a line shows, and what a screen reader hears when that differs. */
+type Fact = { text: string; label?: string };
+
 export function ShelfCard({ game }: ShelfCardProps) {
   const t = useTranslations("shelf.card");
   const format = useFormatter();
-  const rating =
-    game.avgRecommendation === null
-      ? null
-      : format.number(game.avgRecommendation, {
-          minimumFractionDigits: 1,
-          maximumFractionDigits: 1,
-        });
+
+  /** Null when either end is unknown: the card then leaves the line out. */
+  function fact(
+    kind: "players" | "minutes",
+    min: number | null,
+    max: number | null,
+  ): Fact | null {
+    const range = formatRange(min, max);
+    if (range.kind === "unknown") return null;
+    if (range.kind === "single") {
+      const values = { count: range.value };
+      return kind === "players"
+        ? { text: t("players", values) }
+        : { text: t("minutes", values), label: t("minutesLabel", values) };
+    }
+    const values = {
+      min: format.number(range.min),
+      max: format.number(range.max),
+    };
+    return {
+      text: t(`${kind}Range`, values),
+      label: t(`${kind}RangeLabel`, values),
+    };
+  }
+
+  const players = fact("players", game.playersMin, game.playersMax);
+  const minutes = fact("minutes", game.playTimeMin, game.playTimeMax);
 
   return (
     <SheetLink
@@ -33,7 +57,7 @@ export function ShelfCard({ game }: ShelfCardProps) {
         ownerCount: game.ownerCount,
         avgRecommendation: game.avgRecommendation,
       }}
-      className={cn("flex flex-col gap-2 rounded-xl", focusRing)}
+      className={cn("@container flex flex-col gap-1.5 rounded-xl", focusRing)}
     >
       <CoverTile
         name={game.name}
@@ -42,22 +66,31 @@ export function ShelfCard({ game }: ShelfCardProps) {
         className="w-full rounded-xl"
       />
       <span className="line-clamp-2 leading-6 font-semibold">{game.name}</span>
-      <span className="flex min-h-5 items-center gap-3 text-[13px] text-muted-foreground tabular-nums">
-        {rating === null ? null : (
-          <span className="flex items-center gap-1 font-semibold text-foreground">
-            <Star aria-hidden className="size-4 fill-current text-primary" />
-            <span aria-hidden>{rating}</span>
-            <span className="sr-only">{t("ratingLabel", { rating })}</span>
-          </span>
-        )}
-        <span className="flex items-center gap-1">
-          <Users aria-hidden className="size-4" />
-          <span aria-hidden>{format.number(game.ownerCount)}</span>
-          <span className="sr-only">
-            {t("owners", { count: game.ownerCount })}
-          </span>
-        </span>
+      <span className="flex flex-col gap-0.5 text-[13px] leading-5 text-muted-foreground tabular-nums">
+        {players === null ? null : <FactLine icon={Dices} fact={players} />}
+        {minutes === null ? null : <FactLine icon={Clock} fact={minutes} />}
+        <FactLine
+          icon={Users}
+          fact={{ text: t("owners", { count: game.ownerCount }) }}
+        />
       </span>
     </SheetLink>
+  );
+}
+
+/** One fact: an icon (dropped on narrow cards) and the words. */
+function FactLine({ icon: Icon, fact }: { icon: LucideIcon; fact: Fact }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <Icon aria-hidden className="size-3.5 shrink-0 @max-[7.5rem]:hidden" />
+      {fact.label === undefined ? (
+        <span>{fact.text}</span>
+      ) : (
+        <>
+          <span aria-hidden>{fact.text}</span>
+          <span className="sr-only">{fact.label}</span>
+        </>
+      )}
+    </span>
   );
 }

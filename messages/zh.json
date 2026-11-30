@@ -8,7 +8,6 @@
     "tabs": {
       "home": "首页",
       "shelf": "游戏架",
-      "add": "添加",
       "review": "审核",
       "signIn": "登录",
       "me": "我的"
@@ -66,6 +65,7 @@
       "description": "群组拥有的所有桌游。"
     },
     "heading": "游戏架",
+    "add": "添加游戏",
     "count": "{count, plural, other {# 款游戏}}",
     "switch": {
       "label": "显示方式",
@@ -74,7 +74,13 @@
     },
     "card": {
       "owners": "{count, plural, other {# 位主人}}",
-      "ratingLabel": "{rating} 分（满分 10）"
+      "players": "{count} 人",
+      "playersRange": "{min}–{max} 人",
+      "playersRangeLabel": "{min} 到 {max} 位玩家",
+      "minutes": "{count} 分钟",
+      "minutesLabel": "{count} 分钟",
+      "minutesRange": "{min}–{max} 分钟",
+      "minutesRangeLabel": "{min} 到 {max} 分钟"
     },
     "empty": {
       "title": "游戏架还是空的",

@@ -165,6 +165,10 @@ describe("getShelfData", () => {
       coverPath: null,
       ownerCount: 4,
       avgRecommendation: 8,
+      playersMin: 1,
+      playersMax: 5,
+      playTimeMin: 40,
+      playTimeMax: 70,
     });
   });
 

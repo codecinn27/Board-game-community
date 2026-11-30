@@ -8,7 +8,6 @@
     "tabs": {
       "home": "Home",
       "shelf": "Shelf",
-      "add": "Add",
       "review": "Review",
       "signIn": "Sign in",
       "me": "Me"
@@ -66,6 +65,7 @@
       "description": "Every board game the group owns."
     },
     "heading": "Shelf",
+    "add": "Add game",
     "count": "{count, plural, one {# game} other {# games}}",
     "switch": {
       "label": "Show games",
@@ -74,7 +74,13 @@
     },
     "card": {
       "owners": "{count, plural, one {# owner} other {# owners}}",
-      "ratingLabel": "{rating} out of 10"
+      "players": "{count, plural, one {# player} other {# players}}",
+      "playersRange": "{min}–{max} players",
+      "playersRangeLabel": "{min} to {max} players",
+      "minutes": "{count} min",
+      "minutesLabel": "{count, plural, one {# minute} other {# minutes}}",
+      "minutesRange": "{min}–{max} min",
+      "minutesRangeLabel": "{min} to {max} minutes"
     },
     "empty": {
       "title": "The shelf is empty",

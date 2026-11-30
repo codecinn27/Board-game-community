@@ -9,7 +9,7 @@ vi.mock(
   async () => (await import("@/components/home/test-intl")).navigationMock,
 );
 
-// Spec 0007, AC-1, AC-2.
+// Spec 0007, AC-1, AC-2, AC-16.
 
 function card(over: Partial<ShelfCardData> = {}): ShelfCardData {
   return {
@@ -19,6 +19,10 @@ function card(over: Partial<ShelfCardData> = {}): ShelfCardData {
     coverPath: null,
     ownerCount: 2,
     avgRecommendation: 8.5,
+    playersMin: 3,
+    playersMax: 10,
+    playTimeMin: 30,
+    playTimeMax: 45,
     ...over,
   };
 }
@@ -53,13 +57,19 @@ describe("ShelfCard", () => {
     expect(html).toMatch(/line-clamp-2[^>]*>SETI</);
   });
 
-  // covers: AC-2
-  it("says the owner count and the rating to screen readers", () => {
+  // covers: AC-2, AC-16
+  it("shows players, duration, then owners, with a spoken form for ranges", () => {
     const html = render(<ShelfCard game={card()} />);
+    const text = textOf(html);
 
-    expect(textOf(html)).toContain("2 owners");
-    expect(textOf(html)).toContain("8.5 out of 10");
-    expect(html).toMatch(/<span[^>]*aria-hidden="true"[^>]*>8\.5<\/span>/);
+    expect(html).toMatch(/aria-hidden="true"[^>]*>3–10 players</);
+    expect(html).toMatch(/aria-hidden="true"[^>]*>30–45 min</);
+    expect(text).toContain("3 to 10 players");
+    expect(text).toContain("30 to 45 minutes");
+    expect(text.indexOf("3–10 players")).toBeLessThan(
+      text.indexOf("30–45 min"),
+    );
+    expect(text.indexOf("30–45 min")).toBeLessThan(text.indexOf("2 owners"));
   });
 
   // covers: AC-2
@@ -77,29 +87,54 @@ describe("ShelfCard", () => {
   });
 
   // covers: AC-2
-  it("shows the average with exactly one decimal", () => {
-    const html = render(<ShelfCard game={card({ avgRecommendation: 8 })} />);
+  it("shows no rating and no star, even for a rated game", () => {
+    const html = render(<ShelfCard game={card()} />);
 
-    expect(html).toMatch(/aria-hidden="true"[^>]*>8\.0</);
-    expect(textOf(html)).toContain("8.0 out of 10");
+    expect(textOf(html)).not.toContain("8.5");
+    expect(html).not.toContain("lucide-star");
   });
 
-  // covers: AC-2
-  it("reads the rating aloud in Chinese", () => {
+  // covers: AC-16
+  it("shows one number when both ends are equal", () => {
+    const html = render(
+      <ShelfCard
+        game={card({
+          playersMin: 1,
+          playersMax: 1,
+          playTimeMin: 30,
+          playTimeMax: 30,
+        })}
+      />,
+    );
+
+    expect(textOf(html)).toContain("1 player");
+    expect(textOf(html)).not.toContain("1 players");
+    expect(html).toMatch(/aria-hidden="true"[^>]*>30 min</);
+    expect(textOf(html)).toContain("30 minutes");
+  });
+
+  // covers: AC-16
+  it("leaves out a fact when either end is unknown", () => {
+    const html = render(
+      <ShelfCard
+        game={card({ playersMax: null, playTimeMin: null, playTimeMax: null })}
+      />,
+    );
+
+    expect(html).not.toContain("lucide-dices size-3.5"); // the tile has its own
+    expect(html).not.toContain("lucide-clock");
+    expect(textOf(html)).not.toContain("?");
+    expect(textOf(html)).toContain("2 owners");
+  });
+
+  // covers: AC-2, AC-16
+  it("says players and duration in Chinese", () => {
     setLocale("zh");
 
-    const html = render(<ShelfCard game={card({ avgRecommendation: 8.6 })} />);
+    const text = textOf(render(<ShelfCard game={card()} />));
 
-    expect(textOf(html)).toContain("8.6 分（满分 10）");
-  });
-
-  // covers: AC-2
-  it("shows no rating text and no star for an unrated game", () => {
-    const html = render(<ShelfCard game={card({ avgRecommendation: null })} />);
-
-    expect(textOf(html)).not.toContain("out of 10");
-    expect(html).not.toContain("lucide-star");
-    expect(textOf(html)).toContain("2 owners");
+    expect(text).toContain("3–10 人");
+    expect(text).toContain("30 到 45 分钟");
   });
 });
 

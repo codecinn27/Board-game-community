@@ -45,6 +45,8 @@ Docker Desktop's CLI is in `C:\Users\kobe9\AppData\Local\Programs\DockerDesktop\
 
 Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md`. Feature scope lives in `docs/scope/scope.md`.
 
+Every time a spec is updated, add a short note of what changed under a `## Update: YYYY-MM-DD` heading. It is the second heading of the file: right after the title and the `Date` and `Status` lines, above `## Summary`. Use a few short bullets. A later date gets its own section above the older ones; more changes on the same date go into that date's section. Still change the body of the spec as well, so it stays true.
+
 ## Rules
 
 - Env vars are listed in `.env.example`; real values go in `.env.local` (git ignored). Never commit secrets.
@@ -74,7 +76,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md`. Feature scope lives
 - Page side padding for the header and `<main>` is the `--page-gutter` variable in `src/app/globals.css` (24, 52, 60, 80px by breakpoint); use it for anything that must line up with the page edge.
 - The top and bottom padding of `<main>` are the `--main-pt` and `--main-pb` variables (set in `src/components/app-shell/app-shell.tsx`); a full bleed block cancels them with negative margins, as `AuthScene` does.
 - The shadcn CLI can write `import { cn } from "cn"` and add a stray `cn` npm package; change the import to `@/lib/utils` and drop the package.
-- Shell tabs come only from `src/lib/app-shell/nav.ts` (`enabled` plus `audience`); the bottom tab bar shows only at 2 or more visible tabs.
+- Shell tabs come only from `src/lib/app-shell/nav.ts` (`enabled` plus `audience`); the bottom tab bar shows only at 2 or more visible tabs. Tabs are pages, not actions.
+- Add game is not a tab: `AddGameButton` (`src/components/shelf/add-game-button.tsx`) floats on the shelf page for signed in members, under its own `Suspense` outside the one holding `ShelfLoader`, so the cached page stays static (spec 0017).
 - The app ships no service worker. In dev only, `src/app/sw.js/route.ts` answers `/sw.js` with a cleanup worker that deletes Cache Storage and unregisters itself, so a worker another app left on `localhost:3000` cannot serve stale chunks (Turbopack's "module factory is not available"); outside dev it answers 404. Replace this route if the app ever gets a real service worker.
 - Comments that start with `// YC:` are the engineer's own notes. Never remove or rewrite them, even when editing or refactoring the code around them; leave them in place.
 

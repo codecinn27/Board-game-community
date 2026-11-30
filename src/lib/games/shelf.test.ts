@@ -15,6 +15,10 @@ function fixture(id: number, name: string): ShelfGame {
     cover_tint: null,
     rating_count: 0,
     avg_recommendation: null,
+    players_min: null,
+    players_max: null,
+    play_time_min: null,
+    play_time_max: null,
   };
 }
 
