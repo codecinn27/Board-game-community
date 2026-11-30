@@ -45,6 +45,8 @@ Docker Desktop's CLI is in `C:\Users\kobe9\AppData\Local\Programs\DockerDesktop\
 
 Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md`. Feature scope lives in `docs/scope/scope.md`.
 
+Every time a spec is updated, add a short note of what changed under a `## Update: YYYY-MM-DD` heading. It is the second heading of the file: right after the title and the `Date` and `Status` lines, above `## Summary`. Use a few short bullets. A later date gets its own section above the older ones; more changes on the same date go into that date's section. Still change the body of the spec as well, so it stays true.
+
 ## Rules
 
 - Env vars are listed in `.env.example`; real values go in `.env.local` (git ignored). Never commit secrets.

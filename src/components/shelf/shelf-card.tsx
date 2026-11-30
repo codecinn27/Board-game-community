@@ -65,10 +65,7 @@ export function ShelfCard({ game }: ShelfCardProps) {
         path={game.coverPath}
         className="w-full rounded-xl"
       />
-      {/* Two lines of room, so the facts line up across a row. */}
-      <span className="line-clamp-2 min-h-12 leading-6 font-semibold">
-        {game.name}
-      </span>
+      <span className="line-clamp-2 leading-6 font-semibold">{game.name}</span>
       <span className="flex flex-col gap-0.5 text-[13px] leading-5 text-muted-foreground tabular-nums">
         {players === null ? null : <FactLine icon={Dices} fact={players} />}
         {minutes === null ? null : <FactLine icon={Clock} fact={minutes} />}

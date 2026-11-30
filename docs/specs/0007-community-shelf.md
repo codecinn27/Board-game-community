@@ -2,7 +2,13 @@
 
 **Date**: 2026-11-01
 **Status**: Accepted
-**Amended**: 2026-12-01, All games cards show owner count, players, and duration; the star rating leaves the card (AC-2, AC-16). Card design A, "Detail lines", picked 2026-12-01 ([canvas](https://claude.ai/artifact/LajFx8x351GDrnRWnbhowV)).
+
+## Update: 2026-12-01
+
+- All games cards now show players, duration, and owner count, one per line (AC-2, AC-16). The star rating left the card and stays in the game sheet.
+- Card design A, "Detail lines", was picked on the [design canvas](https://claude.ai/artifact/LajFx8x351GDrnRWnbhowV).
+- A player or duration line is hidden when either end of its range is missing.
+- Spacing fix: the card no longer keeps an empty second line under a one line name. The facts follow the name after 6px, so they do not line up across a row.
 
 ## Summary
 
@@ -29,7 +35,7 @@ The project runs Next.js with Cache Components on (`cacheComponents: true`), so 
 *Part 1: All games*
 - **AC-1**: `/en/shelf` and `/zh/shelf` render an `h1` "Shelf" with the game count next to it ("12 games"), the view switch, and a grid with one card per game. Each card is one whole link (cover tile, name, and meta row) to `/games/{id}` in the current language, through `Link` from `@/i18n/navigation`. Until feature 9 ships, that path shows the translated 404.
 - **AC-2** (amended 2026-12-01): A card shows the `CoverTile` (decorative, `aria-hidden`), the name clamped to 2 lines, and up to three facts: owner count (`Users` icon), players, and duration. Every fact is readable without color or icon alone: the visible short form is `aria-hidden` and followed by `sr-only` text, so screen readers hear "2 owners", "3 to 6 players", and "30 to 45 minutes", pluralized in both languages. The card shows no star and no rating text, rated or not; the rating stays in the game sheet.
-- **AC-16** (added 2026-12-01): Players and duration come from `players_min`/`players_max` and `play_time_min`/`play_time_max`, read with `formatRange` (the same rule as the game sheet): two different values show as a range ("3–6 players", "30–45 min"), equal values show as one number ("4 players", "30 min"). When either value of a pair is null, that fact is left out (no "?", no empty slot with an icon). At 360px wide, in both languages, no fact is cut off or overflows its card, and cards in a row stay level. The By owner view is unchanged.
+- **AC-16** (added 2026-12-01): Players and duration come from `players_min`/`players_max` and `play_time_min`/`play_time_max`, read with `formatRange` (the same rule as the game sheet): two different values show as a range ("3–6 players", "30–45 min"), equal values show as one number ("4 players", "30 min"). When either value of a pair is null, that fact is left out (no "?", no empty slot with an icon). At 360px wide, in both languages, no fact is cut off or overflows its card. The facts sit directly under the name (no empty second line), so in a row with names of different lengths they do not line up. The By owner view is unchanged.
 - **AC-3**: Cards are ordered by name A to Z: names compared by code point (not by UTF-16 unit) after lowercasing, ties by `id` ascending. The order is the same in `/en` and `/zh`. With the dummy data it is: Ark Nova, Azul, Cascadia, Codenames, Dixit, Just One, Magical Athlete, SETI, Splendor, Ticket to Ride, Wingspan, 三国杀.
 - **AC-4**: The grid has 2 columns below `sm` (640px), 3 from `sm`, 6 from `md` (768px), and 10 from `xl` (1280px). Tiles are square. At 360px wide there is no horizontal page scroll in either language, and every card and switch item is at least 44px tall.
 - **AC-5**: The switch is a `nav` with two links, "All games" and "By owner", styled as a two part segmented control. "All games" goes to `/shelf`, "By owner" to `/shelf?view=owner`, both in the current language. The current one has `aria-current="page"`. Any other `view` value, a repeated `view`, or no value shows All games. The language menu keeps the query, so the chosen view survives a language change.
@@ -215,7 +221,7 @@ Numbers go through `format.number`; a range is joined with an en dash, as in the
 - Heading row: `h1` 24px semibold on a phone, 30px from `md`; the count is a sibling `<p>` beside it (not inside the `h1`) in `text-muted-foreground`, 14 to 15px. From `md` the switch sits right on the same row, 300px wide; on a phone it is full width on its own row.
 - Switch: a `nav` with `aria-label` from `shelf.switch.label`, container `rounded-xl bg-muted p-1`, two equal items each `min-h-11 rounded-lg` with the current one `bg-card shadow-sm` and `font-semibold`; items are links, so focus rings follow the project style.
 - Grid: `grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 md:grid-cols-6 md:gap-x-4 xl:grid-cols-10`.
-- Card: `CoverTile` `rounded-xl`, `gap-2`; name `font-semibold` clamped to 2 lines and given room for 2 lines so a row of cards stays level; then one fact per line in the order players (`Dices`), duration (`Clock`), owners (`Users`): 13px `text-muted-foreground`, tabular numbers, 20px line, 2px between lines, 6px icon gap. On cards narrower than 120px the icons are hidden and the words carry the meaning. The skeleton takes the same footprint.
+- Card: `CoverTile` `rounded-xl`, `gap-2`; name `font-semibold` clamped to 2 lines with no reserved second line, so the facts follow the last line of the name after a 6px gap (`gap-1.5`); then one fact per line in the order players (`Dices`), duration (`Clock`), owners (`Users`): 13px `text-muted-foreground`, tabular numbers, 20px line, 2px between lines, 6px icon gap. On cards narrower than 120px the icons are hidden and the words carry the meaning. The skeleton takes the same footprint.
 - Empty and error blocks: shadcn `Empty`, about 96px below the heading on a phone, centered, text centered, icon in a 72px round `bg-muted` (error: `destructive` icon).
 - Part 2 sections: `gap-7` between members; heading row with 36px avatar; strip `gap-2.5` on a phone and `gap-3.5` from `md`, bleeding to the screen edge on a phone like `JustAdded`.
 
