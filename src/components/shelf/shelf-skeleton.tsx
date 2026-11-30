@@ -26,8 +26,12 @@ export function ShelfSkeleton({ label }: ShelfSkeletonProps) {
         {Array.from({ length: 6 }, (_, i) => (
           <li key={i} className="flex flex-col gap-2">
             <Skeleton className="aspect-square w-full rounded-xl" />
-            <Skeleton className="h-6 w-3/4" />
-            <Skeleton className="h-5 w-1/2" />
+            <Skeleton className="h-12 w-3/4" />
+            <div className="flex flex-col gap-0.5">
+              <Skeleton className="h-5 w-2/3" />
+              <Skeleton className="h-5 w-1/2" />
+              <Skeleton className="h-5 w-2/5" />
+            </div>
           </li>
         ))}
       </ul>

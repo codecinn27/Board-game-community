@@ -14,6 +14,10 @@ function fixture(overrides: Partial<ShelfGame> & { id: number }): ShelfGame {
     cover_tint: null,
     rating_count: 2,
     avg_recommendation: 7,
+    players_min: null,
+    players_max: null,
+    play_time_min: null,
+    play_time_max: null,
     ...overrides,
   };
 }

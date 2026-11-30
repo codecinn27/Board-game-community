@@ -35,6 +35,10 @@ type ShelfSelect = {
   cover_path: string | null;
   cover_tint: string | null;
   avg_recommendation: number | null;
+  players_min: number | null;
+  players_max: number | null;
+  play_time_min: number | null;
+  play_time_max: number | null;
 };
 
 /** `name` is the Chinese name on `/zh` when there is one (spec 0013, AC-24). */
@@ -48,6 +52,10 @@ function toShelfGame(row: ShelfSelect, locale: string): ShelfGame {
     cover_path: row.cover_path,
     cover_tint: row.cover_tint,
     avg_recommendation: row.avg_recommendation,
+    players_min: row.players_min,
+    players_max: row.players_max,
+    play_time_min: row.play_time_min,
+    play_time_max: row.play_time_max,
   };
 }
 
@@ -59,7 +67,7 @@ export async function fetchShelfGames(
   const { data, error } = await client
     .from("game_stats")
     .select(
-      "id, name, name_zh, created_at, rating_count, added_by, cover_path, cover_tint, avg_recommendation",
+      "id, name, name_zh, created_at, rating_count, added_by, cover_path, cover_tint, avg_recommendation, players_min, players_max, play_time_min, play_time_max",
     )
     .order("id");
   if (error) fail("games", error.message);
@@ -123,10 +131,6 @@ export async function fetchGameRow(
   return {
     ...toShelfGame(data, locale),
     description: localized(data.description, data.description_zh, locale),
-    players_min: data.players_min,
-    players_max: data.players_max,
-    play_time_min: data.play_time_min,
-    play_time_max: data.play_time_max,
   };
 }
 

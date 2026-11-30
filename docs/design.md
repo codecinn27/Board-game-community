@@ -100,7 +100,7 @@ Code in [`src/components/shelf/add-game-button.tsx`](../src/components/shelf/add
 
 ### Game card (feature 8)
 
-Square cover (`aspect-square object-cover rounded-lg`), the name clamped to 2 lines, then one meta row: owner count (`Users` icon) and average recommendation (`Star` icon, one decimal, hidden while there are no ratings). The whole card is one link to the game page. A skeleton version keeps the same footprint.
+Square cover (`aspect-square object-cover rounded-lg`), the name clamped to 2 lines, then one fact per line: players (`Dices`), duration (`Clock`), and owner count (`Users`), with words ("3–10 players"). A missing fact is left out; cards narrower than 120px hide the icons. The rating is not on this card, it lives in the game sheet (spec 0007). The whole card is one link to the game page. A skeleton version keeps the same footprint.
 
 ### Cover placeholder tile (feature 8)
 

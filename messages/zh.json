@@ -74,7 +74,13 @@
     },
     "card": {
       "owners": "{count, plural, other {# 位主人}}",
-      "ratingLabel": "{rating} 分（满分 10）"
+      "players": "{count} 人",
+      "playersRange": "{min}–{max} 人",
+      "playersRangeLabel": "{min} 到 {max} 位玩家",
+      "minutes": "{count} 分钟",
+      "minutesLabel": "{count} 分钟",
+      "minutesRange": "{min}–{max} 分钟",
+      "minutesRangeLabel": "{min} 到 {max} 分钟"
     },
     "empty": {
       "title": "游戏架还是空的",

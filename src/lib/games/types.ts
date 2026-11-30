@@ -9,19 +9,18 @@ type Present<K extends keyof GameStatsRow> = {
 export type ShelfGame = Present<"id" | "name" | "created_at" | "rating_count"> &
   Pick<
     GameStatsRow,
-    "added_by" | "cover_path" | "cover_tint" | "avg_recommendation"
-  >;
-
-/** A shelf game plus the detail columns of `games` (spec 0008). */
-export type GameRow = ShelfGame &
-  Pick<
-    Tables<"games">,
-    | "description"
+    | "added_by"
+    | "cover_path"
+    | "cover_tint"
+    | "avg_recommendation"
     | "players_min"
     | "players_max"
     | "play_time_min"
     | "play_time_max"
   >;
+
+/** A shelf game plus its description (spec 0008). */
+export type GameRow = ShelfGame & Pick<Tables<"games">, "description">;
 
 export type ProfileRow = Pick<Tables<"profiles">, "id" | "display_name">;
 export type OwnerRow = Pick<

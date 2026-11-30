@@ -8,6 +8,7 @@ import {
   fetchGameOwners,
   fetchGameRow,
 } from "./rows";
+import { formatRange, type Range } from "./range";
 import { compareNames } from "./shelf";
 import {
   type GameChoices,
@@ -17,6 +18,7 @@ import {
 } from "./types";
 
 export { NEUTRAL_SHEET_TINT } from "./neutral-tint";
+export { formatRange, type Range };
 
 export type GameOwner = {
   memberId: string;
@@ -52,21 +54,6 @@ export function parseGameId(value: string): number | null {
   if (!/^[1-9][0-9]*$/.test(value)) return null;
   const id = Number(value);
   return Number.isSafeInteger(id) ? id : null;
-}
-
-/**
- * `min–max` for two known ends, one number when they are equal, and `?` when
- * either end is unknown. Returns plain numbers so the caller formats them.
- */
-export type Range =
-  | { kind: "unknown" }
-  | { kind: "single"; value: number }
-  | { kind: "range"; min: number; max: number };
-
-export function formatRange(min: number | null, max: number | null): Range {
-  if (min === null || max === null) return { kind: "unknown" };
-  if (min === max) return { kind: "single", value: min };
-  return { kind: "range", min, max };
 }
 
 /** Oldest link first, ties by name A to Z, then by member id. */

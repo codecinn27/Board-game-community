@@ -4,7 +4,9 @@ One high level sentence per feature built each day, newest first. Written from t
 
 ## 2026-12-01
 
+- Shelf cards: each game now shows its players, play time and owner count.
 - Add button on the shelf: Add left the nav and is now a floating plus button on the shelf for signed in members.
+- BGG Top 200: designed the Top 200 page and its VPN sync script (spec 0018), to be built on the next branch.
 
 ## 2026-11-30
 

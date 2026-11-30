@@ -13,7 +13,12 @@ export type ShelfCard = {
   coverTint: string | null;
   coverPath: string | null;
   ownerCount: number;
+  /** Not drawn on the card; the sheet preview uses it. */
   avgRecommendation: number | null;
+  playersMin: number | null;
+  playersMax: number | null;
+  playTimeMin: number | null;
+  playTimeMax: number | null;
 };
 
 export type OwnerGame = {
@@ -96,6 +101,10 @@ export function buildShelfData(
         coverPath: g.cover_path,
         ownerCount: ownerCounts.get(g.id) ?? 0,
         avgRecommendation: g.avg_recommendation,
+        playersMin: g.players_min,
+        playersMax: g.players_max,
+        playTimeMin: g.play_time_min,
+        playTimeMax: g.play_time_max,
       })),
   };
 }
