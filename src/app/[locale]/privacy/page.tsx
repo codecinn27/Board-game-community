@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const STORED = ["email", "name", "activity"] as const;
+const STORED = ["email", "name", "activity", "adminSees"] as const;
 const HANDLERS = [
   "supabase",
   "vercel",

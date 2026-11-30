@@ -3,6 +3,7 @@ import "server-only";
 import { connection } from "next/server";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { type Role } from "./roles";
 
 export type ViewerState =
   | { kind: "guest" }
@@ -10,7 +11,7 @@ export type ViewerState =
       kind: "member";
       id: string;
       email: string | null;
-      role: "member" | "admin";
+      role: Role;
       status: "active" | "disabled";
       displayName: string | null;
     };
@@ -40,7 +41,7 @@ export const getViewer = cache(async (): Promise<ViewerState> => {
     kind: "member",
     id: claims.sub,
     email: typeof claims.email === "string" ? claims.email : null,
-    role: profile?.role === "admin" ? "admin" : "member",
+    role: profile?.role ?? "member",
     status: profile?.status === "disabled" ? "disabled" : "active",
     displayName: profile?.display_name ?? null,
   };

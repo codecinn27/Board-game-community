@@ -1,6 +1,7 @@
 import "server-only";
 
 import { type createClient } from "@/lib/supabase/server";
+import { isAdminRole } from "./roles";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -15,7 +16,7 @@ export type AdminCheck =
   | { status: "admin"; id: string };
 
 /**
- * Whether the caller is an active admin, from the verified claims and the
+ * Whether the caller is an active admin or super admin, from the verified claims and the
  * profile row. Run this before using the secret key on an admin's behalf.
  */
 export async function checkAdmin(supabase: Client): Promise<AdminCheck> {
@@ -27,7 +28,7 @@ export async function checkAdmin(supabase: Client): Promise<AdminCheck> {
     .select("role, status")
     .eq("id", id)
     .maybeSingle();
-  if (profile?.role === "admin" && profile.status === "active") {
+  if (isAdminRole(profile?.role) && profile?.status === "active") {
     return { status: "admin", id };
   }
   return { status: "forbidden" };

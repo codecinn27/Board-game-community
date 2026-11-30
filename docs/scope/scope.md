@@ -25,6 +25,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 23 | Welcome email | Slice 2 | done |
 | 7 | Add a game I own | Slice 2 | done |
 | 24 | Google sign in | Next: Easier sign in | in-progress |
+| 26 | Super admin: invite code and admin roles | Next: Community control | in-progress |
 | 10 | Online game lookup | Slice 3 | planned |
 | 11 | Paste a link to auto fill | Slice 3 | planned |
 | 12 | Rating form | Slice 4 | planned |
@@ -236,6 +237,22 @@ Sign in or join with a Google account, with the community invite code still requ
   - [x] Google path after the invite code: only the Google button and a "use email instead" link, no form (AC-15)
   - [x] Sign out loading view: game boxes going back on the shelf, for every member (AC-16)
 Spec [0015](../specs/0015-google-sign-in.md), code in `src/lib/auth/google.ts`, `src/app/[locale]/sign-in/actions.ts`, `src/components/auth/google-button.tsx` (written and tested with stand ins; the boxes above wait for the real Google hand checks)
+
+## Next: Community control
+
+Lets one person manage who can join and who can review, without redeploying or writing SQL each time.
+
+### 26. Super admin: invite code and admin roles · in-progress
+The super admin changes or removes the invite code and makes or removes admins from a page in the app. Admins can see and share the code.
+**Done when:** a new code replaces the old one at once, removing it opens joining, a member made admin can review games, and nobody else can do any of this.
+- [x] Design it (spec): `/architect super admin: invite code and admin roles`
+- [x] Build it: `/develop super admin`
+  - [x] Database: super_admin role, community_settings, code functions, pgTAP (AC-1, 2, 13)
+  - [x] Thin thread: community page shows the code, joining reads the database (AC-2 to 4, 10, 14)
+  - [x] Change and remove the code, open joining, join link (AC-4 to 9)
+  - [x] Member list and admin roles, super admin protection (AC-11 to 13)
+  - [x] Messages, privacy note, browser tests, notes, release steps (AC-14, 15)
+Spec [0016](../specs/0016-super-admin-invite-roles/index.md), code in `src/lib/community/`, `src/components/community/`, `src/app/[locale]/admin/community/` (built and tested locally; the release steps on the real project are not run yet)
 
 ## Slice 3: Fill game details from online
 

@@ -1,3 +1,5 @@
+import { isAdminRole, type Role } from "@/lib/auth/roles";
+
 // The one source of tabs for the bottom bar and the desktop header.
 // Each feature that ships a page flips its `enabled` flag here.
 
@@ -106,12 +108,12 @@ export function navViewer(
     | { kind: "guest" }
     | {
         kind: "member";
-        role: "member" | "admin";
+        role: Role;
         status: "active" | "disabled";
       },
 ): Viewer {
   if (viewer.kind === "guest") return "guest";
-  return viewer.role === "admin" && viewer.status === "active"
+  return isAdminRole(viewer.role) && viewer.status === "active"
     ? "admin"
     : "member";
 }

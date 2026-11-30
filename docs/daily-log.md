@@ -4,6 +4,7 @@ One high level sentence per feature built each day, newest first. Written from t
 
 ## 2026-11-30
 
+- Super admin: a community page to change or remove the invite code and choose admins, built and tested locally, not released yet.
 - Sign out: game boxes going back on the shelf now fill the screen while you are signed out.
 
 ## 2026-11-28
