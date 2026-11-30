@@ -26,6 +26,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 7 | Add a game I own | Slice 2 | done |
 | 24 | Google sign in | Next: Easier sign in | in-progress |
 | 26 | Super admin: invite code and admin roles | Next: Community control | in-progress |
+| 27 | Add button on the shelf | Next: Tidier navigation | in-progress |
 | 10 | Online game lookup | Slice 3 | planned |
 | 11 | Paste a link to auto fill | Slice 3 | planned |
 | 12 | Rating form | Slice 4 | planned |
@@ -253,6 +254,20 @@ The super admin changes or removes the invite code and makes or removes admins f
   - [x] Member list and admin roles, super admin protection (AC-11 to 13)
   - [x] Messages, privacy note, browser tests, notes, release steps (AC-14, 15)
 Spec [0016](../specs/0016-super-admin-invite-roles/index.md), code in `src/lib/community/`, `src/components/community/`, `src/app/[locale]/admin/community/` (built and tested locally; the release steps on the real project are not run yet)
+
+## Next: Tidier navigation
+
+Keeps the nav for places to go, and puts the Add action where it is used.
+
+### 27. Add button on the shelf · in-progress
+Add leaves the bottom bar and the desktop header, and becomes a round plus button floating at the bottom right of the shelf page.
+**Done when:** no page shows Add in the nav, every signed in member sees the floating button on the shelf only, it opens the Add page, guests see none, and it never hides the last row of games.
+- [x] Design it (spec): `/architect add button on the shelf`
+- [ ] Build it: `/develop add button on the shelf`
+  - [ ] Floating button on the shelf for members, with messages in both languages (AC-2 to 5, 7, 9)
+  - [ ] Remove Add from the nav and its unused styles, update `/design` and tests (AC-1)
+  - [ ] Browser checks at 360 and 1280, and docs (AC-4, 6, 8, 9)
+Spec [0017](../specs/0017-shelf-add-button.md)
 
 ## Slice 3: Fill game details from online
 
