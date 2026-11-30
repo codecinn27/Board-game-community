@@ -233,6 +233,8 @@ Sign in or join with a Google account, with the community invite code still requ
   - [ ] Page states, `/me`, messages in both languages, privacy note (AC-1, 9 to 11)
   - [ ] Tests, hand check list, auth `AGENTS.md` (AC-1 to 12)
   - [x] Cream Table colors on sign in, create account, forgot, and reset, matching the rest of the site (AC-14)
+  - [x] Google path after the invite code: only the Google button and a "use email instead" link, no form (AC-15)
+  - [x] Sign out loading view: game boxes going back on the shelf, for every member (AC-16)
 Spec [0015](../specs/0015-google-sign-in.md), code in `src/lib/auth/google.ts`, `src/app/[locale]/sign-in/actions.ts`, `src/components/auth/google-button.tsx` (written and tested with stand ins; the boxes above wait for the real Google hand checks)
 
 ## Slice 3: Fill game details from online

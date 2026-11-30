@@ -2,6 +2,14 @@
 
 One high level sentence per feature built each day, newest first. Written from the git history.
 
+## 2026-11-30
+
+- Sign out: game boxes going back on the shelf now fill the screen while you are signed out.
+
+## 2026-11-28
+
+- Google sign in: someone who starts with Google now sees only the Google button (plus a "use email" link) after the invite code.
+
 ## 2026-11-27
 
 - Sign in pages: swapped the violet night sky for the cream and terracotta "Cream Table" colors.

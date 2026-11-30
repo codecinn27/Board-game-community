@@ -32,6 +32,7 @@ import {
   field,
   type FieldCode,
 } from "@/lib/auth/validation";
+import { VIA_GOOGLE } from "@/lib/auth/via-google";
 import { sendWelcomeEmail } from "@/lib/email/send-welcome";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireEnv } from "@/lib/supabase/env";
@@ -102,7 +103,11 @@ export async function verifyInvite(
     path: "/",
     maxAge: INVITE_PASS_SECONDS,
   });
-  return goTo(locale, "/sign-in", { mode: "register", next: nextOf(data) });
+  return goTo(locale, "/sign-in", {
+    mode: "register",
+    ...(field(data, "via") === VIA_GOOGLE ? { via: VIA_GOOGLE } : {}),
+    next: nextOf(data),
+  });
 }
 
 export async function signUpWithEmail(
@@ -301,6 +306,7 @@ export async function signInWithGoogle(
       return goTo(locale, "/sign-in", {
         mode: "register",
         error: "googleInvite",
+        via: VIA_GOOGLE,
         next,
       });
     }

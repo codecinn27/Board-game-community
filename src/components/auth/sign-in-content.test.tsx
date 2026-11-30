@@ -1,6 +1,8 @@
 import { isValidElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Link } from "@/i18n/navigation";
 import { GoogleButton } from "./google-button";
+import { RegisterForm } from "./register-form";
 import { SignInContent } from "./sign-in-content";
 
 // Spec 0015, AC-1 and AC-12: when the Google button is on the page.
@@ -23,20 +25,30 @@ vi.mock("./sign-in-form", () => ({ SignInForm: () => null }));
 vi.mock("./register-form", () => ({ RegisterForm: () => null }));
 vi.mock("./invite-form", () => ({ InviteForm: () => null }));
 vi.mock("./form-parts", () => ({ Notice: () => null }));
+vi.mock("@/i18n/navigation", () => ({ Link: () => null }));
 vi.mock("@/i18n/intl-client-provider", () => ({
   IntlClientProvider: () => null,
 }));
 
-function hasGoogle(node: ReactNode): boolean {
-  if (Array.isArray(node)) return node.some(hasGoogle);
-  if (!isValidElement<{ children?: ReactNode }>(node)) return false;
-  return node.type === GoogleButton || hasGoogle(node.props.children);
+type Props = { children?: ReactNode; href?: unknown };
+
+function find(node: ReactNode, type: unknown): Props | undefined {
+  if (Array.isArray(node)) {
+    return node.map((child) => find(child, type)).find(Boolean);
+  }
+  if (!isValidElement<Props>(node)) return undefined;
+  return node.type === type ? node.props : find(node.props.children, type);
 }
 
-async function shows(params: Record<string, string>) {
-  return hasGoogle(
-    await SignInContent({ searchParams: Promise.resolve(params) }),
-  );
+function render(params: Record<string, string>) {
+  return SignInContent({ searchParams: Promise.resolve(params) });
+}
+
+async function shows(
+  params: Record<string, string>,
+  type: unknown = GoogleButton,
+) {
+  return find(await render(params), type) !== undefined;
 }
 
 beforeEach(() => {
@@ -59,5 +71,37 @@ describe("Google button placement", () => {
   it("is absent with no client ID", async () => {
     vi.stubEnv("NEXT_PUBLIC_GOOGLE_CLIENT_ID", "");
     expect(await shows({})).toBe(false);
+  });
+});
+
+describe("Google path after the invite code (AC-15)", () => {
+  const params = { mode: "register", via: "google", next: "/shelf" };
+
+  beforeEach(() => hasInvitePass.mockResolvedValue(true));
+
+  it("shows the button and a way to email, but no form", async () => {
+    const page = await render(params);
+    expect(find(page, GoogleButton)).toBeDefined();
+    expect(find(page, RegisterForm)).toBeUndefined();
+    expect(find(page, Link)?.href).toEqual({
+      pathname: "/sign-in",
+      query: { mode: "register", next: "/shelf" },
+    });
+  });
+
+  it("shows the email form without via, or with another value", async () => {
+    expect(await shows({ mode: "register" }, RegisterForm)).toBe(true);
+    expect(await shows({ ...params, via: "x" }, RegisterForm)).toBe(true);
+  });
+
+  it("shows the email form with no client ID", async () => {
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_CLIENT_ID", "");
+    expect(await shows(params, RegisterForm)).toBe(true);
+  });
+
+  it("never replaces the pass: without one there is no button", async () => {
+    hasInvitePass.mockResolvedValue(false);
+    expect(await shows(params)).toBe(false);
+    expect(await shows(params, RegisterForm)).toBe(false);
   });
 });

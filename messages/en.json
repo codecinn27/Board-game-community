@@ -227,7 +227,10 @@
       "submit": "Create account",
       "pending": "Creating account",
       "privacy": "By creating an account you agree to the <terms>terms of service</terms> and the <link>privacy note</link>.",
-      "subheading": "Enter a display name for other members to see and a username to sign in with."
+      "subheading": "Enter a display name for other members to see and a username to sign in with.",
+      "googleHeading": "Join with Google",
+      "googleSubheading": "Your invite code worked. Tap the Google button to finish joining.",
+      "useEmail": "Use email and password instead"
     },
     "checkEmail": {
       "title": "Check your email",
@@ -258,6 +261,8 @@
       "passwordSaved": "Your password is changed.",
       "googleNote": "You sign in with Google, so there is no password or username here.",
       "signOut": "Sign out",
+      "signingOutTitle": "Signing you out",
+      "signingOutBody": "Putting the games back on the shelf.",
       "privacy": "Read the privacy note",
       "disabled": "Your account is read only. You can browse, but you cannot add or change anything. Ask the group admin if this looks wrong.",
       "username": "Username",

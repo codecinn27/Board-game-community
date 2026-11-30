@@ -227,7 +227,10 @@
       "submit": "创建账号",
       "pending": "正在创建账号",
       "privacy": "创建账号即表示你同意<terms>服务条款</terms>和<link>隐私说明</link>。",
-      "subheading": "填写其他成员会看到的显示名称，以及用于登录的用户名。"
+      "subheading": "填写其他成员会看到的显示名称，以及用于登录的用户名。",
+      "googleHeading": "使用 Google 加入",
+      "googleSubheading": "邀请码正确。点击 Google 按钮即可完成加入。",
+      "useEmail": "改用邮箱和密码"
     },
     "checkEmail": {
       "title": "请查收邮件",
@@ -258,6 +261,8 @@
       "passwordSaved": "你的密码已更改。",
       "googleNote": "你使用 Google 登录，所以这里没有密码和用户名。",
       "signOut": "退出登录",
+      "signingOutTitle": "正在退出登录",
+      "signingOutBody": "正在把游戏放回书架。",
       "privacy": "查看隐私说明",
       "disabled": "你的账号目前为只读。你可以浏览，但不能添加或修改内容。如有疑问，请联系群管理员。",
       "username": "用户名",
