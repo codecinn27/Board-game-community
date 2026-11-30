@@ -76,6 +76,14 @@ describe("getViewer", () => {
     });
   });
 
+  it("keeps the super admin role (spec 0016)", async () => {
+    getClaims.mockResolvedValue({ data: { claims: { sub: "user-1" } } });
+    maybeSingle.mockResolvedValue({
+      data: { role: "super_admin", status: "active", display_name: "Sue" },
+    });
+    await expect(getViewer()).resolves.toMatchObject({ role: "super_admin" });
+  });
+
   it("counts a missing profile as an active member, never an admin", async () => {
     getClaims.mockResolvedValue({ data: { claims: { sub: "user-1" } } });
     maybeSingle.mockResolvedValue({ data: null });

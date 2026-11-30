@@ -203,7 +203,8 @@
       "link": "That link has expired or was already used. Please try again.",
       "emailTaken": "An account with this email already exists. Try signing in, with your password or with Google.",
       "google": "Google sign in did not work. Please try again, or use your email.",
-      "googleInvite": "Enter the invite code first, then continue with Google."
+      "googleInvite": "Enter the invite code first, then continue with Google.",
+      "inviteUnavailable": "We cannot check invitations right now. Please try again in a moment."
     },
     "turnstile": {
       "label": "Security check",
@@ -266,7 +267,8 @@
       "privacy": "Read the privacy note",
       "disabled": "Your account is read only. You can browse, but you cannot add or change anything. Ask the group admin if this looks wrong.",
       "username": "Username",
-      "displayNameNote": "Other members see your display name, not your username."
+      "displayNameNote": "Other members see your display name, not your username.",
+      "community": "Community: invite code"
     },
     "switch": {
       "toRegisterPrompt": "Don't have an account?",
@@ -294,7 +296,8 @@
     "stored": {
       "email": "Your email address, used to sign you in and to send you a password reset link.",
       "name": "Your display name. Other members see it next to the games you own and the notes you write.",
-      "activity": "The games you add, and the ratings and comments you write."
+      "activity": "The games you add, and the ratings and comments you write.",
+      "adminSees": "The group's main admin (the super admin) can see members' email addresses, to choose who is an admin."
     },
     "handlersHeading": "Who handles it",
     "handlers": {
@@ -569,6 +572,69 @@
         "body": "You changed this game and have not saved.",
         "keep": "Keep editing",
         "discard": "Discard changes"
+      }
+    }
+  },
+  "admin": {
+    "community": {
+      "meta": {
+        "title": "Community"
+      },
+      "heading": "Community",
+      "loading": "Loading community settings",
+      "error": "Could not load this. Try again in a moment.",
+      "code": {
+        "heading": "Invite code",
+        "openTitle": "Open to everyone",
+        "openBody": "Anyone can create an account right now. No code is needed.",
+        "copyCode": "Copy code",
+        "copyLink": "Copy join link",
+        "copied": "Copied",
+        "copyFailed": "Could not copy. Select the text and copy it by hand."
+      },
+      "change": {
+        "heading": "Change code",
+        "label": "New invite code",
+        "hint": "6 to 64 characters. Capital letters do not matter.",
+        "generate": "Generate",
+        "save": "Save code",
+        "saved": "Saved. Only the new code works now.",
+        "remove": "Remove code",
+        "removeTitle": "Remove the invite code?",
+        "removeBody": "Joining becomes open to everyone. Anyone can create an account without a code.",
+        "removed": "Removed. Joining is open to everyone.",
+        "cancel": "Cancel",
+        "invalid": "Use 6 to 64 characters.",
+        "forbidden": "Only the super admin can do that.",
+        "error": "Could not save. Try again."
+      },
+      "members": {
+        "heading": "Members",
+        "searchLabel": "Name or email",
+        "search": "Search",
+        "count": "{count, plural, one {# member} other {# members}}",
+        "empty": "No member matches that search.",
+        "showMore": "Show more",
+        "roles": {
+          "member": "Member",
+          "admin": "Admin",
+          "super_admin": "Super admin"
+        },
+        "disabled": "Disabled",
+        "makeAdmin": "Make admin",
+        "removeAdmin": "Remove admin",
+        "buttonFor": "{action}: {name}",
+        "makeTitle": "Make {name} an admin?",
+        "makeBody": "They can review and edit games, delete games and comments, and see the invite code.",
+        "removeTitle": "Remove {name} as an admin?",
+        "removeBody": "They stay a member, without the admin tools.",
+        "cancel": "Cancel",
+        "problem": {
+          "forbidden": "Only the super admin can do that.",
+          "notFound": "That member no longer exists.",
+          "disabled": "A disabled account cannot be made an admin.",
+          "error": "Could not save. Try again."
+        }
       }
     }
   }

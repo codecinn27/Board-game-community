@@ -35,9 +35,19 @@ import {
 import { VIA_GOOGLE } from "@/lib/auth/via-google";
 import { sendWelcomeEmail } from "@/lib/email/send-welcome";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getInviteSetting } from "@/lib/supabase/community";
 import { requireEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { findEmailByUsername, isUsernameTaken } from "@/lib/supabase/usernames";
+
+/** Is the request's pass cookie good for the current code? */
+function passAccepted(pass: string | undefined, code: string): boolean {
+  const secret = requireEnv(
+    process.env.INVITE_COOKIE_SECRET,
+    "INVITE_COOKIE_SECRET",
+  );
+  return verifyInvitePass(pass, secret, Date.now(), code);
+}
 
 export async function signInWithEmail(
   _previous: FormState,
@@ -87,22 +97,29 @@ export async function verifyInvite(
   if (!(await verifyTurnstile(field(data, "turnstileToken"))))
     return { error: "captcha" };
 
-  const code = field(data, "code");
-  if (code.trim() === "") return { fields: { code: "required" } };
-  const expected = requireEnv(process.env.INVITE_CODE, "INVITE_CODE");
-  if (!inviteCodeMatches(code, expected)) return { error: "inviteWrong" };
+  // Read fresh every time (spec 0016); a failed read is never "open".
+  const setting = await getInviteSetting();
+  if (setting.state === "unknown") return { error: "generic" };
 
-  const secret = requireEnv(
-    process.env.INVITE_COOKIE_SECRET,
-    "INVITE_COOKIE_SECRET",
-  );
-  (await cookies()).set(INVITE_COOKIE, signInvitePass(secret, Date.now()), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: INVITE_PASS_SECONDS,
-  });
+  // With no code there is nothing to check and no pass to hand out.
+  if (setting.state === "code") {
+    const code = field(data, "code");
+    if (code.trim() === "") return { fields: { code: "required" } };
+    if (!inviteCodeMatches(code, setting.code)) return { error: "inviteWrong" };
+
+    const secret = requireEnv(
+      process.env.INVITE_COOKIE_SECRET,
+      "INVITE_COOKIE_SECRET",
+    );
+    const pass = signInvitePass(secret, Date.now(), setting.code);
+    (await cookies()).set(INVITE_COOKIE, pass, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: INVITE_PASS_SECONDS,
+    });
+  }
   return goTo(locale, "/sign-in", {
     mode: "register",
     ...(field(data, "via") === VIA_GOOGLE ? { via: VIA_GOOGLE } : {}),
@@ -129,12 +146,12 @@ export async function signUpWithEmail(
   };
 
   const cookieStore = await cookies();
-  const secret = requireEnv(
-    process.env.INVITE_COOKIE_SECRET,
-    "INVITE_COOKIE_SECRET",
-  );
-  const pass = cookieStore.get(INVITE_COOKIE)?.value;
-  if (!verifyInvitePass(pass, secret, Date.now()))
+  const setting = await getInviteSetting();
+  if (setting.state === "unknown") return { error: "generic", values };
+  if (
+    setting.state === "code" &&
+    !passAccepted(cookieStore.get(INVITE_COOKIE)?.value, setting.code)
+  )
     return { error: "inviteNeeded", values };
   if (token === "") return { error: "captcha", values };
 
@@ -294,12 +311,17 @@ export async function signInWithGoogle(
 
   const isNew = !isInvitedAccount(account);
   if (isNew) {
-    const secret = requireEnv(
-      process.env.INVITE_COOKIE_SECRET,
-      "INVITE_COOKIE_SECRET",
-    );
-    const pass = cookieStore.get(INVITE_COOKIE)?.value;
-    if (!verifyInvitePass(pass, secret, Date.now())) {
+    const setting = await getInviteSetting();
+    if (setting.state === "unknown") {
+      // We cannot tell whether they may join, so nobody is signed in and
+      // nothing is deleted (spec 0016, AC-10).
+      await unsaved.auth.signOut({ scope: "local" });
+      return { error: "generic" };
+    }
+    if (
+      setting.state === "code" &&
+      !passAccepted(cookieStore.get(INVITE_COOKIE)?.value, setting.code)
+    ) {
       // `local`: ends only the session just made, never the person's others.
       await unsaved.auth.signOut({ scope: "local" });
       await removeRefusedAccount(account.id);

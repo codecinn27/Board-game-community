@@ -75,6 +75,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"community_settings": {
+                  Row: {
+                    "id": boolean,"invite_code": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"invite_code"?: string | null
+                  }
+                  Update: {
+                    "id"?: boolean,"invite_code"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"cover_trash": {
                   Row: {
                     "game_id": number | null,"id": number,"path": string,"trashed_at": string,"trashed_by": string | null
@@ -473,6 +487,14 @@ isOneToOne: false
 "claim_email_slot":
 { Args: { "p_cap": number,"p_kind": string,"p_user_id": string }; Returns: string
                            },
+"get_invite_code":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"list_members":
+{ Args: { "page_offset": number,"search": string }; Returns: {
+              "created_at": string,"display_name": string,"email": string,"id": string,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["member_status"],"total": number
+            }[]
+                           },
 "save_top_picks":
 { Args: { "game_ids": (number)[] }; Returns: undefined
                            },
@@ -483,10 +505,16 @@ isOneToOne: false
                            },
 "set_game_reviewed":
 { Args: { "p_game_id": number,"p_reviewed": boolean }; Returns: string
+                           },
+"set_invite_code":
+{ Args: { "new_code": string }; Returns: undefined
+                           },
+"set_member_role":
+{ Args: { "new_role": Database["public"]['Enums']["member_role"],"target": string }; Returns: undefined
                            }
           }
           Enums: {
-            "game_source_kind": "manual"|"lookup"|"link","member_role": "member"|"admin","member_status": "active"|"disabled"
+            "game_source_kind": "manual"|"lookup"|"link","member_role": "member"|"admin"|"super_admin","member_status": "active"|"disabled"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -606,7 +634,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "game_source_kind": ["manual", "lookup", "link"],"member_role": ["member", "admin"],"member_status": ["active", "disabled"]
+            "game_source_kind": ["manual", "lookup", "link"],"member_role": ["member", "admin", "super_admin"],"member_status": ["active", "disabled"]
           }
         }
 } as const

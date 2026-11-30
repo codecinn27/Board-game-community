@@ -1,13 +1,20 @@
 import { isValidElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Link } from "@/i18n/navigation";
+import { Notice } from "./form-parts";
 import { GoogleButton } from "./google-button";
+import { InviteForm } from "./invite-form";
 import { RegisterForm } from "./register-form";
 import { SignInContent } from "./sign-in-content";
 
 // Spec 0015, AC-1 and AC-12: when the Google button is on the page.
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/server", () => ({ connection: async () => {} }));
+const getInviteSetting = vi.fn();
+vi.mock("@/lib/supabase/community", () => ({
+  getInviteSetting: () => getInviteSetting(),
+}));
 vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => key,
   getMessages: async () => ({ auth: {} }),
@@ -55,6 +62,7 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "site-key");
   vi.stubEnv("NEXT_PUBLIC_GOOGLE_CLIENT_ID", "client-id");
   hasInvitePass.mockResolvedValue(false);
+  getInviteSetting.mockResolvedValue({ state: "code", code: "board-night" });
 });
 
 describe("Google button placement", () => {
@@ -103,5 +111,32 @@ describe("Google path after the invite code (AC-15)", () => {
     hasInvitePass.mockResolvedValue(false);
     expect(await shows(params)).toBe(false);
     expect(await shows(params, RegisterForm)).toBe(false);
+  });
+});
+
+describe("the invite setting (spec 0016)", () => {
+  const params = { mode: "register", via: "google" };
+
+  it("shows the form and Google, with no invite step, while open", async () => {
+    getInviteSetting.mockResolvedValue({ state: "open" });
+    const page = await render(params);
+    expect(find(page, RegisterForm)).toBeDefined();
+    expect(find(page, GoogleButton)).toBeDefined();
+    expect(find(page, InviteForm)).toBeUndefined();
+  });
+
+  it("shows only a notice when the setting cannot be read", async () => {
+    getInviteSetting.mockResolvedValue({ state: "unknown" });
+    const page = await render(params);
+    expect(find(page, Notice)).toBeDefined();
+    expect(find(page, RegisterForm)).toBeUndefined();
+    expect(find(page, InviteForm)).toBeUndefined();
+    expect(find(page, GoogleButton)).toBeUndefined();
+  });
+
+  it("leaves the sign in view alone and never reads the setting", async () => {
+    getInviteSetting.mockClear();
+    expect(await shows({})).toBe(true);
+    expect(getInviteSetting).not.toHaveBeenCalled();
   });
 });

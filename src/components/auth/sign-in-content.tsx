@@ -1,9 +1,11 @@
+import { connection } from "next/server";
 import { getMessages, getTranslations } from "next-intl/server";
 import { IntlClientProvider } from "@/i18n/intl-client-provider";
 import { Link } from "@/i18n/navigation";
 import { hasInvitePass } from "@/lib/auth/invite-cookie";
 import { safeNext } from "@/lib/auth/safe-next";
 import { VIA_GOOGLE } from "@/lib/auth/via-google";
+import { getInviteSetting } from "@/lib/supabase/community";
 import { requireEnv } from "@/lib/supabase/env";
 import { AuthCard, AuthFooter } from "./auth-scene";
 import { Notice } from "./form-parts";
@@ -44,13 +46,22 @@ export async function SignInContent({
     "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
   );
 
-  // The pass is read here, on the server, so the register form is never sent
-  // to a browser that has not entered the code.
-  const hasPass = register && (await hasInvitePass());
+  // The setting and the pass are read here, on the server, so the register
+  // form is never sent to a browser that may not join (spec 0016).
+  let setting = null;
+  if (register) {
+    await connection();
+    setting = await getInviteSetting();
+  }
+  const unavailable = setting?.state === "unknown";
+  const hasPass =
+    setting?.state === "code" && (await hasInvitePass(setting.code));
+  // Open joining needs no code; otherwise only a pass opens the form.
+  const canRegister = setting?.state === "open" || hasPass;
 
   // No client ID turns Google sign in off. It never shows on the invite step.
   const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
-  const showGoogle = !register || hasPass;
+  const showGoogle = !register || canRegister;
   // A person who started with Google stays on that path after the code (AC-15).
   const viaGoogle = first(params.via) === VIA_GOOGLE;
   const googleOnly = hasPass && viaGoogle && Boolean(googleClientId);
@@ -68,9 +79,12 @@ export async function SignInContent({
           title: t("register.googleHeading"),
           subtitle: t("register.googleSubheading"),
         }
-      : hasPass
+      : canRegister
         ? { title: t("register.heading"), subtitle: t("register.subheading") }
-        : { title: t("invite.heading"), subtitle: t("invite.body") };
+        : {
+            title: t("invite.heading"),
+            subtitle: unavailable ? "" : t("invite.body"),
+          };
 
   return (
     <AuthCard title={copy.title} subtitle={copy.subtitle}>
@@ -79,7 +93,9 @@ export async function SignInContent({
           {noticeKey ? <Notice message={t(`errors.${noticeKey}`)} /> : null}
           {!register ? (
             <SignInForm siteKey={siteKey} next={next} />
-          ) : !hasPass ? (
+          ) : unavailable ? (
+            <Notice message={t("errors.inviteUnavailable")} />
+          ) : !canRegister ? (
             <InviteForm siteKey={siteKey} next={next} viaGoogle={viaGoogle} />
           ) : googleOnly ? null : (
             <RegisterForm siteKey={siteKey} next={next} />

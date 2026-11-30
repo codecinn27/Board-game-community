@@ -134,3 +134,9 @@ insert into public.top_picks (member_id, position, game_id) values
   ('00000000-0000-4000-8000-000000000001', 1, 3),
   ('00000000-0000-4000-8000-000000000001', 2, 1),
   ('00000000-0000-4000-8000-000000000002', 1, 10);
+
+-- The invite code for local development and the browser checks (spec 0016). A
+-- new real project has no code, so joining starts open there.
+-- The super admin is set by SQL only, here or on a real project:
+--   update public.profiles set role = 'super_admin' where id = '<auth user id>';
+update public.community_settings set invite_code = 'local-invite-code-1234';

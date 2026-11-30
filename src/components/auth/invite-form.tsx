@@ -1,9 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useEffect, useRef } from "react";
 import { verifyInvite } from "@/app/[locale]/sign-in/actions";
 import { FieldGroup } from "@/components/ui/field";
 import { VIA_GOOGLE } from "@/lib/auth/via-google";
+import { inviteFromHash } from "@/lib/community/join-link";
 import { AuthField } from "./auth-field";
 import { FormError, HiddenContext, SubmitButton } from "./form-parts";
 import { Turnstile } from "./turnstile";
@@ -20,9 +22,24 @@ export function InviteForm({ siteKey, next, viaGoogle }: InviteFormProps) {
   const t = useTranslations("auth");
   const { state, formAction, pending, token, setToken, attempt } =
     useAuthForm(verifyInvite);
+  const form = useRef<HTMLFormElement>(null);
+
+  // A join link carries the code after `#` (spec 0016, AC-5). It is read once,
+  // put in the field, and taken out of the address bar.
+  useEffect(() => {
+    const code = inviteFromHash(window.location.hash);
+    if (code === null) return;
+    const input = form.current?.elements.namedItem("code");
+    if (input instanceof HTMLInputElement) input.value = code;
+    window.history.replaceState(
+      null,
+      "",
+      window.location.pathname + window.location.search,
+    );
+  }, []);
 
   return (
-    <form action={formAction} noValidate>
+    <form ref={form} action={formAction} noValidate>
       <FieldGroup>
         <HiddenContext next={next} />
         {viaGoogle ? (

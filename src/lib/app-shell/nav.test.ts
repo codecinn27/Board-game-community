@@ -96,6 +96,15 @@ describe("navViewer", () => {
     );
   });
 
+  it("gives an active super admin the admin tabs (spec 0016, AC-2)", () => {
+    expect(
+      navViewer({ kind: "member", role: "super_admin", status: "active" }),
+    ).toBe("admin");
+    expect(
+      navViewer({ kind: "member", role: "super_admin", status: "disabled" }),
+    ).toBe("member");
+  });
+
   it("treats a disabled admin and a plain member as member", () => {
     expect(
       navViewer({ kind: "member", role: "admin", status: "disabled" }),

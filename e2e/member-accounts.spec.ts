@@ -140,7 +140,7 @@ for (const [locale, heading, link] of [
       await expect(
         page.getByRole("heading", { level: 1, name: heading }),
       ).toBeVisible();
-      await expect(page.locator("main li")).toHaveCount(7);
+      await expect(page.locator("main li")).toHaveCount(9);
       await noSidewaysScroll(page);
       expect(link.length).toBeGreaterThan(0);
     });

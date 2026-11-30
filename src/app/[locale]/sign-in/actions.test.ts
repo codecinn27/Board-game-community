@@ -70,6 +70,11 @@ vi.mock("@/lib/auth/turnstile", () => ({
   verifyTurnstile: (token: string) => verifyTurnstile(token),
 }));
 
+const getInviteSetting = vi.fn();
+vi.mock("@/lib/supabase/community", () => ({
+  getInviteSetting: () => getInviteSetting(),
+}));
+
 // Redirects throw in Next; here they throw a plain marker with the target.
 vi.mock("@/i18n/navigation", () => ({
   redirect: (target: unknown) => {
@@ -80,7 +85,10 @@ vi.mock("@/i18n/navigation", () => ({
 beforeEach(() => {
   vi.clearAllMocks();
   cookieJar.clear();
-  vi.stubEnv("INVITE_CODE", "right-code-123");
+  getInviteSetting.mockResolvedValue({
+    state: "code",
+    code: "right-code-123",
+  });
   vi.stubEnv("INVITE_COOKIE_SECRET", SECRET);
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://localhost:3000");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
@@ -99,7 +107,7 @@ function form(values: Record<string, string>) {
 
 async function validPass() {
   const { signInvitePass } = await import("@/lib/auth/invite-pass");
-  return signInvitePass(SECRET, Date.now());
+  return signInvitePass(SECRET, Date.now(), "right-code-123");
 }
 
 const register = {
@@ -189,7 +197,7 @@ describe("signUpWithEmail", () => {
     const { signInvitePass } = await import("@/lib/auth/invite-pass");
     cookieJar.set(
       "invite_pass",
-      signInvitePass(SECRET, Date.now() - 3_600_000),
+      signInvitePass(SECRET, Date.now() - 3_600_000, "right-code-123"),
     );
     const { signUpWithEmail } = await import("./actions");
     const result = await signUpWithEmail({}, form(register));
@@ -603,5 +611,145 @@ describe("signInWithGoogle", () => {
   it("does not trust invited in user editable metadata", async () => {
     found(account({ user_metadata: { invited: true } }));
     await expect(run()).rejects.toThrow("googleInvite");
+  });
+});
+
+// Spec 0016: the joining rules table, one row per state.
+describe("the invite setting", () => {
+  const unknown = { state: "unknown" };
+  const open = { state: "open" };
+  const signedUp = {
+    data: { session: { access_token: "t" }, user: { id: "u1" } },
+    error: null,
+  };
+
+  it("lets the code be typed in any case (AC-6)", async () => {
+    const { verifyInvite } = await import("./actions");
+    await expect(
+      verifyInvite({}, form({ code: "  RIGHT-Code-123 " })),
+    ).rejects.toThrow("REDIRECT");
+    expect(cookieStore.set).toHaveBeenCalled();
+  });
+
+  it("refuses a pass made with the old code (AC-7)", async () => {
+    cookieJar.set("invite_pass", await validPass());
+    getInviteSetting.mockResolvedValue({ state: "code", code: "new-code-456" });
+    const { signUpWithEmail, verifyInvite } = await import("./actions");
+    expect((await signUpWithEmail({}, form(register))).error).toBe(
+      "inviteNeeded",
+    );
+    expect(
+      (await verifyInvite({}, form({ code: "right-code-123" }))).error,
+    ).toBe("inviteWrong");
+    expect(auth.signUp).not.toHaveBeenCalled();
+  });
+
+  it("goes straight to the form while open, with no pass (AC-8)", async () => {
+    getInviteSetting.mockResolvedValue(open);
+    const { verifyInvite } = await import("./actions");
+    await expect(verifyInvite({}, form({ code: "" }))).rejects.toThrow(
+      '"mode":"register"',
+    );
+    expect(cookieStore.set).not.toHaveBeenCalled();
+  });
+
+  it("signs up without a pass while open (AC-8)", async () => {
+    getInviteSetting.mockResolvedValue(open);
+    auth.signUp.mockResolvedValue(signedUp);
+    const { signUpWithEmail } = await import("./actions");
+    await expect(signUpWithEmail({}, form(register))).rejects.toThrow(
+      '"href":"/shelf"',
+    );
+  });
+
+  it("refuses to join when the setting cannot be read (AC-10)", async () => {
+    getInviteSetting.mockResolvedValue(unknown);
+    cookieJar.set("invite_pass", await validPass());
+    const { signUpWithEmail, verifyInvite } = await import("./actions");
+    expect(
+      (await verifyInvite({}, form({ code: "right-code-123" }))).error,
+    ).toBe("generic");
+    expect((await signUpWithEmail({}, form(register))).error).toBe("generic");
+    expect(auth.signUp).not.toHaveBeenCalled();
+    expect(cookieStore.set).not.toHaveBeenCalled();
+  });
+
+  it("still signs a member in when it cannot be read (AC-10)", async () => {
+    getInviteSetting.mockResolvedValue(unknown);
+    auth.signInWithPassword.mockResolvedValue({ error: null });
+    const { signInWithEmail } = await import("./actions");
+    await expect(
+      signInWithEmail(
+        {},
+        form({
+          identifier: "mei@example.com",
+          password: "secret-pass",
+          turnstileToken: "tok",
+        }),
+      ),
+    ).rejects.toThrow("REDIRECT");
+  });
+
+  describe("with Google", () => {
+    const id = "11111111-2222-3333-4444-555555555555";
+    const account = (app_metadata: Record<string, unknown> = {}) => ({
+      id,
+      email: "mei@example.com",
+      created_at: new Date().toISOString(),
+      identities: [{ provider: "google" }],
+      app_metadata,
+      user_metadata: { full_name: "Mei Tan" },
+    });
+
+    async function run() {
+      const { signInWithGoogle } = await import("./actions");
+      return signInWithGoogle({}, form({ credential: "id-token" }));
+    }
+
+    beforeEach(() => {
+      cookieJar.set("google_nonce", "raw-nonce");
+      unsaved.signInWithIdToken.mockResolvedValue({
+        data: {
+          session: { access_token: "a", refresh_token: "r", user: { id } },
+        },
+        error: null,
+      });
+      unsaved.signOut.mockResolvedValue({ error: null });
+      auth.setSession.mockResolvedValue({ error: null });
+      adminAuth.updateUserById.mockResolvedValue({ error: null });
+      profileUpdate.mockReturnValue({ error: null });
+      profileRead.mockReturnValue({ data: { display_name: "Mei Tan" } });
+      adminAuth.getUserById.mockResolvedValue({
+        data: { user: account() },
+        error: null,
+      });
+    });
+
+    it("lets a new person join without a code while open (AC-8)", async () => {
+      getInviteSetting.mockResolvedValue(open);
+      await expect(run()).rejects.toThrow("REDIRECT");
+      expect(adminAuth.updateUserById).toHaveBeenCalledWith(id, {
+        app_metadata: { invited: true },
+      });
+      expect(auth.setSession).toHaveBeenCalled();
+    });
+
+    it("keeps the account and signs nobody in when unreadable (AC-10)", async () => {
+      getInviteSetting.mockResolvedValue(unknown);
+      expect((await run()).error).toBe("generic");
+      expect(unsaved.signOut).toHaveBeenCalledWith({ scope: "local" });
+      expect(adminAuth.deleteUser).not.toHaveBeenCalled();
+      expect(adminAuth.updateUserById).not.toHaveBeenCalled();
+      expect(auth.setSession).not.toHaveBeenCalled();
+    });
+
+    it("never reads the setting for an existing member (AC-9)", async () => {
+      adminAuth.getUserById.mockResolvedValue({
+        data: { user: account({ invited: true }) },
+        error: null,
+      });
+      await expect(run()).rejects.toThrow("REDIRECT");
+      expect(getInviteSetting).not.toHaveBeenCalled();
+    });
   });
 });

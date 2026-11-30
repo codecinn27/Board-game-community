@@ -203,7 +203,8 @@
       "link": "这个链接已过期或已被使用，请重试。",
       "emailTaken": "这个邮箱已经注册过了，请用密码或 Google 登录。",
       "google": "Google 登录没有成功。请重试，或使用邮箱。",
-      "googleInvite": "请先输入邀请码，再使用 Google 继续。"
+      "googleInvite": "请先输入邀请码，再使用 Google 继续。",
+      "inviteUnavailable": "目前无法核对邀请，请稍后再试。"
     },
     "turnstile": {
       "label": "安全检查",
@@ -266,7 +267,8 @@
       "privacy": "查看隐私说明",
       "disabled": "你的账号目前为只读。你可以浏览，但不能添加或修改内容。如有疑问，请联系群管理员。",
       "username": "用户名",
-      "displayNameNote": "其他成员看到的是你的显示名称，不是用户名。"
+      "displayNameNote": "其他成员看到的是你的显示名称，不是用户名。",
+      "community": "社区：邀请码"
     },
     "switch": {
       "toRegisterPrompt": "还没有账号？",
@@ -294,7 +296,8 @@
     "stored": {
       "email": "你的邮箱地址，用于登录和发送重置密码的链接。",
       "name": "你的显示名称。其他成员会在你拥有的游戏和你写的评价旁看到它。",
-      "activity": "你添加的游戏，以及你写的评分和评论。"
+      "activity": "你添加的游戏，以及你写的评分和评论。",
+      "adminSees": "群的主管理员（超级管理员）可以看到成员的邮箱地址，以便决定谁担任管理员。"
     },
     "handlersHeading": "由谁处理",
     "handlers": {
@@ -569,6 +572,69 @@
         "body": "你修改了这个游戏，但还没有保存。",
         "keep": "继续编辑",
         "discard": "放弃修改"
+      }
+    }
+  },
+  "admin": {
+    "community": {
+      "meta": {
+        "title": "社区"
+      },
+      "heading": "社区",
+      "loading": "正在加载社区设置",
+      "error": "无法加载，请稍后再试。",
+      "code": {
+        "heading": "邀请码",
+        "openTitle": "对所有人开放",
+        "openBody": "现在任何人都可以创建账号，不需要邀请码。",
+        "copyCode": "复制邀请码",
+        "copyLink": "复制加入链接",
+        "copied": "已复制",
+        "copyFailed": "无法复制，请选中文字后手动复制。"
+      },
+      "change": {
+        "heading": "更改邀请码",
+        "label": "新邀请码",
+        "hint": "6 到 64 个字符，不区分大小写。",
+        "generate": "随机生成",
+        "save": "保存邀请码",
+        "saved": "已保存。现在只有新邀请码有效。",
+        "remove": "移除邀请码",
+        "removeTitle": "要移除邀请码吗？",
+        "removeBody": "加入将对所有人开放，任何人不需要邀请码就能创建账号。",
+        "removed": "已移除。现在所有人都可以加入。",
+        "cancel": "取消",
+        "invalid": "请使用 6 到 64 个字符。",
+        "forbidden": "只有超级管理员可以这样做。",
+        "error": "无法保存，请重试。"
+      },
+      "members": {
+        "heading": "成员",
+        "searchLabel": "名称或邮箱",
+        "search": "搜索",
+        "count": "{count, plural, other {# 位成员}}",
+        "empty": "没有符合搜索的成员。",
+        "showMore": "显示更多",
+        "roles": {
+          "member": "成员",
+          "admin": "管理员",
+          "super_admin": "超级管理员"
+        },
+        "disabled": "已停用",
+        "makeAdmin": "设为管理员",
+        "removeAdmin": "取消管理员",
+        "buttonFor": "{action}：{name}",
+        "makeTitle": "要把 {name} 设为管理员吗？",
+        "makeBody": "对方可以审核和编辑游戏、删除游戏和评论，并查看邀请码。",
+        "removeTitle": "要取消 {name} 的管理员身份吗？",
+        "removeBody": "对方仍是成员，但不再有管理工具。",
+        "cancel": "取消",
+        "problem": {
+          "forbidden": "只有超级管理员可以这样做。",
+          "notFound": "这位成员已不存在。",
+          "disabled": "已停用的账号不能设为管理员。",
+          "error": "无法保存，请重试。"
+        }
       }
     }
   }

@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
-import { Suspense } from "react";
+import { Suspense, useSyncExternalStore } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { buttonVariants } from "@/components/ui/button";
 import { isActiveTab, type NavIcon } from "@/lib/app-shell/nav";
@@ -65,10 +65,29 @@ export function NavLink(props: NavLinkProps) {
   );
 }
 
+const noSubscription = () => () => {};
+
+/**
+ * False on the server and while React takes over its HTML, true after. The
+ * server's path can differ from the browser's by then, so marking the active
+ * tab any earlier causes a hydration mismatch.
+ */
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
+}
+
 function LiveNavLink(props: NavLinkProps) {
   const currentPath = usePathname();
+  const hydrated = useHydrated();
   return (
-    <NavLinkView {...props} active={isActiveTab(currentPath, props.href)} />
+    <NavLinkView
+      {...props}
+      active={hydrated && isActiveTab(currentPath, props.href)}
+    />
   );
 }
 

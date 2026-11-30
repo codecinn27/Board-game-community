@@ -10,6 +10,7 @@ import { CoverTile } from "@/components/games/cover-tile";
 import { LocalTime } from "@/components/time/local-time";
 import { IntlClientProvider } from "@/i18n/intl-client-provider";
 import { Link } from "@/i18n/navigation";
+import { isAdminRole } from "@/lib/auth/roles";
 import { getViewer } from "@/lib/auth/viewer";
 import { formatRange } from "@/lib/games/detail";
 import { localized } from "@/lib/games/localized";
@@ -46,7 +47,7 @@ export async function ReviewLoader({ searchParams }: ReviewLoaderProps) {
   const viewer = await getViewer();
   if (
     viewer.kind !== "member" ||
-    viewer.role !== "admin" ||
+    !isAdminRole(viewer.role) ||
     viewer.status !== "active"
   ) {
     notFound();

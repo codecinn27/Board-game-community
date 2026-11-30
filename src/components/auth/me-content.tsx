@@ -2,6 +2,7 @@ import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { signOut, updatePassword } from "@/app/[locale]/me/actions";
 import { IntlClientProvider } from "@/i18n/intl-client-provider";
 import { Link, redirect } from "@/i18n/navigation";
+import { isAdminRole } from "@/lib/auth/roles";
 import { getViewer } from "@/lib/auth/viewer";
 import { createClient } from "@/lib/supabase/server";
 import { getUsername } from "@/lib/supabase/usernames";
@@ -89,6 +90,15 @@ export async function MeContent() {
       ) : (
         <p className="text-sm text-muted-foreground">{t("googleNote")}</p>
       )}
+
+      {isAdminRole(viewer.role) && viewer.status === "active" ? (
+        <Link
+          href="/admin/community"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {t("community")}
+        </Link>
+      ) : null}
 
       <Link
         href="/privacy"

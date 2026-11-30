@@ -55,7 +55,10 @@ export default async function RootLayout({
       lang={htmlLang[locale]}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">
+      {/* Browser extensions (Grammarly and the like) add attributes to <body>
+          before React loads. This silences that for <body>'s own attributes
+          only, not for anything inside it. */}
+      <body className="flex min-h-full flex-col" suppressHydrationWarning>
         {/* Locale and time zone flow through. `common.time` (for
             LocalTime, used anywhere) and the shelf and home error backstops ship to the browser here; other client
             components pick their own namespace, never the whole file. */}
