@@ -45,6 +45,10 @@ Docker Desktop's CLI is in `C:\Users\kobe9\AppData\Local\Programs\DockerDesktop\
 
 Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md`. Feature scope lives in `docs/scope/scope.md`.
 
+Before writing a spec, scan `docs/specs/` for one that already covers the same page or URL. A feature added to a page that already has a spec (for example, a grid view picker on `/shelf`) goes into that spec as an amendment: new ACs, build steps, and an `## Update` note. Create a new `NNNN` spec only for a new page or URL, or for a concern no existing spec covers.
+
+Design artifacts (option boards and mocks published as claude.ai artifacts) are also saved in the repo as standalone HTML under `docs/design/<feature>/`, for example `docs/design/shelf/Shelf grid views.html`. Before saving, propose the full path and wait for the user to approve it; never pick the folder or name alone. The spec that the design fed links both the artifact URL and the saved file.
+
 Every time a spec is updated, add a short note of what changed under a `## Update: YYYY-MM-DD` heading. It is the second heading of the file: right after the title and the `Date` and `Status` lines, above `## Summary`. Use a few short bullets. A later date gets its own section above the older ones; more changes on the same date go into that date's section. Still change the body of the spec as well, so it stays true.
 
 ## Rules

@@ -1,0 +1,130 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Shelf grid views</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Alfa+Slab+One&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design review board for one feature
+   IDEA the app's own shelf, shown five times on real phones, side by side
+   PICTURE five live 360px phone screens of /en/shelf, one per view, each scrollable
+   COLOUR the app's cream #fefaf1, ink #2e2620, terracotta #b44a20, muted sand
+   TYPE Geist for everything (the app's face); Alfa Slab One only on stand-in covers
+   LAYOUT title + recommendation across the top, phones in a wrapping row, notes under each phone */
+:root{color-scheme:light dark;--page:light-dark(#f4eee3,#1d1915);--pink:light-dark(#2e2620,#f1e9dc);--pmut:light-dark(#6f6355,#b3a796);--pline:light-dark(#ddd3c4,#3a332c);--ppanel:light-dark(#fffdf8,#26211c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--page);color:var(--pink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1900px;margin:0 auto}
+h1{font-size:clamp(32px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:700}
+.lede{max-width:68ch;margin:0;color:var(--pmut)}
+.rec{margin-top:18px;background:var(--ppanel);border:1px solid var(--pline);border-radius:14px;padding:14px 18px;max-width:900px}
+.rec b{color:#b44a20}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,372px),1fr));gap:36px 28px;margin-top:32px}
+.opt{display:flex;flex-direction:column;align-items:center;gap:14px}
+.opt h2{font-size:20px;margin:0;letter-spacing:-.01em;align-self:stretch;display:flex;gap:10px;align-items:baseline}
+.opt h2 span{font-size:14px;font-weight:500;color:var(--pmut)}
+.tag{font-size:12px;font-weight:600;background:#b44a20;color:#fff;border-radius:99px;padding:2px 9px;margin-left:auto}
+.notes{align-self:stretch;background:var(--ppanel);border:1px solid var(--pline);border-radius:14px;padding:12px 16px;font-size:15px}
+.notes dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:0}
+.notes dt{color:var(--pmut)}
+.notes dd{margin:0}
+/* phone: fixed app light theme */
+.phone{width:100%;max-width:372px;height:740px;border:6px solid #2b2520;border-radius:34px;overflow:hidden;position:relative;background:#fefaf1;color:#2e2620;font-family:Geist,system-ui,sans-serif;box-shadow:0 8px 24px rgba(40,30,20,.14)}
+.scroll{position:absolute;inset:0 0 58px 0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.top{display:flex;align-items:center;gap:8px;padding:12px 14px;font-weight:600;font-size:18px;border-bottom:1px solid #eee6d8;position:sticky;top:0;background:#fefaf1;z-index:2}
+.top svg{color:#b44a20}.top .lang{margin-left:auto;font-weight:500;font-size:14px;display:flex;gap:6px;align-items:center}
+.main{padding:20px 14px 90px}
+.hrow{display:flex;align-items:baseline;justify-content:space-between}
+.hrow h3{font-size:24px;margin:0;font-weight:700;letter-spacing:-.01em}
+.hrow p{margin:0;font-size:14px;color:#6f6355}
+.sw{display:grid;grid-template-columns:1fr 1fr;background:#f3ede2;border-radius:12px;padding:4px;margin-top:14px;font-size:14px}
+.sw span{min-height:40px;display:grid;place-items:center;border-radius:9px;color:#6f6355}
+.sw .on{background:#fff;color:#2e2620;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.tools{display:flex;align-items:center;justify-content:space-between;margin:12px 0 14px;font-size:13px;color:#6f6355}
+.views{display:flex;background:#f3ede2;border-radius:10px;padding:3px;gap:2px}
+.views i{width:36px;height:32px;display:grid;place-items:center;border-radius:8px;color:#8a7d6d}
+.views i.on{background:#fff;color:#b44a20;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.cov{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;display:grid;place-items:start center;text-align:center;font-family:"Alfa Slab One",Georgia,serif;color:#fff;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.cov::before{content:"";position:absolute;width:90%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.14);bottom:-30%;right:-25%}
+.cov::after{content:"";position:absolute;left:0;right:0;bottom:0;height:38%;background:rgba(0,0,0,.16);clip-path:polygon(0 40%,30% 10%,55% 45%,80% 0,100% 30%,100% 100%,0 100%)}
+.cov b{position:relative;z-index:1;font-weight:400;padding:12% 8% 0;overflow-wrap:anywhere}
+.nm{font-weight:600;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.facts{display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:20px;color:#6f6355;font-variant-numeric:tabular-nums}
+.facts span{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.g{display:grid;list-style:none;padding:0;margin:0}
+.g1{grid-template-columns:1fr;gap:22px}
+.g1 .cov{aspect-ratio:16/10}.g1 .cov b{font-size:34px}
+.g1 .nm{font-size:18px;margin-top:8px}.g1 .facts{flex-direction:row;flex-wrap:wrap;gap:4px 14px;font-size:14px}
+.g2{grid-template-columns:1fr 1fr;gap:24px 12px}.g2 .cov b{font-size:22px}.g2 .nm{margin-top:6px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px}.g3 .cov{border-radius:10px}.g3 .cov b{font-size:15px}.g3 .nm{font-size:14px;line-height:1.35;margin-top:6px}.g3 .facts{font-size:12px}
+.gl{gap:0}.gl li{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #eee6d8}
+.gl .cov{border-radius:10px}.gl .cov b{font-size:10px;padding-top:14%}.gl .nm{-webkit-line-clamp:1}
+.gl .facts{flex-direction:row;flex-wrap:wrap;gap:0 12px}.gl .chev{color:#b5a898}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.g4 .cov{border-radius:8px}.g4 .cov b{font-size:11px}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:58px;background:#fefaf1;border-top:1px solid #eee6d8;display:grid;grid-template-columns:repeat(4,1fr);font-size:12px;color:#6f6355}
+.tabs span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tabs .on{color:#b44a20;font-weight:600;box-shadow:inset 0 2px 0 #b44a20}
+.fab{position:absolute;right:14px;bottom:72px;width:52px;height:52px;border-radius:50%;background:#b44a20;color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(180,74,32,.4)}
+.small{font-size:13px;color:var(--pmut);margin-top:28px}
+</style>
+
+<section class="band">
+  <h1>Shelf grid views: five options</h1>
+  <p class="lede">Each phone is a 360px <code>/en/shelf</code> screen with the 15 games, scrollable. The new view picker sits under the All games / By owner switch, opposite the sort note, so it never fights the switch for space. Every view keeps the same tap target: the card opens the game sheet.</p>
+  <div class="rec"><b>My suggestion:</b> ship three, not five: <b>Grid</b> (today's view, the default), <b>Compact</b>, and <b>List</b>. They answer three real needs (browse covers, see more at once, scan facts) without two views that overlap. Large repeats what the game sheet already does, and Covers drops the names, which hurts Chinese readers and screen readers most.</div>
+  <div class="board" id="board"></div>
+  <p class="small">Covers are drawn stand-ins (remote images are blocked in this page). Player counts and times are sample values close to the real games; owner counts are made up.</p>
+</section>
+
+<script>
+{
+const I={
+dice:'<rect x="2" y="10" width="12" height="12" rx="2"/><path d="m17.9 14 3.5-3.5a2.2 2.2 0 0 0 0-3l-5-4.9a2.2 2.2 0 0 0-3 0L10 6"/><path d="M6 18h.01M10 14h.01"/>',
+clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+v1:'<rect x="4" y="3" width="16" height="18" rx="2"/>',
+v2:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+v3:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+vl:'<path d="M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13"/>',
+v4:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 7.5h18M3 12h18M3 16.5h18M7.5 3v18M12 3v18M16.5 3v18"/>',
+chev:'<path d="m9 18 6-6-6-6"/>',
+logo:'<rect x="3" y="11" width="10" height="10" rx="2"/><path d="m14 15 6-6-5-5-6 6"/>',
+globe:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+home:'<path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+lib:'<path d="M4 4v16M8 4v16M12 4l4 16M17 4l3 16"/>',
+shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+user:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 19a6 6 0 0 1 10 0"/>',
+plus:'<path d="M12 5v14M5 12h14"/>'};
+const ic=(k,s=14)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
+const games=[
+["1 Night Ultimate Werewolf","One Night",[3,10],[10,15],1,250],["7 Wonders","7 Wonders",[3,7],[30,30],1,30],["Ark Nova","Ark Nova",[1,4],[90,150],2,150],["Avalon","Avalon",[5,10],[30,30],2,40],["Azul","Azul",[2,4],[30,45],3,205],["Cascadia","Cascadia",[1,4],[30,45],1,120],["Catan","Catan",[3,4],[60,120],2,8],["Codenames","Code names",[2,8],[15,15],3,355],["Dixit","Dixit",[3,6],[30,30],1,280],["Just One","Just One",[3,7],[20,20],2,50],["SETI","SETI",[1,4],[40,160],1,230],["Splendor","Splendor",[2,4],[30,30],2,175],["Ticket to Ride","Ticket to Ride",[2,5],[30,60],2,0],["Wingspan","Wingspan",[1,5],[40,70],3,95],["三国杀","三国杀",[2,10],[20,40],1,355]];
+const rng=([a,b],u)=>a===b?`${a}${u}`:`${a}–${b}${u}`;
+const cover=(g)=>`<div class="cov" aria-hidden="true" style="background:linear-gradient(160deg,hsl(${g[5]} 52% 48%),hsl(${g[5]+28} 58% 24%))"><b>${g[1]}</b></div>`;
+const facts=(g)=>`<span>${ic('dice')}${rng(g[2],' players')}</span><span>${ic('clock')}${rng(g[3],' min')}</span><span>${ic('users')}${g[4]} owner${g[4]>1?'s':''}</span>`;
+const card={
+v1:g=>`<li>${cover(g)}<div class="nm">${g[0]}</div><div class="facts">${facts(g)}</div></li>`,
+v2:g=>`<li>${cover(g)}<div class="nm">${g[0]}</div><div class="facts">${facts(g)}</div></li>`,
+v3:g=>`<li>${cover(g)}<div class="nm">${g[0]}</div><div class="facts"><span>${rng(g[2],' players')}</span></div></li>`,
+vl:g=>`<li>${cover(g)}<div><div class="nm">${g[0]}</div><div class="facts">${facts(g)}</div></div><span class="chev">${ic('chev',18)}</span></li>`,
+v4:g=>`<li>${cover(g)}</li>`};
+const cls={v1:'g1',v2:'g2',v3:'g3',vl:'gl',v4:'g4'};
+const opts=[
+{k:'v1',n:'Large',sub:'1 column',d:[['Shows','Wide cover, name, all three facts on one row'],['Per screen','About 1.5 games'],['Good for','Slow browsing, showing the shelf to a friend'],['Cost','Long scroll for 15 games; close to the game sheet itself']]},
+{k:'v2',n:'Grid',sub:'2 columns, today',tag:'Default',d:[['Shows','Square cover, name (2 lines), players, time, owners'],['Per screen','About 4 games'],['Good for','Picking by cover art, the way people browse a real shelf'],['Cost','None new: this is the current card']]},
+{k:'v3',n:'Compact',sub:'3 columns',d:[['Shows','Smaller cover, name, players only'],['Per screen','About 9 games'],['Good for','A growing shelf; finding a game you already know'],['Cost','Time and owners hidden; names wrap more in Chinese']]},
+{k:'vl',n:'List',sub:'rows',d:[['Shows','64px thumbnail, name on one line, all facts on one row'],['Per screen','About 8 games'],['Good for','Comparing players and time at a glance on game night'],['Cost','Covers small; long names cut to one line']]},
+{k:'v4',n:'Covers',sub:'4 columns, no text',d:[['Shows','Covers only, tightly packed'],['Per screen','About 24 games'],['Good for','A quick visual sweep of the whole collection'],['Cost','No names: weak for screen readers and for tint tiles without art']]}];
+const order=['v1','v2','v3','vl','v4'];
+const phone=o=>`<div class="phone" role="img" aria-label="${o.n} view on a 360px phone"><div class="scroll">
+<div class="top">${ic('logo',22)}Game Shelf<span class="lang">${ic('globe',18)}EN</span></div>
+<div class="main"><div class="hrow"><h3>Shelf</h3><p>15 games</p></div>
+<div class="sw"><span class="on">All games</span><span>By owner</span></div>
+<div class="tools"><span>A to Z</span><div class="views">${order.map(k=>`<i class="${k===o.k?'on':''}">${ic(k,17)}</i>`).join('')}</div></div>
+<ul class="g ${cls[o.k]}">${games.map(card[o.k]).join('')}</ul></div></div>
+<div class="fab">${ic('plus',24)}</div>
+<div class="tabs"><span>${ic('home',20)}Home</span><span class="on">${ic('lib',20)}Shelf</span><span>${ic('shield',20)}Review</span><span>${ic('user',20)}Me</span></div></div>`;
+document.getElementById('board').innerHTML=opts.map((o,i)=>`<article class="opt"><h2>${String.fromCharCode(65+i)}. ${o.n} <span>${o.sub}</span>${o.tag?`<em class="tag">${o.tag}</em>`:''}</h2>${phone(o)}<div class="notes"><dl>${o.d.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div></article>`).join('');
+}
+</script>
+
+</body></html>

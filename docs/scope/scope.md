@@ -24,9 +24,9 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 6 | Member accounts | Slice 2 | done |
 | 23 | Welcome email | Slice 2 | done |
 | 7 | Add a game I own | Slice 2 | done |
-| 24 | Google sign in | Next: Easier sign in | in-progress |
-| 26 | Super admin: invite code and admin roles | Next: Community control | in-progress |
-| 27 | Add button on the shelf | Next: Tidier navigation | in-progress |
+| 24 | Google sign in | Next: Easier sign in | done |
+| 26 | Super admin: invite code and admin roles | Next: Community control | done |
+| 27 | Add button on the shelf | Next: Tidier navigation | done |
 | 28 | BGG Top 200 | Next: Discover top games | in-progress |
 | 10 | Online game lookup | Slice 3 | planned |
 | 11 | Paste a link to auto fill | Slice 3 | planned |
@@ -224,7 +224,7 @@ Spec [0013](../specs/0013-add-game-i-own/index.md) · [0014](../specs/0014-categ
 
 An optional extra on top of member accounts. It is free, and email sign in stays.
 
-### 24. Google sign in · in-progress
+### 24. Google sign in · done
 Sign in or join with a Google account, with the community invite code still required for new members.
 **Done when:** a returning member signs in with Google, a new person can join with Google only after the invite code, a member who registered by email reaches the same account, and email sign in works as before.
 - [x] Design it (spec): `/architect google sign in`
@@ -244,7 +244,7 @@ Spec [0015](../specs/0015-google-sign-in.md), code in `src/lib/auth/google.ts`, 
 
 Lets one person manage who can join and who can review, without redeploying or writing SQL each time.
 
-### 26. Super admin: invite code and admin roles · in-progress
+### 26. Super admin: invite code and admin roles · done
 The super admin changes or removes the invite code and makes or removes admins from a page in the app. Admins can see and share the code.
 **Done when:** a new code replaces the old one at once, removing it opens joining, a member made admin can review games, and nobody else can do any of this.
 - [x] Design it (spec): `/architect super admin: invite code and admin roles`
@@ -260,7 +260,7 @@ Spec [0016](../specs/0016-super-admin-invite-roles/index.md), code in `src/lib/c
 
 Keeps the nav for places to go, and puts the Add action where it is used.
 
-### 27. Add button on the shelf · in-progress
+### 27. Add button on the shelf · done
 Add leaves the bottom bar and the desktop header, and becomes a round plus button floating at the bottom right of the shelf page.
 **Done when:** no page shows Add in the nav, every signed in member sees the floating button on the shelf only, it opens the Add page, guests see none, and it never hides the last row of games.
 - [x] Design it (spec): `/architect add button on the shelf`
