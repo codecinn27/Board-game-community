@@ -9,6 +9,8 @@
 - Card design A, "Detail lines", was picked on the [design canvas](https://claude.ai/artifact/LajFx8x351GDrnRWnbhowV).
 - A player or duration line is hidden when either end of its range is missing.
 - Spacing fix: the card no longer keeps an empty second line under a one line name. The facts follow the name after 6px, so they do not line up across a row.
+- New: a layout picker on All games with four layouts (Grid, Compact, List, Covers), saved in a `shelf-layout` cookie, hidden in By owner (AC-17 to AC-22). Picked from the [grid views board](https://claude.ai/artifact/MPuCKzAwZxd2pfedK21fUJ) (saved copy: `docs/design/shelf/Shelf grid views.html`). List and Covers have their own desktop columns.
+- Removed the fifth layout, Large, after trying it as a 9:16 poster ([9:16 options board](https://claude.ai/artifact/BcbkKYdnbN52qTQzGkfDnu), saved copy: `docs/design/shelf/Shelf large view 9x16.html`). A saved `large` cookie now means Grid.
 
 ## Summary
 
@@ -29,6 +31,7 @@ The project runs Next.js with Cache Components on (`cacheComponents: true`), so 
 - As a visitor, I want each card to show how many people own the game and how well it is rated, so I know what is easy to borrow and what is good.
 - As a visitor, I want to switch to a by owner view, so I can see what a given member owns.
 - As a visitor, I want a clear message when the shelf is empty, still loading, or failed to load, so the page never looks broken.
+- As a visitor, I want to pick how the shelf is laid out (more games per screen, a list of facts, or covers only), and have the shelf remember it next time.
 
 **Acceptance criteria** (the contract; AC-1 to AC-11 are part 1, AC-13 to AC-15 are part 2):
 
@@ -50,6 +53,18 @@ The project runs Next.js with Cache Components on (`cacheComponents: true`), so 
 - **AC-13**: The By owner view lists one section per member who owns at least one game, members A to Z by `display_name` (same comparison as AC-3, ties by `id`). Each section has a heading row (a 36px round avatar with the first character of the name, the member name as an `h2`, and "5 games" pluralized) and a row of that member's games A to Z. With the dummy data: Arif (5), Jun (5), Mei (5), Sara (6). A member who owns nothing is not listed. If no member owns anything, the page shows the AC-7 empty block.
 - **AC-14**: A member's row scrolls sideways inside itself at every width and never scrolls the page. Each item is a link to `/games/{id}` made of a `CoverTile` (96px square below `md`, 120px from `md`) and the name clamped to 2 lines. The avatar color is `bg-cover-N` where N is derived from the member id (sum of its character codes, modulo 6, plus 1) and picked from a static array of the six full class names, with `text-foreground` ink.
 - **AC-15**: The By owner view uses the same loading skeleton and the same error handling as All games (AC-8, AC-9), and `shelf.byOwner.soon.*` is removed from both message files with the placeholder.
+
+*Amendment 2026-12-01: layout picker*
+- **AC-17**: In All games, a row under the switch shows "A to Z" on the left and the layout picker on the right. The picker is a single choice group (`aria-label` "Shelf layout") of four icon buttons in this order: Grid, Compact, List, Covers. Each has an accessible name from messages, a visible pressed state (`bg-card`, primary icon color), a focus ring, and is at least 44px tall and wide. The row is hidden in By owner, in the empty state (AC-7), and in the error state (AC-9).
+- **AC-18**: Picking a layout changes the grid at once, with no navigation, no network request, and no reload, and keeps the scroll position. The URL does not change. Every card is still one link that opens the game sheet (AC-1), in every layout.
+- **AC-19**: The choice is saved in a cookie `shelf-layout` (`Path=/`, `Max-Age` one year, `SameSite=Lax`) with one of `grid`, `compact`, `list`, `covers`. `ShelfLoader` reads the cookie on the server, so a reload or a later visit renders the saved layout in the first HTML, with no flash of Grid. A missing or unknown value means `grid`. The same layout applies in `/en` and `/zh`.
+- **AC-20**: Each layout's cards and columns (phone / `sm` / `md` / `xl`):
+  - **Grid** (default): unchanged from AC-2, AC-4, AC-16: 2 / 3 / 6 / 10.
+  - **Compact**: 3 / 4 / 8 / 12. Square cover, name 14px clamped to 2 lines, then the players fact only.
+  - **List**: 1 / 1 / 2 / 3 columns of rows. Each row: a 64px square cover (72px from `md`), the name on 1 line (ellipsis), and the three facts on one row that wraps under it. Rows have a bottom border, and the whole row is the link.
+  - **Covers**: 4 / 6 / 8 / 12, 6px gap (8px from `md`). The cover only; the name is `sr-only` inside the link, so the link's accessible name is still the game name.
+- **AC-21**: In every layout, at 360px and 1280px, in both languages, there is no horizontal page scroll, no fact or name overflows its card, and the floating Add game button (spec 0017) does not cover the picker.
+- **AC-22**: The loading skeleton (AC-8) keeps the Grid shape for every layout, and adds a grey bar for the picker row. By owner (spec 0012) is unchanged.
 
 ## Options considered
 
@@ -96,6 +111,8 @@ Two pages sharing a layout that holds the heading and the switch.
 The shelf page reads `?view` on the server inside `Suspense`, renders the All games grid or the By owner view from typed dummy data through `getShelfData()`, and keeps the switch as two plain links. The build is split into part 1 (All games and the states) and part 2 (By owner).
 
 **Implementation skills**: `vercel-react-best-practices` (`vercel-labs/agent-skills`, `.claude/skills/vercel-react-best-practices/`) · `vercel-composition-patterns` (`vercel-labs/agent-skills`, `.claude/skills/vercel-composition-patterns/`) · `shadcn` (`shadcn-ui/ui`, `.claude/skills/shadcn/`)
+
+**Amendment 2026-12-01, layout picker**: four of the five layouts (all but Large) from the [grid views board](https://claude.ai/artifact/MPuCKzAwZxd2pfedK21fUJ) ship. The choice is remembered in a cookie (picked over a `?layout=` URL param, which is forgotten on the next visit, and over `localStorage`, which the server cannot read, so the page would first show Grid and then jump). The cookie is written in the browser and the grid is switched in place by a client wrapper around the server rendered cards, the same pattern as `OwnerFilter` (spec 0012), so switching makes no request. The picker is for All games only; By owner keeps its rows.
 
 **Design source**: the approved mock on the [Game Detail Sheet canvas](https://claude.ai/artifact/PBVkW9skcPLVmEjDbS8Bog), boards `ShelfPhone.dc.html` (390 wide), `ShelfDesktop.dc.html` (1280 wide), and `ShelfStates.dc.html` (loading and empty), built with `docs/design.md`. The sizes that matter are copied into *Layout* below. Where the mock and this spec differ, this spec wins: names clamp to 2 lines (the mock cuts at 1), unrated games show no text (the mock says "No ratings yet"), cover tiles are `CoverTile` (the mock draws throwaway shapes), the owner count is an icon and a number with an accessible label, the order is A to Z by code point, the empty block has no "Sign in" button (feature 6 owns sign in), and the Sign in tab is not part of this feature.
 
@@ -145,6 +162,17 @@ Relationships: owner `game_id` to game `id` (N:1), owner `member_id` to profile 
 
 **State transitions**: none. The only state is the `view` search param: absent or `all` means All games, `owner` means By owner, anything else means All games.
 
+Amendment 2026-12-01: a second piece of state, the layout, lives in the `shelf-layout` cookie and in the client wrapper's state while the page is open:
+
+```ts
+// src/lib/games/shelf-layout.ts (pure, no server imports: the client picker imports it)
+export const SHELF_LAYOUTS = ["grid", "compact", "list", "covers"] as const; // picker order
+export type ShelfLayout = (typeof SHELF_LAYOUTS)[number];
+export const SHELF_LAYOUT_COOKIE = "shelf-layout";
+/** Unknown, missing, or repeated values give "grid". */
+export function parseShelfLayout(value: string | undefined): ShelfLayout;
+```
+
 **Surface** (no HTTP API; one route, read functions, and components):
 
 | Piece | Kind | Inputs | Outputs | Auth | Key errors |
@@ -155,6 +183,8 @@ Relationships: owner `game_id` to game `id` (N:1), owner `member_id` to profile 
 | `compareNames()` | pure | two names | number for `sort` | n/a | none |
 | `ShelfContent({ data, view })` | sync Server Component | `ShelfData`, parsed `view` | count, switch, and the view | n/a | none |
 | `ShelfLoader({ searchParams })` | async Server Component | the unread `searchParams` promise | awaits `view` and `getShelfData()`, renders `ShelfContent` or `ShelfError` | public | catches a read failure, shows `ShelfError` |
+| `ShelfLayoutGrid({ initialLayout, labels, children })` (amendment) | client component | the layout read from the cookie, the picker strings, the server rendered `<li>` cards | the picker row and the `ul` with `data-layout`; on pick, sets state and writes the cookie | n/a | none |
+| `parseShelfLayout()` (amendment) | pure | the cookie value | `ShelfLayout` | n/a | none |
 
 **Value sourcing**:
 
@@ -174,6 +204,8 @@ Relationships: owner `game_id` to game `id` (N:1), owner `member_id` to profile 
 | Part 2 member avatar | first character, color | `coverInitial(display_name)`; one of six full class names (`bg-cover-1` to `bg-cover-6`) held in a static array and indexed by N from the member id (AC-14); Tailwind cannot generate a class built at runtime |
 | Part 2 member games | their games A to Z | owner links filtered by `member_id`, joined to games, sorted by `compareNames` |
 | Empty and error text | titles and help | `shelf.*` messages (below) |
+| Layout (amendment) | the first layout rendered | `cookies().get("shelf-layout")` in `ShelfLoader`, through `parseShelfLayout` |
+| Layout (amendment) | the layout after a pick | client state in `ShelfLayoutGrid`, written back to the cookie |
 
 **Key invariants**:
 - `getShelfData` never calls the database or the network in this slice.
@@ -182,6 +214,8 @@ Relationships: owner `game_id` to game `id` (N:1), owner `member_id` to profile 
 - The page never awaits `searchParams`; only `ShelfLoader`, inside `Suspense`, does (Cache Components rule).
 - A cover tile is decorative (`aria-hidden`); the link text carries the name.
 - Part 2 only: a member is listed only if they own at least one game, and each of their games appears once.
+- Amendment: the cards are rendered once on the server; a layout change only changes `data-layout` on the `ul`, and each card styles itself with `group-data-[layout=…]` variants. Client code imports `shelf-layout.ts`, never `@/lib/games/shelf`.
+- Amendment: the cookie is read only in `ShelfLoader`, inside `Suspense` (it already renders per request because of `searchParams`), never in the page.
 
 **Security model**: public read, no sign in. The dummy data has no personal data beyond first names that are already on the home page. No write paths. When feature 21 reads the real tables, row level security already allows public read (spec 0002).
 
@@ -213,6 +247,12 @@ Relationships: owner `game_id` to game `id` (N:1), owner `member_id` to profile 
 | `shelf.byOwner.soon.title` (part 1 only) | By owner is coming soon | 按主人查看即将上线 |
 | `shelf.byOwner.soon.body` (part 1 only) | Soon you will see each member's games here. | 很快就能在这里看到每位成员的游戏。 |
 | `shelf.byOwner.count` (part 2) | `{count, plural, one {# game} other {# games}}` | `{count, plural, other {# 款游戏}}` |
+| `shelf.layout.label` (amendment) | Shelf layout | 排列方式 |
+| `shelf.layout.sorted` (amendment) | A to Z | 按名称排序 |
+| `shelf.layout.grid` (amendment) | Grid | 网格 |
+| `shelf.layout.compact` (amendment) | Compact | 紧凑 |
+| `shelf.layout.list` (amendment) | List | 列表 |
+| `shelf.layout.covers` (amendment) | Covers only | 仅封面 |
 
 Numbers go through `format.number`; a range is joined with an en dash, as in the sheet. `shelf.card.ratingLabel` is removed if nothing else reads it. The exact visible wording may follow the picked design. `ShelfError` is presentational and takes its title, body, and retry label as props; `ShelfLoader` passes them from the server translations. The backstop `error.tsx` is a client component, so the `shelf.error` namespace is added to the picked namespaces the existing `IntlClientProvider` in `src/app/[locale]/layout.tsx` already sends (alongside `common.time`). No nested provider is created, because a nested one replaces its parent's messages and would drop `common.time`.
 
@@ -223,6 +263,7 @@ Numbers go through `format.number`; a range is joined with an en dash, as in the
 - Grid: `grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 md:grid-cols-6 md:gap-x-4 xl:grid-cols-10`.
 - Card: `CoverTile` `rounded-xl`, `gap-2`; name `font-semibold` clamped to 2 lines with no reserved second line, so the facts follow the last line of the name after a 6px gap (`gap-1.5`); then one fact per line in the order players (`Dices`), duration (`Clock`), owners (`Users`): 13px `text-muted-foreground`, tabular numbers, 20px line, 2px between lines, 6px icon gap. On cards narrower than 120px the icons are hidden and the words carry the meaning. The skeleton takes the same footprint.
 - Empty and error blocks: shadcn `Empty`, about 96px below the heading on a phone, centered, text centered, icon in a 72px round `bg-muted` (error: `destructive` icon).
+- Layout picker row (amendment): full width under the switch on every breakpoint, `flex items-center justify-between`; "A to Z" in 13px `text-muted-foreground`; picker container `rounded-xl bg-muted p-1`, items `size-11 rounded-lg`, lucide icons `LayoutGrid` (Grid), `Grid3x3` (Compact), `List` (List), `Grid2x2` with 4x4 feel or `LayoutDashboard` (Covers; `/develop` picks the clearest lucide icon), 18px. Column and card sizes per layout are in AC-20.
 - Part 2 sections: `gap-7` between members; heading row with 36px avatar; strip `gap-2.5` on a phone and `gap-3.5` from `md`, bleeding to the screen edge on a phone like `JustAdded`.
 
 **Component inventory** (Server Components unless noted; new unless marked):
@@ -236,6 +277,8 @@ Numbers go through `format.number`; a range is joined with an en dash, as in the
 - `src/components/shelf/shelf-empty.tsx`: the empty block.
 - `src/components/shelf/shelf-error.tsx` (client): the error block (with the `h1`) and the Retry button; strings come in as props; Retry calls `router.refresh()` from `@/i18n/navigation` in a transition.
 - `src/components/shelf/by-owner-placeholder.tsx` (part 1 only, deleted in part 2).
+- `src/lib/games/shelf-layout.ts` (amendment): layouts, cookie name, `parseShelfLayout`, with a test.
+- `src/components/shelf/shelf-layout-grid.tsx` (amendment, client): picker row plus the `ul`; takes strings as props. `ShelfGrid` renders its cards inside it; `ShelfCard` gains the per layout variants.
 - `src/components/shelf/owner-shelves.tsx` (part 2): sections and strips.
 - Reused: `CoverTile`, `Link`, `ScrollArea`, lucide `Users`, `Star`, `Dices`, the current lucide warning icon, shadcn `Empty`, `Skeleton`, `Button`.
 
@@ -250,6 +293,9 @@ Numbers go through `format.number`; a range is joined with an en dash, as in the
 - Empty case, component: `ShelfContent` with zero games renders the empty block, hides the count and switch, and has no button, in both views, verifies **AC-7**.
 - Loading case, component: the skeleton has 6 placeholders with `aria-busy` and the "Loading games" label, verifies **AC-8**.
 - Messages: `src/i18n/messages.test.ts` keeps `en` and `zh` keys equal, verifies **AC-10**.
+- Amendment, unit: `parseShelfLayout` gives each of the four values back and `grid` for missing, empty, unknown, and differently cased values, verifies **AC-19**.
+- Amendment, component: `ShelfLayoutGrid` starts on `initialLayout`, a click sets `data-layout` and the pressed state and writes `shelf-layout=<value>` to `document.cookie`; `ShelfContent` shows the picker in All games and hides it in By owner and the empty state; in Covers the link's accessible name is the game name, verifies **AC-17**, **AC-18**, **AC-20**.
+- Amendment, browser: pick List, reload, still List with no flash of Grid, and the URL unchanged; every layout at 360px and 1280px in both languages has no horizontal scroll, verifies **AC-18**, **AC-19**, **AC-21**.
 - Part 2: members A to Z (Arif, Jun, Mei, Sara) with 5, 5, 5, 6 games, each strip A to Z, a member with no games is absent, no horizontal page scroll at 360px, and a shelf with games but no owner links shows the empty block, verifies **AC-13, AC-14**.
 
 ## Build plan
@@ -273,6 +319,15 @@ Order follows the project default, Tracer Bullet: the thin thread (read layer, t
 14. [x] Read the four player and time columns in `fetchShelfGames`, carry them through `ShelfGame` and `ShelfCard`, update fixtures and builder tests, satisfies **AC-16**.
 15. [x] Redraw `ShelfCard` and `ShelfSkeleton`, add the messages in `en.json` and `zh.json`, update card and browser tests and `/design`, satisfies **AC-2**, **AC-16**.
 16. [x] Update the "Game card" paragraph in `docs/design.md`.
+
+*Amendment 2026-12-01: layout picker*
+
+17. [x] `src/lib/games/shelf-layout.ts` with `parseShelfLayout` and its test, satisfies **AC-19**.
+18. [x] Add the `shelf.layout.*` messages to `en.json` and `zh.json`; add shadcn `toggle-group` with the shadcn CLI if the picker uses it, satisfies **AC-17**.
+19. [x] `ShelfLoader` reads the cookie and passes `layout` through `ShelfContent` to `ShelfGrid`; `ShelfLayoutGrid` renders the picker row and the `ul`, switches in place, and writes the cookie, satisfies **AC-17**, **AC-18**, **AC-19**.
+20. [x] Per layout card variants in `ShelfCard` (Compact, List, Covers) and columns in the `ul`, Grid unchanged, satisfies **AC-20**, **AC-21**.
+21. Skeleton picker bar; `/design` preview of the four layouts; component tests; browser checks in `e2e/shelf.spec.ts`, satisfies **AC-17** to **AC-22**.
+22. [x] Update the "Game card" paragraph in `docs/design.md` with the layouts.
 
 *Part 2: By owner (later strand of this feature)*
 10. [x] Extend `buildShelfData` with `owners: OwnerShelf[]` (members A to Z, games A to Z, members with no games left out) and tests, satisfies **AC-13**.
@@ -308,3 +363,7 @@ Order follows the project default, Tracer Bullet: the thin thread (read layer, t
 - [ ] Verify the `searchParams` plus `Suspense` pattern against `node_modules/next/dist/docs/` for Cache Components before building step 6.
 - [ ] `docs/design.md` "Cover placeholder tile" still describes the older `bg-cover-N` tile for games; home and shelf use the tint tile (spec 0006). Align that paragraph when `/sync` runs.
 - [ ] Once part 1 ships, `/sync` should add the new `src/components/shelf/` and `src/components/games/` folders to `AGENTS.md`.
+- [ ] Layout picker: check `cookies()` inside `Suspense` against `node_modules/next/dist/docs/` for Cache Components before building step 19.
+- [ ] Layout picker: native reader check of the `shelf.layout.*` Chinese wording.
+- [ ] Layout picker: the skeleton keeps the Grid shape. If the jump from Grid skeleton to List matters, `ShelfLoader` could pass the layout to a layout aware skeleton later.
+- [ ] Once built, `/sync` should note the `shelf-layout` cookie and `ShelfLayoutGrid` in `AGENTS.md`.

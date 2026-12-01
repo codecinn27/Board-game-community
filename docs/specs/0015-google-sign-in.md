@@ -1,7 +1,7 @@
 # 0015. Google sign in behind the invite code
 
 **Date**: 2026-11-27
-**Status**: In Progress
+**Status**: Accepted
 **Revised**: 2026-11-27, by the engineer: the auth pages change from the violet night sky to the "Cream Table" colors (cream to sand sky, terracotta button) so they match the rest of the site and sit well around Google's white button. Adds AC-14 and build task 9. Behaviour, actions, and security are unchanged.
 **Revised**: 2026-11-28, by the engineer: a person who started with Google and then enters the invite code sees only the Google button (plus a "use email instead" link) on the next page, not the email form. Adds AC-15 and build task 10. The invite gate, the refuse and delete rule (AC-3), and usernames are unchanged.
 **Revised**: 2026-11-30, by the engineer: signing out shows a full screen loading view, "Boxes go back on the shelf" (option C of the [sign out loading canvas](https://claude.ai/artifact/NLiWGkximWtApZAf5qwxqx)). It applies to every member, not only Google members. Adds AC-16 and build task 11. Sign out itself is unchanged.

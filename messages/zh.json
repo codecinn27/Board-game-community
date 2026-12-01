@@ -72,6 +72,14 @@
       "all": "全部游戏",
       "owner": "按主人"
     },
+    "layout": {
+      "label": "排列方式",
+      "sorted": "按名称排序",
+      "grid": "网格",
+      "compact": "紧凑",
+      "list": "列表",
+      "covers": "仅封面"
+    },
     "card": {
       "owners": "{count, plural, other {# 位主人}}",
       "players": "{count} 人",

@@ -1,7 +1,7 @@
 # 0017. Move Add game from the nav to a floating button on the shelf
 
 **Date**: 2026-12-01
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

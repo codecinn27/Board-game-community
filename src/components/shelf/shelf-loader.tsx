@@ -1,9 +1,14 @@
+import { cookies } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import {
   getShelfData,
   parseShelfView,
   type ShelfData,
 } from "@/lib/games/shelf";
+import {
+  parseShelfLayout,
+  SHELF_LAYOUT_COOKIE,
+} from "@/lib/games/shelf-layout";
 import { ShelfContent } from "./shelf-content";
 import { ShelfError } from "./shelf-error";
 
@@ -27,5 +32,11 @@ export async function ShelfLoader({ searchParams }: ShelfLoaderProps) {
       <ShelfError title={t("title")} body={t("body")} retryLabel={t("retry")} />
     );
   }
-  return <ShelfContent data={data} view={parseShelfView(view)} />;
+  // Read here, inside Suspense, never in the page (Cache Components rule).
+  const layout = parseShelfLayout(
+    (await cookies()).get(SHELF_LAYOUT_COOKIE)?.value,
+  );
+  return (
+    <ShelfContent data={data} view={parseShelfView(view)} layout={layout} />
+  );
 }

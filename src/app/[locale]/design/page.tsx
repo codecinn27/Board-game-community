@@ -15,6 +15,7 @@ import { SheetError } from "@/components/game-sheet/sheet-error";
 import { SheetSkeleton } from "@/components/game-sheet/sheet-skeleton";
 import { ShelfEmpty } from "@/components/shelf/shelf-empty";
 import { ShelfError } from "@/components/shelf/shelf-error";
+import { ShelfGrid } from "@/components/shelf/shelf-grid";
 import { ShelfSkeleton } from "@/components/shelf/shelf-skeleton";
 import { LocalTime } from "@/components/time/local-time";
 import { getAlternates } from "@/i18n/alternates";
@@ -24,6 +25,8 @@ import {
   fixtureOwners,
   fixtureProfiles,
 } from "@/lib/games/fixtures";
+import { buildShelfData } from "@/lib/games/shelf";
+import { SHELF_LAYOUTS } from "@/lib/games/shelf-layout";
 import { navItems, type NavItem, type Viewer } from "@/lib/app-shell/nav";
 
 // A developer page (spec 0004): its own headings stay English, the shell
@@ -303,6 +306,24 @@ export default function DesignPage() {
         </div>
       </Section>
 
+      <Section title="Shelf layouts">
+        <p className="max-w-xl text-muted-foreground">
+          The four All games layouts (spec 0007, AC-20), each starting on its
+          own layout, built from the test fixtures. Each picker works on its own
+          copy, and a pick here also saves the shelf-layout cookie.
+        </p>
+        <div className="flex flex-col gap-8">
+          {SHELF_LAYOUTS.map((layout) => (
+            <figure key={layout} className="flex flex-col gap-2">
+              <figcaption className="font-mono text-xs text-muted-foreground">
+                {layout}
+              </figcaption>
+              <ShelfGrid games={shelfPreviewGames} layout={layout} />
+            </figure>
+          ))}
+        </div>
+      </Section>
+
       <Section title="Auth Dice Galaxy scene">
         <p className="max-w-xl text-muted-foreground">
           The second scoped theme (spec 0010): sign in, forgot, and reset only.
@@ -432,6 +453,13 @@ async function SheetPreview({
     </figure>
   );
 }
+
+// Six fixture games are enough to show every layout's columns and facts.
+const shelfPreviewGames = buildShelfData(
+  fixtureGames,
+  fixtureProfiles,
+  fixtureOwners,
+).games.slice(0, 6);
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (

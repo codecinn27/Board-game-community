@@ -72,6 +72,14 @@
       "all": "All games",
       "owner": "By owner"
     },
+    "layout": {
+      "label": "Shelf layout",
+      "sorted": "A to Z",
+      "grid": "Grid",
+      "compact": "Compact",
+      "list": "List",
+      "covers": "Covers only"
+    },
     "card": {
       "owners": "{count, plural, one {# owner} other {# owners}}",
       "players": "{count, plural, one {# player} other {# players}}",
