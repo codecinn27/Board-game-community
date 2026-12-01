@@ -67,6 +67,25 @@ describe("ShelfContent", () => {
     expect(html.match(/<li/g)).toHaveLength(2);
   });
 
+  // covers: AC-17
+  it("shows the layout picker in All games, on the layout given", () => {
+    const html = render(<ShelfContent data={data} view="all" layout="list" />);
+
+    expect(html).toContain('aria-label="Shelf layout"');
+    expect(html).toContain('data-layout="list"');
+  });
+
+  // covers: AC-17
+  it.each([
+    ["By owner", data, "owner"],
+    ["the empty state", empty, "all"],
+  ] as const)("hides the layout picker in %s", (_name, shelf, view) => {
+    const html = render(<ShelfContent data={shelf} view={view} />);
+
+    expect(html).not.toContain('aria-label="Shelf layout"');
+    expect(textOf(html)).not.toContain("A to Z");
+  });
+
   // covers: AC-1
   it("says 1 game, and counts in Chinese", () => {
     const one: ShelfData = { ...data, games: data.games.slice(0, 1) };
@@ -188,5 +207,13 @@ describe("ShelfSkeleton", () => {
     );
     expect(html.match(/<li/g)).toHaveLength(6);
     expect(html).not.toContain("<a ");
+  });
+
+  // covers: AC-22
+  it("keeps the Grid shape and has no live picker buttons", () => {
+    const html = render(<ShelfSkeleton label="Loading games" />);
+
+    expect(html).toContain("grid-cols-2 gap-x-3 gap-y-6");
+    expect(html).not.toContain("<button");
   });
 });

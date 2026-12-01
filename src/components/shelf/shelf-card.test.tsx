@@ -150,6 +150,7 @@ describe("ShelfGrid", () => {
           card({ id: 2, name: "Dixit" }),
           card({ id: 3, name: "Wingspan" }),
         ]}
+        layout="grid"
       />,
     );
 
@@ -158,6 +159,68 @@ describe("ShelfGrid", () => {
     expect(html.indexOf("Dixit")).toBeLessThan(html.indexOf("Wingspan"));
     expect(html).toContain(
       "grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 md:grid-cols-6 md:gap-x-4 xl:grid-cols-10",
+    );
+  });
+
+  // covers: AC-17
+  it("shows the sort note and four layout buttons in picker order", () => {
+    const html = render(<ShelfGrid games={[card()]} layout="grid" />);
+
+    expect(textOf(html)).toContain("A to Z");
+    expect(html).toMatch(/role="group"[^>]*aria-label="Shelf layout"/);
+    const names = [...html.matchAll(/<button[^>]*aria-label="([^"]+)"/g)].map(
+      (m) => m[1],
+    );
+    expect(names).toEqual(["Grid", "Compact", "List", "Covers only"]);
+  });
+
+  // covers: AC-17, AC-19
+  it.each(["grid", "compact", "list", "covers"] as const)(
+    "starts on the saved %s layout, pressed and on the list",
+    (layout) => {
+      const html = render(<ShelfGrid games={[card()]} layout={layout} />);
+
+      expect(html).toMatch(new RegExp(`<ul data-layout="${layout}"`));
+      expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
+      expect(html).toMatch(/aria-pressed="true"[^>]*>/);
+      const pressed =
+        /<button[^>]*aria-label="([^"]+)"[^>]*aria-pressed="true"/.exec(html);
+      const label = {
+        grid: "Grid",
+        compact: "Compact",
+        list: "List",
+        covers: "Covers only",
+      }[layout];
+      expect(pressed?.[1]).toBe(label);
+    },
+  );
+
+  // covers: AC-20
+  it("uses each layout's own columns", () => {
+    expect(render(<ShelfGrid games={[card()]} layout="list" />)).toContain(
+      "grid-cols-1 md:grid-cols-2 md:gap-x-8 xl:grid-cols-3",
+    );
+    expect(render(<ShelfGrid games={[card()]} layout="covers" />)).toContain(
+      "grid-cols-4 gap-1.5 sm:grid-cols-6 md:grid-cols-8 md:gap-2 xl:grid-cols-12",
+    );
+  });
+
+  // covers: AC-17
+  it("writes the picker in Chinese", () => {
+    setLocale("zh");
+
+    const html = render(<ShelfGrid games={[card()]} layout="grid" />);
+
+    expect(html).toMatch(/aria-label="排列方式"/);
+    expect(html).toContain('aria-label="仅封面"');
+  });
+
+  // covers: AC-18, AC-20
+  it("keeps the name in the link in Covers, hidden only visually", () => {
+    const html = render(<ShelfGrid games={[card()]} layout="covers" />);
+
+    expect(html).toMatch(
+      /<a [^>]*href="\/en\/games\/5"[\s\S]*group-data-\[layout=covers\]:sr-only[^>]*>SETI</,
     );
   });
 });

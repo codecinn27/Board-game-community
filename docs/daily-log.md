@@ -7,7 +7,7 @@ One high level sentence per feature built each day, newest first. Written from t
 - Shelf cards: each game now shows its players, play time and owner count.
 - Add button on the shelf: Add left the nav and is now a floating plus button on the shelf for signed in members.
 - BGG Top 200: designed the Top 200 page and its VPN sync script (spec 0018), to be built on the next branch.
-- Shelf layouts: designed a picker with five layouts (Grid, Large, Compact, List, Covers) and added it to spec 0007.
+- Shelf layouts: designed a picker with four layouts (Grid, Compact, List, Covers) and added it to spec 0007, then built it; the shelf remembers your pick in a cookie.
 
 ## 2026-11-30
 

@@ -171,3 +171,194 @@ for (const locale of ["en", "zh"] as const) {
     });
   });
 }
+
+// Spec 0007 amendment, the layout picker: AC-17 to AC-21.
+
+const layouts = {
+  en: {
+    group: "Shelf layout",
+    sorted: "A to Z",
+    names: ["Grid", "Compact", "List", "Covers only"],
+  },
+  zh: {
+    group: "排列方式",
+    sorted: "按名称排序",
+    names: ["网格", "紧凑", "列表", "仅封面"],
+  },
+} as const;
+
+const layoutValues = ["grid", "compact", "list", "covers"] as const;
+
+/** Columns per layout at the two test widths (AC-20). */
+const layoutColumns = {
+  grid: { phone: 2, desktop: 10 },
+  compact: { phone: 3, desktop: 12 },
+  list: { phone: 1, desktop: 3 },
+  covers: { phone: 4, desktop: 12 },
+} as const;
+
+for (const locale of ["en", "zh"] as const) {
+  const l = layouts[locale];
+
+  test.describe(`shelf layouts in ${locale}`, () => {
+    test("the picker shows four layouts, Grid first pressed, 44px each", async ({
+      page,
+    }) => {
+      await page.goto(`/${locale}/shelf`);
+      const group = page.getByRole("group", { name: l.group });
+      const buttons = group.getByRole("button");
+
+      await expect(buttons).toHaveCount(4);
+      for (const [i, name] of l.names.entries()) {
+        await expect(buttons.nth(i)).toHaveAccessibleName(name);
+      }
+      await expect(
+        group.getByRole("button", { name: l.names[0] }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByText(l.sorted, { exact: true })).toBeVisible();
+      await expect(page.locator("main ul[data-layout]")).toHaveAttribute(
+        "data-layout",
+        "grid",
+      );
+
+      for (const box of await buttons.evaluateAll((els) =>
+        els.map((el) => el.getBoundingClientRect()),
+      )) {
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+      }
+    });
+
+    test("a pick switches in place, keeps the URL and scroll, and survives a reload", async ({
+      page,
+    }) => {
+      const requests: string[] = [];
+      await page.goto(`/${locale}/shelf`);
+      const url = page.url();
+      await page.evaluate(() => {
+        (window as unknown as { marker: number }).marker = 1;
+        window.scrollTo(0, 120);
+      });
+      const scrolled = await page.evaluate(() => window.scrollY);
+      page.on("request", (r) => requests.push(r.url()));
+
+      await page
+        .getByRole("group", { name: l.group })
+        .getByRole("button", { name: l.names[2] })
+        .click();
+
+      await expect(page.locator("main ul[data-layout]")).toHaveAttribute(
+        "data-layout",
+        "list",
+      );
+      expect(page.url()).toBe(url);
+      expect(
+        await page.evaluate(
+          () => (window as unknown as { marker?: number }).marker,
+        ),
+      ).toBe(1);
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+      expect(requests.filter((r) => r.includes("/shelf"))).toEqual([]);
+
+      const cookie = (await page.context().cookies()).find(
+        (c) => c.name === "shelf-layout",
+      );
+      expect(cookie?.value).toBe("list");
+      expect(cookie?.path).toBe("/");
+      expect(cookie?.sameSite).toBe("Lax");
+
+      // The first HTML already has List: no flash of Grid.
+      const html = await (await page.request.get(url)).text();
+      expect(html).toContain('data-layout="list"');
+      await page.reload();
+      await expect(page.locator("main ul[data-layout]")).toHaveAttribute(
+        "data-layout",
+        "list",
+      );
+
+      // The other language uses the same choice.
+      const other = locale === "en" ? "zh" : "en";
+      await page.goto(`/${other}/shelf`);
+      await expect(page.locator("main ul[data-layout]")).toHaveAttribute(
+        "data-layout",
+        "list",
+      );
+    });
+
+    test("the picker is hidden in By owner", async ({ page }) => {
+      await page.goto(`/${locale}/shelf?view=owner`);
+      await expect(page.locator("main h2").first()).toBeVisible();
+      await expect(page.getByRole("group", { name: l.group })).toHaveCount(0);
+    });
+
+    for (const layout of layoutValues) {
+      test(`${layout}: columns, no overflow, every card a link`, async ({
+        page,
+        context,
+        baseURL,
+      }, testInfo) => {
+        await context.addCookies([
+          { name: "shelf-layout", value: layout, url: baseURL ?? "" },
+        ]);
+        await page.goto(`/${locale}/shelf`);
+        const list = page.locator("main ul[data-layout]");
+        await expect(list).toHaveAttribute("data-layout", layout);
+
+        const cards = list.locator("> li a");
+        await expect(cards).toHaveCount(12);
+        const names = await cards.evaluateAll((links) =>
+          links.map((a) => a.querySelector("span.line-clamp-2")?.textContent),
+        );
+        expect(names).toEqual(order);
+        // In Covers the name is visually hidden but still names the link.
+        await expect(
+          page.getByRole("link", { name: "SETI", exact: true }),
+        ).toHaveCount(layout === "covers" ? 1 : 0);
+
+        const size = testInfo.project.name.startsWith("phone")
+          ? "phone"
+          : "desktop";
+        const tops = await list
+          .locator("> li")
+          .evaluateAll((items) =>
+            items.map((li) => Math.round(li.getBoundingClientRect().top)),
+          );
+        expect(tops.filter((top) => top === tops[0])).toHaveLength(
+          layoutColumns[layout][size],
+        );
+
+        const overflow = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        );
+        expect(overflow).toBeLessThanOrEqual(0);
+
+        // No name or fact sticks out of its card.
+        const spills = await cards.evaluateAll((links) =>
+          links.flatMap((a) => {
+            const edge = a.getBoundingClientRect().right + 1;
+            return (
+              [...a.querySelectorAll("span")]
+                .filter((s) => s.getClientRects().length > 0)
+                .filter(
+                  (s) =>
+                    s.getBoundingClientRect().right > edge ||
+                    s.scrollWidth > s.clientWidth + 1,
+                )
+                // Visually hidden text (sr-only) is 1px wide on purpose.
+                .filter((s) => s.getBoundingClientRect().width > 1)
+                .map((s) => s.textContent)
+            );
+          }),
+        );
+        expect(spills).toEqual([]);
+
+        const heights = await cards.evaluateAll((links) =>
+          links.map((a) => a.getBoundingClientRect().height),
+        );
+        for (const height of heights) expect(height).toBeGreaterThanOrEqual(44);
+      });
+    }
+  });
+}

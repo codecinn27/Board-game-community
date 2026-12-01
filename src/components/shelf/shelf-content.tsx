@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { type ShelfData, type ShelfView } from "@/lib/games/shelf";
+import { type ShelfLayout } from "@/lib/games/shelf-layout";
 import { OwnerShelves } from "./owner-shelves";
 import { ShelfEmpty } from "./shelf-empty";
 import { ShelfGrid } from "./shelf-grid";
@@ -8,10 +9,16 @@ import { ShelfSwitch } from "./shelf-switch";
 type ShelfContentProps = {
   data: ShelfData;
   view: ShelfView;
+  /** All games only; the picker is hidden in By owner. Missing means Grid. */
+  layout?: ShelfLayout;
 };
 
 /** Everything under the `h1`: the count, the switch, and one view. */
-export function ShelfContent({ data, view }: ShelfContentProps) {
+export function ShelfContent({
+  data,
+  view,
+  layout = "grid",
+}: ShelfContentProps) {
   const t = useTranslations("shelf");
 
   if (
@@ -30,7 +37,7 @@ export function ShelfContent({ data, view }: ShelfContentProps) {
       {view === "owner" ? (
         <OwnerShelves owners={data.owners} />
       ) : (
-        <ShelfGrid games={data.games} />
+        <ShelfGrid games={data.games} layout={layout} />
       )}
     </>
   );

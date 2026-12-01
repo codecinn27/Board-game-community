@@ -9,6 +9,16 @@ import { ShelfLoader } from "./shelf-loader";
 
 const refresh = vi.fn();
 const shelf = vi.hoisted(() => ({ getShelfData: vi.fn() }));
+const jar = vi.hoisted(() => ({ value: undefined as string | undefined }));
+
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (name: string) =>
+      name === "shelf-layout" && jar.value !== undefined
+        ? { name, value: jar.value }
+        : undefined,
+  }),
+}));
 
 vi.mock(
   "next-intl/server",
@@ -46,6 +56,24 @@ describe("ShelfLoader", () => {
     setLocale("en");
     refresh.mockClear();
     shelf.getShelfData.mockReset();
+    jar.value = undefined;
+  });
+
+  // covers: AC-19
+  it.each([
+    [undefined, "grid"],
+    ["list", "list"],
+    ["covers", "covers"],
+    ["huge", "grid"],
+  ])("reads the shelf-layout cookie %j as %s", async (value, expected) => {
+    jar.value = value;
+    shelf.getShelfData.mockResolvedValue({ games: [], owners: [] });
+
+    const out = (await ShelfLoader({
+      searchParams: Promise.resolve({}),
+    })) as ReactElement<{ layout: string }>;
+
+    expect(out.props.layout).toBe(expected);
   });
 
   // covers: AC-5
