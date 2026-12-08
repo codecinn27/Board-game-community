@@ -137,6 +137,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"game_batch_submissions": {
+                  Row: {
+                    "created_at": string,"email": string,"game_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"game_id": number
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"game_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "game_batch_submissions_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: true
+      referencedRelation: "game_stats"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_batch_submissions_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: true
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"game_edits": {
                   Row: {
                     "after": NonNullable<Json>,"before": NonNullable<Json>,"changed": (string)[],"edited_at": string,"edited_by": string | null,"game_id": number,"game_name": string,"id": number
@@ -287,14 +313,14 @@ isOneToOne: false
                   ]
                 },"games": {
                   Row: {
-                    "added_by": string | null,"cover_path": string | null,"cover_tint": string | null,"created_at": string,"description": string | null,"description_zh": string | null,"id": number,"name": string,"name_normalized": string | null,"name_zh": string | null,"name_zh_normalized": string | null,"play_time_max": number | null,"play_time_min": number | null,"players_max": number | null,"players_min": number | null,"reviewed_at": string | null,"reviewed_by": string | null,"source_id": string | null,"source_kind": Database["public"]['Enums']["game_source_kind"],"source_provider": string | null,"source_url": string | null,"updated_at": string
+                    "added_by": string | null,"added_via": Database["public"]['Enums']["game_added_via"],"cover_path": string | null,"cover_tint": string | null,"created_at": string,"description": string | null,"description_zh": string | null,"id": number,"name": string,"name_normalized": string | null,"name_zh": string | null,"name_zh_normalized": string | null,"play_time_max": number | null,"play_time_min": number | null,"players_max": number | null,"players_min": number | null,"reviewed_at": string | null,"reviewed_by": string | null,"source_id": string | null,"source_kind": Database["public"]['Enums']["game_source_kind"],"source_provider": string | null,"source_url": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "added_by"?: string | null,"cover_path"?: string | null,"cover_tint"?: string | null,"created_at"?: string,"description"?: string | null,"description_zh"?: string | null,"id"?: never,"name": string,"name_normalized"?: never,"name_zh"?: string | null,"name_zh_normalized"?: never,"play_time_max"?: number | null,"play_time_min"?: number | null,"players_max"?: number | null,"players_min"?: number | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"source_id"?: string | null,"source_kind"?: Database["public"]['Enums']["game_source_kind"],"source_provider"?: string | null,"source_url"?: string | null,"updated_at"?: string
+                    "added_by"?: string | null,"added_via"?: Database["public"]['Enums']["game_added_via"],"cover_path"?: string | null,"cover_tint"?: string | null,"created_at"?: string,"description"?: string | null,"description_zh"?: string | null,"id"?: never,"name": string,"name_normalized"?: never,"name_zh"?: string | null,"name_zh_normalized"?: never,"play_time_max"?: number | null,"play_time_min"?: number | null,"players_max"?: number | null,"players_min"?: number | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"source_id"?: string | null,"source_kind"?: Database["public"]['Enums']["game_source_kind"],"source_provider"?: string | null,"source_url"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "added_by"?: string | null,"cover_path"?: string | null,"cover_tint"?: string | null,"created_at"?: string,"description"?: string | null,"description_zh"?: string | null,"id"?: never,"name"?: string,"name_normalized"?: never,"name_zh"?: string | null,"name_zh_normalized"?: never,"play_time_max"?: number | null,"play_time_min"?: number | null,"players_max"?: number | null,"players_min"?: number | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"source_id"?: string | null,"source_kind"?: Database["public"]['Enums']["game_source_kind"],"source_provider"?: string | null,"source_url"?: string | null,"updated_at"?: string
+                    "added_by"?: string | null,"added_via"?: Database["public"]['Enums']["game_added_via"],"cover_path"?: string | null,"cover_tint"?: string | null,"created_at"?: string,"description"?: string | null,"description_zh"?: string | null,"id"?: never,"name"?: string,"name_normalized"?: never,"name_zh"?: string | null,"name_zh_normalized"?: never,"play_time_max"?: number | null,"play_time_min"?: number | null,"players_max"?: number | null,"players_min"?: number | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"source_id"?: string | null,"source_kind"?: Database["public"]['Enums']["game_source_kind"],"source_provider"?: string | null,"source_url"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -484,6 +510,12 @@ isOneToOne: false
 "admin_update_game":
 { Args: { "p_cover_path": string,"p_cover_tint": string,"p_description": string,"p_description_zh": string,"p_feel_ids": (number)[],"p_game_id": number,"p_mark_reviewed": boolean,"p_mechanic_ids": (number)[],"p_name": string,"p_name_zh": string,"p_owner_ids": (string)[],"p_play_time_max": number,"p_play_time_min": number,"p_players_max": number,"p_players_min": number,"p_theme_ids": (number)[] }; Returns: string
                            },
+"batch_add_game":
+{ Args: { "p_cover_path": string,"p_cover_tint": string,"p_description": string,"p_description_zh": string,"p_dry_run": boolean,"p_email": string,"p_feels": (string)[],"p_mechanics": (string)[],"p_member_id": string,"p_name": string,"p_name_zh": string,"p_play_time_max": number,"p_play_time_min": number,"p_players_max": number,"p_players_min": number,"p_themes": (string)[] }; Returns: Json
+                           },
+"batch_member":
+{ Args: { "p_email": string }; Returns: string
+                           },
 "claim_email_slot":
 { Args: { "p_cap": number,"p_kind": string,"p_user_id": string }; Returns: string
                            },
@@ -514,7 +546,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "game_source_kind": "manual"|"lookup"|"link","member_role": "member"|"admin"|"super_admin","member_status": "active"|"disabled"
+            "game_added_via": "app"|"batch","game_source_kind": "manual"|"lookup"|"link","member_role": "member"|"admin"|"super_admin","member_status": "active"|"disabled"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -634,7 +666,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "game_source_kind": ["manual", "lookup", "link"],"member_role": ["member", "admin", "super_admin"],"member_status": ["active", "disabled"]
+            "game_added_via": ["app", "batch"],"game_source_kind": ["manual", "lookup", "link"],"member_role": ["member", "admin", "super_admin"],"member_status": ["active", "disabled"]
           }
         }
 } as const

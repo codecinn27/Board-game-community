@@ -8,6 +8,7 @@ import {
 import { SheetLink } from "@/components/game-sheet/sheet-link";
 import { CoverTile } from "@/components/games/cover-tile";
 import { LocalTime } from "@/components/time/local-time";
+import { Badge } from "@/components/ui/badge";
 import { IntlClientProvider } from "@/i18n/intl-client-provider";
 import { Link } from "@/i18n/navigation";
 import { isAdminRole } from "@/lib/auth/roles";
@@ -213,9 +214,20 @@ async function ReviewItem({
         {t("players")}: {range(row.playersMin, row.playersMax)} · {t("minutes")}
         : {range(row.playTimeMin, row.playTimeMax)}
       </p>
-      <p className="text-sm text-muted-foreground">
-        {t("addedBy", { name: row.addedBy ?? t("unknownMember") })} ·{" "}
-        <LocalTime value={row.createdAt} />
+      {row.addedVia === "batch" ? (
+        <Badge variant="outline" className="self-start">
+          {t("viaForm")}
+        </Badge>
+      ) : null}
+      <p className="text-sm break-all text-muted-foreground">
+        {t("addedBy", {
+          name:
+            row.addedBy ??
+            (tab === "todo" && row.submittedEmail !== null
+              ? t("noAccount", { email: row.submittedEmail })
+              : t("unknownMember")),
+        })}{" "}
+        · <LocalTime value={row.createdAt} />
       </p>
       {tab === "done" && row.reviewedAt !== null ? (
         <p className="text-sm text-muted-foreground">

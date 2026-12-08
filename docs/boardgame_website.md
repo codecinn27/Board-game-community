@@ -59,4 +59,5 @@
 # Landing page to copy
 1. https://tabletopia.com/
 
-2. 
+2. https://board-game-rules.com/boardgames
+

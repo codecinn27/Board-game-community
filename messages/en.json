@@ -508,6 +508,8 @@
       "unknown": "?",
       "addedBy": "Added by {name}",
       "unknownMember": "Unknown member",
+      "noAccount": "{email} (no account)",
+      "viaForm": "Via form",
       "reviewedBy": "Reviewed by {name}",
       "setAtImport": "Set at import",
       "looksRight": "Looks right",

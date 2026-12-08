@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batch add games: workbench</title>
+<style>
+  :root {
+    --bg: #f7f4ee; --card: #fffdf9; --ink: #2a2622; --muted: #6f675e; --line: #e3dcd0;
+    --accent: #b5532f; --accent-ink: #fff; --ok: #2f7d4f; --warn: #a86a00; --bad: #b3261e;
+    --code: #f1ece3; --radius: 12px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1b1917; --card: #24211e; --ink: #eee8df; --muted: #a69d92; --line: #3a352f;
+      --accent: #e07a52; --accent-ink: #1b1917; --ok: #6cc28f; --warn: #e0a640; --bad: #f08a80; --code: #2c2824; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.5; font-size: 15px; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 20px 80px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 0 0 8px; display: flex; gap: 10px; align-items: center; }
+  h3 { font-size: 15px; margin: 16px 0 6px; }
+  p { margin: 6px 0; }
+  .lead { color: var(--muted); margin-bottom: 18px; }
+  .num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--accent); color: var(--accent-ink); font-size: 14px; flex: none; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 18px 18px 20px; margin: 16px 0; }
+  nav.steps { display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: 0; z-index: 5;
+    background: var(--bg); padding: 10px 0; border-bottom: 1px solid var(--line); }
+  nav.steps a { text-decoration: none; color: var(--ink); border: 1px solid var(--line); border-radius: 999px;
+    padding: 4px 12px; font-size: 13px; background: var(--card); }
+  nav.steps a.done { border-color: var(--ok); color: var(--ok); }
+  textarea, input[type=text] { width: 100%; font: 13px/1.45 ui-monospace, Consolas, monospace; color: var(--ink);
+    background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  textarea { min-height: 120px; resize: vertical; }
+  button { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  code, kbd { font: 12.5px ui-monospace, Consolas, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  ol, ul { padding-left: 22px; margin: 6px 0; } li { margin: 3px 0; }
+  details { margin: 8px 0; } summary { cursor: pointer; color: var(--muted); }
+  pre { background: var(--code); padding: 10px; border-radius: 8px; overflow: auto; font-size: 12.5px; max-height: 320px; white-space: pre-wrap; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-top: 10px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--bg); }
+  .card.active { outline: 2px solid var(--accent); }
+  .card h4 { margin: 0 0 2px; font-size: 14px; }
+  .drop { margin-top: 8px; aspect-ratio: 1; border: 2px dashed var(--line); border-radius: 8px; display: grid;
+    place-items: center; text-align: center; font-size: 12.5px; color: var(--muted); cursor: pointer; overflow: hidden; position: relative; }
+  .drop.over { border-color: var(--accent); }
+  .drop img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; }
+  .meta input[type=color] { width: 30px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: none; }
+  .pill { display: inline-block; font-size: 11.5px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); margin: 1px 2px 1px 0; }
+  .body-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 10px 0; background: var(--bg); }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+    padding: 8px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .callout { border-left: 3px solid var(--accent); padding: 6px 12px; background: var(--code); border-radius: 0 8px 8px 0; margin: 10px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Batch add games</h1>
+  <p class="lead">Excel rows, then ChatGPT, then this page, then Postman, then Review. Your data stays in this page:
+    it saves only the text you paste (in this browser's local storage), never the images. Full reference:
+    <code>001-Batch Add Games.md</code> in this folder.</p>
+
+  <nav class="steps" id="nav">
+    <a href="#setup">0 · Setup (once)</a>
+    <a href="#s1" data-step="1">1 · Excel → prompt</a>
+    <a href="#s2" data-step="2">2 · Covers</a>
+    <a href="#s3" data-step="3">3 · Details + tags</a>
+    <a href="#s4" data-step="4">4 · Postman</a>
+    <a href="#s5">5 · Review</a>
+  </nav>
+
+  <!-- 0. SETUP -->
+  <section id="setup">
+    <h2><span class="num">0</span> One-time setup</h2>
+    <details>
+      <summary>Open the checklist (only needed the first time, or when you move to production)</summary>
+      <h3>Server</h3>
+      <ol>
+        <li>The <code>BATCH_API_KEY</code> is at least 32 random characters: <code>openssl rand -base64 48</code>.
+          For local runs it goes in <code>.env.local</code>. For production it goes in Vercel, under Production only.</li>
+        <li>The migration <code>20261203090000_batch_add_games.sql</code> must be on the real Supabase project
+          (<code>supabase migration list</code>, then <code>supabase db push</code>).
+          <strong>Local dev uses the same hosted database</strong>, so local runs write real rows.</li>
+        <li>Production only: merge <code>feat/20-batch-add-games</code> and let Vercel deploy. Until then the production route answers 404.</li>
+      </ol>
+      <h3>Postman</h3>
+      <ol>
+        <li>Import <code>postman/batch-add-games.postman_collection.json</code> and both environment files from the <code>postman/</code> folder.</li>
+        <li>In each environment, fill in <code>batch_api_key</code> with the server's key, and add one
+          <code>email_&lt;owner&gt;</code> per owner, for example <code>email_ian_hee</code> set to that member's sign-in email.
+          Step 4 below lists the exact names it needs.</li>
+        <li>Keep <code>dry_run</code> set to <code>true</code>. Switch it to <code>false</code> only for the real run.</li>
+      </ol>
+    </details>
+  </section>
+
+  <!-- 1. EXCEL -->
+  <section id="s1">
+    <h2><span class="num">1</span> Paste the Excel rows, copy the ChatGPT prompt</h2>
+    <p>In Excel, select the rows <em>with</em> the header (<code>No · Boardgame name · Owner · Added</code>), copy them, and paste them here.</p>
+    <textarea id="excel" placeholder="No	Boardgame name	Owner	Added
+1	Snow White x Eleven Dwarfs	ian_hee	FALSE"></textarea>
+    <div class="row">
+      <label><input type="checkbox" id="skipAdded" checked> Skip rows where Added is TRUE</label>
+      <span class="muted" id="excelInfo"></span>
+    </div>
+    <div id="rowsTable"></div>
+    <div class="row">
+      <button class="primary" id="copyPrompt" disabled>Copy ChatGPT prompt</button>
+      <span class="muted">Paste it into chatgpt.com, in a model with web <strong>Search</strong> turned on.</span>
+    </div>
+    <details><summary>Preview the prompt</summary><pre id="promptPreview"></pre></details>
+  </section>
+
+  <!-- 2. COVERS -->
+  <section id="s2">
+    <h2><span class="num">2</span> Covers: the real box art</h2>
+    <p>ChatGPT looks for the box images on <a href="https://zatu.com/products" target="_blank" rel="noopener">zatu.com</a> first, then <a href="https://board-game-rules.com/boardgames" target="_blank" rel="noopener">board-game-rules.com</a>, and shows the images it found. Give each game its image in one of three ways:</p>
+    <ul>
+      <li><strong>Paste:</strong> right-click the image in ChatGPT, choose <em>Copy image</em>, click the game's tile here, then press <kbd>Ctrl</kbd>+<kbd>V</kbd>. After each paste the next empty tile is selected.</li>
+      <li><strong>Drop:</strong> drag a saved file onto its tile.</li>
+      <li><strong>Folder:</strong> save the files into your covers folder named by No (<code>1.png</code>, <code>02.jpg</code>, <code>3-pinocchio.webp</code>), then load them all at once.</li>
+    </ul>
+    <div class="row">
+      <button id="pickFiles">Load files…</button>
+      <button id="pickFolder">Load folder…</button>
+      <input type="file" id="files" accept="image/*" multiple hidden>
+      <input type="file" id="folder" webkitdirectory multiple hidden>
+      <span class="muted">Each image becomes a WebP no wider than 600 px, about 80 KB (never over 150 KB), and its average colour becomes the tint (you can change it).</span>
+    </div>
+    <div class="callout muted">Check every image is the <strong>front of the real box</strong> of the same edition. A wrong cover is the most common thing to fix in Review.</div>
+    <div class="cards" id="cards"><p class="muted">Paste the Excel rows in step 1 first.</p></div>
+  </section>
+
+  <!-- 3. DETAILS -->
+  <section id="s3">
+    <h2><span class="num">3</span> Paste ChatGPT's JSON (details and tags)</h2>
+    <p>Copy the JSON code block from ChatGPT's answer and paste it here. Pasting the whole answer also works: the page finds the array.</p>
+    <textarea id="details" placeholder='[ { "no": 1, "name": "...", "feels": ["party-games"], ... } ]'></textarea>
+    <div id="detailsReport"></div>
+    <p class="muted">Read ChatGPT's <em>Questions</em> part too. If it was unsure about a game, fix that game's JSON here,
+      or remove its row in step 1 and add it by hand later.</p>
+  </section>
+
+  <!-- 4. POSTMAN -->
+  <section id="s4">
+    <h2><span class="num">4</span> Build the Postman bodies, then send them</h2>
+    <div class="row">
+      <button class="primary" id="build">Build bodies</button>
+      <span class="muted" id="buildInfo">You get one body per owner, with at most 10 games each.</span>
+    </div>
+    <div id="bodies"></div>
+    <h3>In Postman, for each body</h3>
+    <ol>
+      <li>Open <strong>Batch add games</strong>, then <em>Body</em>, then <em>raw</em>. Select everything and paste the body.</li>
+      <li>Pick the <strong>local</strong> environment, keep <code>dry_run = true</code>, and press <strong>Send</strong>.
+        The body holds <code>"email": "{{email_…}}"</code> and <code>"dry_run": {{dry_run}}</code>, and Postman fills in both from the environment.
+        (Postman underlines <code>{{dry_run}}</code> in red because it has no quotes. That's expected: it becomes <code>true</code> or <code>false</code> when you send.)
+        The pre-request script also checks the body before it goes.
+        Open the <em>Visualize</em> tab: every game should say <code>created</code> (or <code>owned_existing</code> when it is already on the shelf).</li>
+      <li>Set <code>dry_run = false</code> and press <strong>Send</strong> again. That is the real run.</li>
+      <li>Set <code>dry_run</code> back to <code>true</code>. The Postman console prints the <em>Added</em> column (TRUE/FALSE per row) to paste back into Excel.</li>
+    </ol>
+    <p class="muted">For production later: the same bodies, the <strong>production</strong> environment, the same dry run then real run.</p>
+  </section>
+
+  <!-- 5. REVIEW -->
+  <section id="s5">
+    <h2><span class="num">5</span> Review each game in the browser</h2>
+    <p>Open Review: <a href="https://tabletop.ianhee.com/en/admin/review" target="_blank" rel="noopener">tabletop.ianhee.com/en/admin/review</a>
+      · local: <a href="http://localhost:3000/en/admin/review" target="_blank" rel="noopener">localhost:3000/en/admin/review</a>.
+      The new games wait under <strong>To review</strong> with a <strong>Via form</strong> label.</p>
+    <table>
+      <thead><tr><th>Check</th><th>What to look for</th></tr></thead>
+      <tbody>
+        <tr><td>Cover</td><td>The real front of the box, the right edition, not cropped badly at the top.</td></tr>
+        <tr><td>Names</td><td>The English name is the official one. The Chinese name is right, or empty.</td></tr>
+        <tr><td>Numbers</td><td>The players and play time match the box.</td></tr>
+        <tr><td>Description</td><td>Short and true, in both languages, with no made-up rules.</td></tr>
+        <tr><td>Tags</td><td>1 feel, 0 to 2 themes, 2 to 4 mechanics, all of which fit.</td></tr>
+        <tr><td>Owner</td><td>The right member owns it. If the row shows an email with <em>(no account)</em>, the email didn't match a member: set the owner in the editor.</td></tr>
+        <tr><td>BGG</td><td>If a <code>bgg_id</code> was sent, the sheet shows <em>View on BGG</em>: open it and check it's the same game.</td></tr>
+      </tbody>
+    </table>
+    <p>If it's right, press <strong>Looks right</strong>. If not, edit it, then <strong>Save and looks right</strong>. Finally set <em>Added</em> to TRUE in Excel.</p>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+// ---------- Fixed lists (same slugs as the database; refresh from GET /api/v1/categories if they change) ----------
+const FEELS = [["party-games","Party Games"],["competitive","Competitive"],["strategy","Strategy"],["abstract-strategy","Abstract Strategy"],["cooperative","Cooperative"]];
+const THEMES = [["fantasy","Fantasy"],["science-fiction","Science Fiction"],["horror","Horror"],["mythology","Mythology"],["historical","Historical"],["adventure","Adventure"],["animals","Animals"],["nature","Nature"],["medieval","Medieval"],["exploration","Exploration"]];
+const MECHANICS = [
+  ["trading","Trading","Swap goods or make deals with other players."],
+  ["resource-management","Resource Management","Spend and save limited resources wisely."],
+  ["engine-building","Engine Building","Build a setup that helps you generate passive resources."],
+  ["combo-building","Combo Building","Chain cards or actions so they boost each other."],
+  ["area-control","Area Control","Compete to hold more of the board than the others."],
+  ["social-deduction","Social Deduction","Work out who is hiding their role from talk and behavior."],
+  ["bluffing","Bluffing","Mislead others about what you hold or plan."],
+  ["guessing","Guessing","Guess a hidden answer, word, or number."],
+  ["storytelling","Storytelling","Tell stories or give clues based on pictures and prompts."],
+  ["memory","Memory","Remember what was shown or played earlier."],
+  ["speed-and-reflexes","Speed & Reflexes","Act fast; the quickest hands or eyes win."],
+  ["set-collection","Set Collection","Collect things that form a valuable combination."],
+  ["deck-building","Deck Building","Gradually build and improve your personal deck of cards."],
+  ["worker-placement","Worker Placement","Place your workers on spaces to perform actions."],
+  ["drafting","Drafting","Choose cards or items from a shared selection."],
+  ["push-your-luck","Push Your Luck","Keep going for a bigger reward, but risk losing it all."],
+  ["voting","Voting","Players vote to decide the outcome."],
+  ["dice-rolling","Dice Rolling","Roll dice to decide what happens."],
+  ["bidding","Bidding","Offer a price or value to win something."],
+  ["route-building","Route Building","Connect places by building routes."],
+];
+const SLUGS = { feels: new Set(FEELS.map(f => f[0])), themes: new Set(THEMES.map(t => t[0])), mechanics: new Set(MECHANICS.map(m => m[0])) };
+
+// API limits (src/lib/games/batch.ts, new-game.ts)
+const MAX_GAMES = 10, NAME_MAX = 200, DESC_MAX = 4000, PLAYERS_MAX = 99, TIME_MAX = 1440;
+const COVER_TARGET = 80000;     // aim: small files (Storage, phones, the Vercel Hobby image quota)
+const COVER_HARD_CAP = 150000;  // never above this: a little under the API's 153,600 bytes
+const COVER_MIN_WIDTH = 360;    // never go below this width just to reach the aim
+const COVER_WIDTH = 600;
+
+// ---------- State ----------
+const state = { rows: [], details: new Map(), covers: new Map(), active: null };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ownerKey = o => String(o).trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "owner";
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1800); }
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const a = document.createElement("textarea"); a.value = text; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); }
+  toast("Copied");
+}
+
+// ---------- Step 1: Excel ----------
+function parseExcel(text) {
+  const lines = text.split(/\r?\n/).map(l => l.replace(/\s+$/, "")).filter(l => l.trim() !== "");
+  if (!lines.length) return [];
+  const split = l => l.split("\t").map(c => c.trim());
+  let idx = { no: 0, name: 1, owner: 2, added: 3 };
+  const first = split(lines[0]).map(c => c.toLowerCase());
+  let start = 0;
+  if (first.some(c => c.includes("name"))) {
+    start = 1;
+    const find = re => first.findIndex(c => re.test(c));
+    idx = { no: find(/^no\.?$|^#$|number/), name: find(/name/), owner: find(/owner/), added: find(/added/) };
+  }
+  const rows = [];
+  for (const line of lines.slice(start)) {
+    const c = split(line);
+    const name = idx.name >= 0 ? c[idx.name] : "";
+    if (!name) continue;
+    const noText = idx.no >= 0 ? c[idx.no] : "";
+    rows.push({
+      no: /^\d+$/.test(noText) ? Number(noText) : rows.length + 1,
+      name,
+      owner: (idx.owner >= 0 ? c[idx.owner] : "") || "",
+      added: idx.added >= 0 && /^(true|yes|y|1|✓)$/i.test(c[idx.added] || ""),
+    });
+  }
+  return rows;
+}
+
+function buildPrompt(rows) {
+  const list = (arr, withDesc) => arr.map(a => `- ${a[0]}: ${a[1]}${withDesc && a[2] ? ` (${a[2]})` : ""}`).join("\n");
+  return `You help me add board games to my community board game shelf. Do two jobs for the games listed at the end.
+
+JOB 1: Find the real box cover
+For each game, find the real front of the box in this order, and stop at the first source that gives a good image:
+1. Zatu: https://zatu.com/products (search for the game on this page and open its product page; use its box image).
+2. Board Game Rules: https://board-game-rules.com/boardgames (search for the game and open its page; use its box image).
+3. Only if both have no good image: web search (the publisher's site, a shop, or BoardGameGeek).
+- It must be the published box art, front side only. Not fan art, not an AI image, not a photo of the game on a table, not a different game with a similar name.
+- Prefer the edition whose title matches the name I gave (for example the Chinese edition if the name is Chinese).
+- Show each image in the chat so I can copy it. Under it give the page you found it on (zatu, board-game-rules, or the fallback source) and the direct image link.
+- Label each image with the game's No, for example "No 1: Snow White x Eleven Dwarfs".
+- If you cannot find a real box image you are sure of, say so. Do not show a guess.
+
+JOB 2: Write the game details as JSON
+One JSON code block holding an array with one object per game, in the same order, with exactly these keys:
+{
+  "no": <the No I gave>,
+  "name": "<the official English name; keep my spelling if there is no official English name>",
+  "name_zh": "<the official Chinese name, or a short natural Simplified Chinese translation; null if unsure>",
+  "description": "<2 to 3 plain sentences in English: what players do and why it is fun. No marketing words.>",
+  "description_zh": "<the same description in Simplified Chinese>",
+  "players_min": <whole number or null>,
+  "players_max": <whole number or null>,
+  "play_time_min": <minutes, whole number or null>,
+  "play_time_max": <minutes, whole number or null>,
+  "feels": ["<slug>"],
+  "themes": ["<slug>"],
+  "mechanics": ["<slug>"],
+  "bgg_id": <the number from the game's boardgamegeek.com/boardgame/<id> page, or null if you did not open that page>
+}
+Numbers: whole numbers only, players 1 to 99, play time 1 to 1440 minutes, min no bigger than max. Use what the box or publisher says. Use null if you do not know.
+
+Tags: pick only from the fixed lists below, using the slug exactly as written.
+- Each game gets exactly 1 feel, 0 to 2 themes (none if no theme fits), and 2 to 4 mechanics.
+- Never invent a slug. If nothing fits a group, leave that list empty.
+
+Game feel:
+${list(FEELS)}
+
+Game theme:
+${list(THEMES)}
+
+Game mechanics:
+${list(MECHANICS, true)}
+
+If you do not know a game, do not guess. Keep its object with the name, null details, and empty tag lists, and list it under Questions.
+
+Give me, in this order:
+1. The cover images (Job 1).
+2. The JSON code block (Job 2), with nothing else inside the code block.
+3. A short table of each game and the tags you chose, with one line of reasoning for any weak fit.
+4. Questions, for games you are unsure about.
+
+Games (No | name):
+${rows.map(r => `${r.no} | ${r.name}`).join("\n")}`;
+}
+
+function onExcel() {
+  localStorage.setItem("bag.excel", $("excel").value);
+  const all = parseExcel($("excel").value);
+  const skip = $("skipAdded").checked;
+  state.rows = all.filter(r => !(skip && r.added));
+  const nos = new Set();
+  const dupes = state.rows.filter(r => nos.has(r.no) || !nos.add(r.no)).map(r => r.no);
+  $("excelInfo").innerHTML = all.length
+    ? `${state.rows.length} game(s) to add${all.length - state.rows.length ? `, ${all.length - state.rows.length} skipped (already added)` : ""}.` +
+      (dupes.length ? ` <span class="bad">The No is repeated: ${dupes.join(", ")}. Every No must be unique.</span>` : "")
+    : "";
+  $("rowsTable").innerHTML = state.rows.length
+    ? `<table><thead><tr><th>No</th><th>Boardgame name</th><th>Owner</th><th>Postman variable</th></tr></thead><tbody>${
+        state.rows.map(r => `<tr><td>${r.no}</td><td>${esc(r.name)}</td><td>${esc(r.owner) || '<span class="bad">missing</span>'}</td><td><code>email_${esc(ownerKey(r.owner))}</code></td></tr>`).join("")
+      }</tbody></table>` : "";
+  const prompt = state.rows.length ? buildPrompt(state.rows) : "";
+  $("promptPreview").textContent = prompt;
+  $("copyPrompt").disabled = !prompt;
+  renderCards(); onDetails(); markNav();
+}
+
+// ---------- Step 2: Covers ----------
+function loadImage(blob) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob); const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("This file is not an image the browser can read.")); };
+    img.src = url;
+  });
+}
+const toBlob = (canvas, type, q) => new Promise(r => canvas.toBlob(r, type, q));
+const toDataUrl = blob => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+
+// WebP when the browser can make it (Chrome, Edge, Firefox); a browser that can't returns PNG, so fall back to JPEG.
+let outputType = null;
+async function coverType() {
+  if (outputType) return outputType;
+  const probe = document.createElement("canvas"); probe.width = probe.height = 2;
+  const blob = await toBlob(probe, "image/webp", 0.8);
+  outputType = blob && blob.type === "image/webp" ? "image/webp" : "image/jpeg";
+  return outputType;
+}
+
+async function shrink(file) {
+  const img = await loadImage(file);
+  const type = await coverType();
+  const canvas = document.createElement("canvas"); const ctx = canvas.getContext("2d");
+  let width = Math.min(COVER_WIDTH, img.naturalWidth);
+  let blob = null, fallback = null;
+  // Aim for COVER_TARGET (80 KB): lower the quality first, then the width (not below COVER_MIN_WIDTH).
+  // An image that can't get there keeps the sharpest version under the API's hard cap.
+  while (width >= COVER_MIN_WIDTH) {
+    const height = Math.round(img.naturalHeight * width / img.naturalWidth);
+    canvas.width = width; canvas.height = height;
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, width, height);     // PNG transparency becomes white
+    ctx.imageSmoothingQuality = "high"; ctx.drawImage(img, 0, 0, width, height);
+    for (const q of [0.8, 0.75, 0.7, 0.64, 0.58, 0.52]) {
+      const b = await toBlob(canvas, type, q);
+      if (!b) continue;
+      if (!fallback && b.size <= COVER_HARD_CAP) fallback = { blob: b, width, height };
+      if (b.size <= COVER_TARGET) { blob = b; break; }
+    }
+    if (blob) break;
+    width = Math.round(width * 0.85);
+  }
+  if (!blob && fallback) {
+    blob = fallback.blob;
+    canvas.width = fallback.width; canvas.height = fallback.height;   // redraw the kept size for the tint below
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, fallback.width, fallback.height);
+    ctx.drawImage(img, 0, 0, fallback.width, fallback.height);
+  }
+  if (!blob) throw new Error("Could not get this image under 150 KB.");
+  // Average colour for the tint.
+  const s = document.createElement("canvas"); s.width = s.height = 24;
+  const sc = s.getContext("2d"); sc.drawImage(canvas, 0, 0, 24, 24);
+  const px = sc.getImageData(0, 0, 24, 24).data; let r = 0, g = 0, b = 0;
+  for (let i = 0; i < px.length; i += 4) { r += px[i]; g += px[i + 1]; b += px[i + 2]; }
+  const n = px.length / 4, hex = v => Math.round(v / n).toString(16).padStart(2, "0");
+  return { dataUrl: await toDataUrl(blob), bytes: blob.size, format: blob.type === "image/webp" ? "WebP" : "JPEG", width: canvas.width, height: canvas.height, tint: `#${hex(r)}${hex(g)}${hex(b)}` };
+}
+
+async function setCover(no, file) {
+  const card = document.querySelector(`.card[data-no="${no}"] .drop`);
+  if (card) card.innerHTML = "Shrinking…";
+  try { state.covers.set(no, await shrink(file)); }
+  catch (e) { toast(e.message); }
+  renderCards(); markNav();
+}
+
+function selectCard(no) { state.active = no; document.querySelectorAll(".card").forEach(c => c.classList.toggle("active", Number(c.dataset.no) === no)); }
+
+function renderCards() {
+  const box = $("cards");
+  if (!state.rows.length) { box.innerHTML = '<p class="muted">Paste the Excel rows in step 1 first.</p>'; return; }
+  box.innerHTML = state.rows.map(r => {
+    const c = state.covers.get(r.no);
+    return `<div class="card${state.active === r.no ? " active" : ""}" data-no="${r.no}">
+      <h4>${r.no}. ${esc(r.name)}</h4><div class="muted">${esc(r.owner)}</div>
+      <div class="drop" tabindex="0" title="Click, then Ctrl+V, or drop a file">${c ? `<img src="${c.dataUrl}" alt="">` : "Click, then press Ctrl+V<br>or drop an image"}</div>
+      ${c ? `<div class="meta"><span>${c.format} · ${Math.round(c.bytes / 1024)} KB · ${c.width}×${c.height}</span>
+        <span><input type="color" value="${c.tint}" data-tint="${r.no}" title="Tint"> <button data-clear="${r.no}" title="Remove">✕</button></span></div>`
+        : `<div class="meta warn">No cover yet</div>`}
+    </div>`;
+  }).join("");
+}
+
+$("cards").addEventListener("click", e => {
+  const clear = e.target.closest("[data-clear]");
+  if (clear) { state.covers.delete(Number(clear.dataset.clear)); renderCards(); markNav(); return; }
+  const card = e.target.closest(".card"); if (!card || e.target.matches("input")) return;
+  selectCard(Number(card.dataset.no));
+});
+$("cards").addEventListener("input", e => {
+  const no = Number(e.target.dataset.tint); const c = state.covers.get(no); if (c) c.tint = e.target.value;
+});
+$("cards").addEventListener("dragover", e => { const d = e.target.closest(".drop"); if (d) { e.preventDefault(); d.classList.add("over"); } });
+$("cards").addEventListener("dragleave", e => { const d = e.target.closest(".drop"); if (d) d.classList.remove("over"); });
+$("cards").addEventListener("drop", e => {
+  const card = e.target.closest(".card"); if (!card) return; e.preventDefault();
+  const file = [...e.dataTransfer.files].find(f => f.type.startsWith("image/"));
+  if (file) setCover(Number(card.dataset.no), file);
+  else toast("Drop a saved image file. From ChatGPT, use Copy image, then Ctrl+V instead.");
+});
+document.addEventListener("paste", e => {
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/"));
+  if (!item || e.target.matches("textarea, input")) return;
+  if (state.active === null) { toast("Click a game's tile first"); return; }
+  e.preventDefault();
+  const no = state.active;
+  setCover(no, item.getAsFile()).then(() => {
+    const next = state.rows.find(r => !state.covers.has(r.no));
+    selectCard(next ? next.no : no);
+  });
+});
+function loadFiles(list) {
+  const byNo = new Map(state.rows.map(r => [r.no, r]));
+  const missed = [];
+  for (const f of list) {
+    if (!f.type.startsWith("image/")) continue;
+    const m = /^0*(\d+)/.exec(f.name);
+    if (m && byNo.has(Number(m[1]))) setCover(Number(m[1]), f); else missed.push(f.name);
+  }
+  if (missed.length) toast(`No row matched: ${missed.slice(0, 3).join(", ")}${missed.length > 3 ? "…" : ""}`);
+}
+$("pickFiles").onclick = () => $("files").click();
+$("pickFolder").onclick = () => $("folder").click();
+$("files").onchange = e => { loadFiles(e.target.files); e.target.value = ""; };
+$("folder").onchange = e => { loadFiles(e.target.files); e.target.value = ""; };
+
+// ---------- Step 3: Details ----------
+function extractArray(text) {
+  const fence = /```(?:json)?\s*([\s\S]*?)```/i.exec(text);
+  let src = fence ? fence[1] : text;
+  const a = src.indexOf("["), b = src.lastIndexOf("]");
+  if (a >= 0 && b > a) src = src.slice(a, b + 1);
+  const data = JSON.parse(src);
+  if (Array.isArray(data)) return data;
+  if (data && Array.isArray(data.games)) return data.games;
+  throw new Error("The JSON is not an array of games.");
+}
+const hasNameChar = s => /[^\p{P}\p{S}\s]/u.test(s);
+const len = s => Array.from(s).length;
+
+function checkGame(g) {
+  const errors = [], warns = [];
+  const text = (k, max, required) => {
+    const v = g[k];
+    if (v === null || v === undefined || v === "") { if (required) errors.push(`${k} is missing`); return; }
+    if (typeof v !== "string") { errors.push(`${k} is not text`); return; }
+    if (len(v.trim()) > max) errors.push(`${k} is over ${max} characters`);
+    if ((k === "name" || k === "name_zh") && !hasNameChar(v)) errors.push(`${k} has no letters`);
+  };
+  text("name", NAME_MAX, true); text("name_zh", NAME_MAX); text("description", DESC_MAX); text("description_zh", DESC_MAX);
+  const num = (k, max) => {
+    const v = g[k]; if (v === null || v === undefined || v === "") return null;
+    const n = typeof v === "string" && /^\s*\d+\s*$/.test(v) ? Number(v) : v;
+    if (!Number.isInteger(n) || n < 1 || n > max) { errors.push(`${k} must be a whole number from 1 to ${max}`); return null; }
+    return n;
+  };
+  const pMin = num("players_min", PLAYERS_MAX), pMax = num("players_max", PLAYERS_MAX);
+  const tMin = num("play_time_min", TIME_MAX), tMax = num("play_time_max", TIME_MAX);
+  if (pMin && pMax && pMin > pMax) errors.push("players_min is bigger than players_max");
+  if (tMin && tMax && tMin > tMax) errors.push("play_time_min is bigger than play_time_max");
+  if (pMin === null && pMax === null) warns.push("no player count");
+  if (tMin === null && tMax === null) warns.push("no play time");
+  if (!g.description) warns.push("no description");
+  for (const k of ["feels", "themes", "mechanics"]) {
+    const v = g[k] ?? [];
+    if (!Array.isArray(v)) { errors.push(`${k} is not a list`); continue; }
+    const bad = v.filter(s => !SLUGS[k].has(String(s).trim().toLowerCase()));
+    if (bad.length) errors.push(`unknown ${k}: ${bad.join(", ")}`);
+  }
+  const nf = (g.feels ?? []).length, nt = (g.themes ?? []).length, nm = (g.mechanics ?? []).length;
+  if (nf !== 1) warns.push(`${nf} feels (want 1)`);
+  if (nt > 2) warns.push(`${nt} themes (want 0 to 2)`);
+  if (nm < 2 || nm > 4) warns.push(`${nm} mechanics (want 2 to 4)`);
+  if (g.bgg_id !== null && g.bgg_id !== undefined && g.bgg_id !== "" && !(/^\d+$/.test(String(g.bgg_id)) && Number(g.bgg_id) >= 1 && Number(g.bgg_id) <= 2147483647)) errors.push("bgg_id must be a whole number");
+  return { errors, warns };
+}
+
+function onDetails() {
+  localStorage.setItem("bag.details", $("details").value);
+  state.details.clear();
+  const text = $("details").value.trim();
+  const out = $("detailsReport");
+  if (!text) { out.innerHTML = ""; markNav(); return; }
+  let games;
+  try { games = extractArray(text); }
+  catch (e) { out.innerHTML = `<p class="bad">Can't read the JSON: ${esc(e.message)}</p>`; markNav(); return; }
+  games.forEach((g, i) => {
+    const no = /^\d+$/.test(String(g?.no ?? "")) ? Number(g.no) : state.rows[i]?.no;
+    if (no !== undefined && g && typeof g === "object") state.details.set(no, g);
+  });
+  const extra = [...state.details.keys()].filter(no => !state.rows.some(r => r.no === no));
+  out.innerHTML = `<table><thead><tr><th>No</th><th>Name / 中文</th><th>Players · Time</th><th>Tags</th><th>Check</th></tr></thead><tbody>${
+    state.rows.map(r => {
+      const g = state.details.get(r.no);
+      if (!g) return `<tr><td>${r.no}</td><td>${esc(r.name)}</td><td></td><td></td><td class="bad">Not in the JSON</td></tr>`;
+      const { errors, warns } = checkGame(g);
+      const renamed = g.name && g.name.trim().toLowerCase() !== r.name.trim().toLowerCase() ? `<div class="muted">Excel: ${esc(r.name)}</div>` : "";
+      const range = (a, b, u = "") => a || b ? `${a ?? "?"}${b && b !== a ? `–${b}` : ""}${u}` : "—";
+      const pills = k => (g[k] ?? []).map(s => `<span class="pill">${esc(s)}</span>`).join("");
+      return `<tr><td>${r.no}</td><td><strong>${esc(g.name)}</strong>${g.name_zh ? ` · ${esc(g.name_zh)}` : ""}${renamed}${g.bgg_id ? `<div class="muted">BGG ${esc(g.bgg_id)}</div>` : ""}</td>
+        <td>${range(g.players_min, g.players_max)} players<br>${range(g.play_time_min, g.play_time_max, " min")}</td>
+        <td>${pills("feels")}<br>${pills("themes")}<br>${pills("mechanics")}</td>
+        <td>${errors.length ? errors.map(x => `<div class="bad">✕ ${esc(x)}</div>`).join("") : '<div class="ok">✓ valid</div>'}${warns.map(x => `<div class="warn">• ${esc(x)}</div>`).join("")}</td></tr>`;
+    }).join("")
+  }</tbody></table>${extra.length ? `<p class="warn">The JSON has a No that isn't in step 1: ${extra.join(", ")}. Ignored.</p>` : ""}`;
+  markNav();
+}
+
+// ---------- Step 4: Bodies ----------
+function gameBody(r) {
+  const g = state.details.get(r.no) || { name: r.name };
+  const c = state.covers.get(r.no);
+  const body = { no: r.no };   // the API ignores "no"; Postman's test uses it to print the Added column
+  const put = (k, v) => { if (v !== null && v !== undefined && v !== "" && !(Array.isArray(v) && !v.length)) body[k] = v; };
+  put("name", String(g.name || r.name).trim());
+  for (const k of ["name_zh", "description", "description_zh"]) put(k, typeof g[k] === "string" ? g[k].trim() : null);
+  for (const k of ["players_min", "players_max", "play_time_min", "play_time_max", "bgg_id"]) put(k, g[k] === null || g[k] === undefined || g[k] === "" ? null : Number(g[k]));
+  for (const k of ["feels", "themes", "mechanics"]) put(k, (g[k] ?? []).map(s => String(s).trim().toLowerCase()));
+  if (c) { put("cover_base64", c.dataUrl); put("cover_tint", c.tint); }
+  return body;
+}
+
+function build() {
+  const out = $("bodies");
+  if (!state.rows.length) { out.innerHTML = '<p class="bad">Paste the Excel rows in step 1 first.</p>'; return; }
+  const problems = [];
+  for (const r of state.rows) {
+    if (!r.owner) problems.push(`No ${r.no}: no owner`);
+    const g = state.details.get(r.no);
+    if (!g) problems.push(`No ${r.no}: not in the JSON (it would be sent with its name only)`);
+    else if (checkGame(g).errors.length) problems.push(`No ${r.no}: fix the errors in step 3 first`);
+    if (!state.covers.has(r.no)) problems.push(`No ${r.no}: no cover (it will get the tint tile)`);
+  }
+  const blocking = problems.filter(p => /no owner|fix the errors/.test(p));
+  const groups = new Map();
+  for (const r of state.rows) {
+    if (!r.owner) continue;
+    const k = ownerKey(r.owner);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(r);
+  }
+  const bodies = [];
+  for (const [k, rows] of groups) {
+    rows.sort((a, b) => a.no - b.no);
+    for (let i = 0; i < rows.length; i += MAX_GAMES) {
+      const chunk = rows.slice(i, i + MAX_GAMES);
+      // "dry_run": {{dry_run}} is filled in by Postman from the environment (true or false), so the body is not
+      // plain JSON until then. The placeholder string is swapped for the bare variable after stringify.
+      const json = JSON.stringify({ email: `{{email_${k}}}`, dry_run: "__DRY_RUN__", games: chunk.map(gameBody) }, null, 2)
+        .replace('"dry_run": "__DRY_RUN__"', '"dry_run": {{dry_run}}');
+      bodies.push({ key: k, nos: chunk.map(r => r.no), json });
+    }
+  }
+  state.bodies = bodies;
+  const vars = [...groups.keys()].map(k => `<code>email_${esc(k)}</code>`).join(", ");
+  out.innerHTML =
+    (problems.length ? `<div class="callout">${problems.map(p => `<div class="${/no owner|fix the errors/.test(p) ? "bad" : "warn"}">${esc(p)}</div>`).join("")}</div>` : "") +
+    (blocking.length ? "" : `<p>Environment variables these bodies need: ${vars || "none"}.</p>` +
+      bodies.map((b, i) => {
+        const kb = Math.round(new Blob([b.json]).size / 1024);
+        return `<div class="body-card"><strong>Body ${i + 1} of ${bodies.length}</strong> · owner <code>${esc(b.key)}</code> · No ${b.nos.join(", ")} · ${kb} KB
+          <div class="row"><button class="primary" data-copy="${i}">Copy body</button><button data-save="${i}">Download .json</button></div></div>`;
+      }).join(""));
+  $("buildInfo").textContent = blocking.length ? "Fix the red lines first." : `${bodies.length} body(ies) ready.`;
+  markNav();
+}
+$("build").onclick = build;
+$("bodies").addEventListener("click", e => {
+  const c = e.target.closest("[data-copy]"), s = e.target.closest("[data-save]");
+  if (c) copyText(state.bodies[Number(c.dataset.copy)].json);
+  if (s) {
+    const b = state.bodies[Number(s.dataset.save)];
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([b.json], { type: "application/json" }));
+    a.download = `batch-${b.key}-${b.nos[0]}-${b.nos[b.nos.length - 1]}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+});
+
+// ---------- Nav progress ----------
+function markNav() {
+  const done = {
+    1: state.rows.length > 0,
+    2: state.rows.length > 0 && state.rows.every(r => state.covers.has(r.no)),
+    3: state.rows.length > 0 && state.rows.every(r => state.details.has(r.no) && !checkGame(state.details.get(r.no)).errors.length),
+    4: Boolean(state.bodies && state.bodies.length),
+  };
+  document.querySelectorAll("nav.steps a[data-step]").forEach(a => a.classList.toggle("done", done[a.dataset.step]));
+}
+
+// ---------- Wire up ----------
+$("excel").addEventListener("input", onExcel);
+$("skipAdded").addEventListener("change", onExcel);
+$("details").addEventListener("input", onDetails);
+$("copyPrompt").onclick = () => copyText($("promptPreview").textContent);
+$("excel").value = localStorage.getItem("bag.excel") || "";
+$("details").value = localStorage.getItem("bag.details") || "";
+onExcel();
+</script>
+</body>
+</html>

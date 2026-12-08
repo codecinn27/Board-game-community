@@ -508,6 +508,8 @@
       "unknown": "?",
       "addedBy": "添加者：{name}",
       "unknownMember": "未知成员",
+      "noAccount": "{email}（无账号）",
+      "viaForm": "来自表单",
       "reviewedBy": "审核者：{name}",
       "setAtImport": "导入时设定",
       "looksRight": "没问题",

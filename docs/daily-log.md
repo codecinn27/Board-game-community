@@ -2,6 +2,23 @@
 
 One high level sentence per feature built each day, newest first. Written from the git history.
 
+## 2026-12-08
+
+- Search and filters: designed one shelf with name search and filters for owner, players, duration, and category, replacing the By owner view (spec 0021).
+
+## 2026-12-05
+
+- Batch add games: decided covers come from BGG box art instead of AI, with new games linked to BGG and credited on their game sheet (spec 0020 update).
+- Batch add games: wrote a manual Excel to ChatGPT to Postman workflow, with a browser workbench that shrinks covers to small WebP files and builds the request bodies (docs/automation/001).
+
+## 2026-12-03
+
+- Batch add games: designed and built a key protected API that n8n calls to add up to 10 AI filled games per request, which wait in Review with a "Via form" label (spec 0020).
+
+## 2026-12-02
+
+- User location: designed asking members for their location at sign up (spec 0019) and gathered a list of Malaysian towns to check.
+
 ## 2026-12-01
 
 - Shelf cards: each game now shows its players, play time and owner count.
