@@ -27,13 +27,17 @@ export type ReviewRow = {
   reviewedAt: string | null;
   /** Null with `reviewedAt` set: reviewed by the import, not a person. */
   reviewedBy: string | null;
+  /** `batch` when n8n added it (spec 0020, AC-14). */
+  addedVia: "app" | "batch";
+  /** The form's email when no account matched; gone once reviewed. */
+  submittedEmail: string | null;
 };
 
 export type ReviewQueue = { rows: ReviewRow[]; total: number };
 
 // A literal string, so the client can type the embedded rows.
 const COLUMNS =
-  "id, name, name_zh, description, description_zh, players_min, players_max, play_time_min, play_time_max, cover_path, cover_tint, created_at, reviewed_at, game_feels(feel_id), game_themes(theme_id), game_mechanics(mechanic_id), game_owners(member_id, member:profiles!game_owners_member_id_fkey(display_name, status)), adder:profiles!games_added_by_fkey(display_name), reviewer:profiles!games_reviewed_by_fkey(display_name)" as const;
+  "id, name, name_zh, description, description_zh, players_min, players_max, play_time_min, play_time_max, cover_path, cover_tint, created_at, reviewed_at, added_via, game_batch_submissions(email), game_feels(feel_id), game_themes(theme_id), game_mechanics(mechanic_id), game_owners(member_id, member:profiles!game_owners_member_id_fkey(display_name, status)), adder:profiles!games_added_by_fkey(display_name), reviewer:profiles!games_reviewed_by_fkey(display_name)" as const;
 
 /**
  * One page of the review lists, read with the admin's own session and never
@@ -91,6 +95,8 @@ export async function getReviewQueue(
       addedBy: adder?.display_name ?? null,
       reviewedAt: row.reviewed_at,
       reviewedBy: reviewer?.display_name ?? null,
+      addedVia: row.added_via,
+      submittedEmail: row.game_batch_submissions?.email ?? null,
     };
   });
   return { rows, total: count ?? rows.length };

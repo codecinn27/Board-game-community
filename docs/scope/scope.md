@@ -28,11 +28,13 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 26 | Super admin: invite code and admin roles | Next: Community control | in-progress |
 | 27 | Add button on the shelf | Next: Tidier navigation | in-progress |
 | 28 | BGG Top 200 | Next: Discover top games | in-progress |
+| 29 | User location | Next: Who is nearby | in-progress |
+| 30 | Batch add games (n8n API) | Next: Add many at once | in-progress |
 | 10 | Online game lookup | Slice 3 | planned |
 | 11 | Paste a link to auto fill | Slice 3 | planned |
 | 12 | Rating form | Slice 4 | planned |
 | 13 | Comments | Slice 4 | planned |
-| 14 | Search & filters | Slice 5 | planned |
+| 14 | Search & filters | Slice 5 | in-progress |
 | 16 | Top 5 favorites | Slice 6 | planned |
 | 17 | Member profile page | Slice 6 | planned |
 | 18 | Wishlist (games to conquer) | Slice 7 | planned |
@@ -286,6 +288,33 @@ A Top 200 page lists BoardGameGeek's 200 highest ranked games for everyone, with
   - [ ] `/design` previews and browser checks at 360 and 1280 (AC-1 to 7, 12)
 Spec [0018](../specs/0018-bgg-top-200.md)
 
+## Next: Who is nearby
+
+### 29. User location · in-progress
+Members give their location when they join: area and state in Malaysia, or just the country elsewhere. A "Use my location" button can fill it in, signed in users see it beside game owners, and nobody else does. Searching by location comes later, with feature 14.
+**Done when:** a new member cannot register by email without a location, a Google member is asked at sign in, members can change it on their profile, signed in users see owners' locations, and visitors never receive them.
+- [x] Design it (spec): `/architect user location`
+- [ ] Build it: `/develop user location`
+  - [ ] Database and profile edit: columns, rules, privacy grants, location logic, `/me` (AC-1, 5, 7, 11, 14)
+  - [ ] Joining: register fields, the "Where are you?" step, sign in redirect (AC-2 to 4)
+  - [ ] Suggestions and "Use my location" from the checked area list (AC-6, 8, 9)
+  - [ ] Owner lists, privacy page, both languages and browser checks (AC-10 to 13)
+Spec [0019](../specs/0019-user-location.md)
+
+## Next: Add many at once
+
+### 30. Batch add games (n8n API) · in-progress
+Members list game names in a Google Form; n8n has an AI agent fill the details and fetches the real box art from BGG, then sends up to 10 games per request to a key protected API. Games land unreviewed with a "Via form" label for the admin to check. A website batch add comes later and reuses the same code.
+**Done when:** n8n can send a batch with the key and get a result per game, matched members own the games, unmatched emails are kept for the admin until review, retries make no copies, dry run saves nothing, and Review shows "Via form".
+- [x] Design it (spec): `/architect batch add games`
+- [ ] Build it: `/develop batch add games`
+  - [x] Database: `added_via`, submissions table, `batch_add_game` and `batch_member` with pgTAP tests (AC-4 to 7, 10, 12)
+  - [x] Batch API thread: key check, parser, covers, runner, dry run, cache, logs (AC-1 to 3, 8, 9, 11 to 13, 16)
+  - [x] Categories endpoint and the n8n guide (AC-15, 17)
+  - [ ] Review page: "Via form" label, "(no account)" email, edit history (AC-7, 14)
+  - [ ] BGG link and credit: `bgg_id` in the batch (database, parser, runner), link on fill, "Powered by BGG" on BGG linked game sheets, guide's BGG steps (AC-6, 7, 12, 17 to 19)
+Spec [0020](../specs/0020-batch-add-games/index.md) · code in `src/lib/games/batch*.ts`, `src/app/api/v1/`, `supabase/migrations/20261203090000_batch_add_games.sql`
+
 ## Slice 3: Fill game details from online
 
 ### 10. Online game lookup · needs a decision
@@ -312,10 +341,16 @@ Free discussion under each game, separate from the rating form comment.
 
 ## Slice 5: Find games fast
 
-### 14. Search & filters · needs a decision
-Search the shelf by name and filter by player count, owner, time to learn, luck, strategy, and recommendation.
+### 14. Search & filters · in-progress
+Search the shelf by name and filter by owner, player count, duration, and category, on one shelf (the By owner view goes away). Rating filters come later.
 **Done when:** search and filters narrow the shelf, filters combine, the URL reflects them so a filtered view can be shared, and a no results state renders.
-- [ ] Design it (spec): `/architect search & filters`
+- [x] Design it (spec): `/architect search & filters`
+- [ ] Build it: `/develop search & filters`
+  - [ ] Name search on one shelf, count, empty state, search in the address (AC-1, 2, 12 to 14, 17)
+  - [ ] Filters panel with players, chips, Back and address handling (AC-3, 5, 10, 11, 15)
+  - [ ] Owner, duration, and category filters (AC-4, 6 to 9)
+  - [ ] Remove the By owner view, both languages, `/design`, browser tests (AC-16, 18)
+Spec [0021](../specs/0021-shelf-search-filters.md) · design [Design A](https://claude.ai/artifact/8ExoTAiDrhzQDhMxYm4H5m)
 
 ## Slice 6: Personal touches
 
@@ -368,6 +403,7 @@ Out of scope for the current build pass, kept so the plan stays honest.
 - **Malay language**: a third language · needs a decision
 - **Usage analytics**: see how often the site is used · needs a decision
 - **E2E and database tests in CI**: a GitHub Actions job running `supabase start`, pgTAP, and Playwright with `E2E_REGISTER=1` · from spec 0011
+- **Rating filters**: filter the shelf by time to learn, luck, strategy, and recommendation · waits for the rating form (feature 12), from spec 0021
 
 ## Legend
 

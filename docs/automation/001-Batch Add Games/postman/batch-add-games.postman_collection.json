@@ -1,0 +1,225 @@
+{
+  "info": {
+    "name": "Board game shelf: batch add",
+    "description": "Batch add games (spec 0020). Guide: docs/automation/001-Batch Add Games/. Bodies come from batch-add-workbench.html; the pre-request script checks them and sets dry_run from the environment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{batch_api_key}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "1. Categories (check the slug lists)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.eql(200));",
+              "if (pm.response.code === 200) {",
+              "  const c = pm.response.json();",
+              "  for (const k of [\"feels\", \"themes\", \"mechanics\"]) console.log(k + \": \" + c[k].map((x) => x.slug).join(\", \"));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/categories"
+      }
+    },
+    {
+      "name": "2. Batch add games",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Batch add games: checks the pasted body before it is sent.",
+              "// The body holds \"email\": \"{{email_<owner>}}\" and \"dry_run\": {{dry_run}}; Postman fills both from the environment.",
+              "// The covers are already base64 WebP (or JPEG) made by batch-add-workbench.html (Postman cannot read or shrink files).",
+              "const MAX_GAMES = 10;",
+              "const MAX_COVER_BYTES = 153600;",
+              "",
+              "const original = (pm.request.body && pm.request.body.raw) || \"\";",
+              "const raw = pm.variables.replaceIn(original);",
+              "",
+              "// dry_run must be true or false: the body only becomes valid JSON once {{dry_run}} is filled in.",
+              "const dryRunText = String(pm.variables.get(\"dry_run\") ?? \"\").trim().toLowerCase();",
+              "if (dryRunText !== \"true\" && dryRunText !== \"false\") {",
+              "  throw new Error('Set dry_run in the environment to true or false (found \"' + dryRunText + '\").');",
+              "}",
+              "const dryRun = dryRunText === \"true\";",
+              "",
+              "if (!pm.variables.get(\"batch_api_key\")) {",
+              "  throw new Error(\"Set batch_api_key in the environment (the same value as BATCH_API_KEY on the server).\");",
+              "}",
+              "",
+              "let body;",
+              "try {",
+              "  body = JSON.parse(raw);",
+              "} catch (e) {",
+              "  throw new Error(\"The body is not JSON. Paste a body from step 4 of the workbench.\");",
+              "}",
+              "if (!body || typeof body !== \"object\" || Array.isArray(body)) {",
+              "  throw new Error(\"The body must be a JSON object.\");",
+              "}",
+              "",
+              "if (typeof body.email !== \"string\" || body.email.indexOf(\"{{\") !== -1 || body.email.indexOf(\"@\") === -1) {",
+              "  const found = /\\{\\{(email_[a-z0-9_]+)\\}\\}/.exec(original);",
+              "  const wanted = found ? found[1] : \"email_<owner>\";",
+              "  throw new Error(`Owner email missing: add ${wanted} to the environment.`);",
+              "}",
+              "",
+              "const games = Array.isArray(body.games) ? body.games : [];",
+              "if (games.length < 1 || games.length > MAX_GAMES) {",
+              "  throw new Error(`games must hold 1 to ${MAX_GAMES} entries (found ${games.length}).`);",
+              "}",
+              "",
+              "games.forEach((game, i) => {",
+              "  const label = `No ${game.no ?? i + 1} (${game.name ?? \"no name\"})`;",
+              "  if (typeof game.name !== \"string\" || game.name.trim() === \"\") {",
+              "    throw new Error(`${label}: name is missing.`);",
+              "  }",
+              "  if (game.cover_base64) {",
+              "    const clean = String(game.cover_base64)",
+              "      .replace(/^data:image\\/[a-z0-9.+-]+;base64,/i, \"\")",
+              "      .replace(/\\s+/g, \"\");",
+              "    const padding = clean.endsWith(\"==\") ? 2 : clean.endsWith(\"=\") ? 1 : 0;",
+              "    const bytes = (clean.length / 4) * 3 - padding;",
+              "    const jpeg = clean.startsWith(\"/9j/\");",
+              "    const webp = clean.startsWith(\"UklGR\");",
+              "    if (!jpeg && !webp) {",
+              "      throw new Error(`${label}: the cover is not JPEG or WebP. Run it through the workbench.`);",
+              "    }",
+              "    if (bytes > MAX_COVER_BYTES) {",
+              "      throw new Error(`${label}: the cover is ${Math.round(bytes / 1024)} KB, over 150 KB.`);",
+              "    }",
+              "  }",
+              "});",
+              "",
+              "// The environment decides, even when an older body has a literal true or false.",
+              "body.dry_run = dryRun;",
+              "",
+              "pm.request.body.update({",
+              "  mode: \"raw\",",
+              "  raw: JSON.stringify(body),",
+              "  options: { raw: { language: \"json\" } },",
+              "});",
+              "pm.variables.set(\"sent_nos\", JSON.stringify(games.map((g, i) => g.no ?? i + 1)));",
+              "",
+              "const masked = body.email.replace(/^(.).*(@.*)$/, \"$1***$2\");",
+              "console.log(`${dryRun ? \"DRY RUN\" : \"REAL RUN\"} → ${pm.variables.get(\"base_url\")}: ${games.length} game(s) for ${masked}`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Batch add games: explains errors, shows a results table (Visualize tab),",
+              "// and prints the Excel \"Added\" column in row order (Console).",
+              "const code = pm.response.code;",
+              "const hints = {",
+              "  400: \"The body shape is wrong: read the message below.\",",
+              "  401: \"Wrong key: batch_api_key must equal BATCH_API_KEY on the server.\",",
+              "  404: \"No such route: this server does not have the batch API deployed yet.\",",
+              "  405: \"Use POST.\",",
+              "  413: \"The body is over 4 MB: split it into smaller batches.\",",
+              "  503: \"The API is off: BATCH_API_KEY is unset or shorter than 32 characters on the server.\",",
+              "};",
+              "",
+              "pm.test(\"HTTP 200\", () => pm.expect(code).to.eql(200));",
+              "",
+              "if (code !== 200) {",
+              "  console.warn(hints[code] || \"Unexpected answer.\", pm.response.text());",
+              "} else {",
+              "  const res = pm.response.json();",
+              "  const nos = JSON.parse(pm.variables.get(\"sent_nos\") || \"[]\");",
+              "  const base = pm.variables.get(\"base_url\");",
+              "",
+              "  pm.test(\"Owner email matched a member\", () => pm.expect(res.member).to.eql(\"matched\"));",
+              "  pm.test(\"No game failed\", () => pm.expect(res.summary.failed).to.eql(0));",
+              "",
+              "  const rows = res.results.map((r) => {",
+              "    const id = r.game_id ?? r.existing_game_id ?? null;",
+              "    let added = r.status === \"created\" || r.status === \"owned_existing\" ? \"TRUE\" : r.status === \"exists\" ? \"CHECK\" : \"FALSE\";",
+              "    if (res.dry_run) added = \"(dry run)\";",
+              "    return {",
+              "      no: nos[r.index] ?? r.index + 1,",
+              "      name: r.name,",
+              "      status: r.status,",
+              "      id: id ?? \"\",",
+              "      link: id && !res.dry_run ? `${base}/en/games/${id}` : \"\",",
+              "      cover: r.cover_filled === true ? \"filled\" : \"\",",
+              "      error: r.error ? r.error + (r.fields ? \" \" + JSON.stringify(r.fields) : \"\") : \"\",",
+              "      warnings: (r.warnings || []).map((w) => w.code + (w.slugs ? \": \" + w.slugs.join(\", \") : \"\")).join(\"; \"),",
+              "      added,",
+              "    };",
+              "  });",
+              "",
+              "  console.log(",
+              "    `${res.dry_run ? \"DRY RUN\" : \"REAL RUN\"} member=${res.member} ` +",
+              "      `created=${res.summary.created} owned_existing=${res.summary.owned_existing} exists=${res.summary.exists} failed=${res.summary.failed}`,",
+              "  );",
+              "  if (!res.dry_run) {",
+              "    console.log(\"Added column for Excel (No order):\\n\" + rows.map((r) => `${r.no}\\t${r.added}`).join(\"\\n\"));",
+              "  }",
+              "",
+              "  const template = `",
+              "    <style>",
+              "      body{font-family:system-ui,sans-serif;font-size:13px} table{border-collapse:collapse;width:100%}",
+              "      th,td{border-bottom:1px solid #ddd;padding:6px;text-align:left;vertical-align:top}",
+              "      .created,.owned_existing{color:#2f7d4f;font-weight:600} .exists{color:#a86a00;font-weight:600} .failed{color:#b3261e;font-weight:600}",
+              "    </style>",
+              "    <p><b>{{mode}}</b> · member <b>{{member}}</b> · created {{s.created}} · owned_existing {{s.owned_existing}} · exists {{s.exists}} · failed {{s.failed}}</p>",
+              "    {{#if unmatched}}<p class=\"failed\">The email matched no active member: games were saved with no owner. Fix email_&lt;owner&gt; first, or set the owner in Review.</p>{{/if}}",
+              "    <table><tr><th>No</th><th>Name</th><th>Status</th><th>Game</th><th>Error</th><th>Warnings</th><th>Added</th></tr>",
+              "    {{#each rows}}<tr><td>{{no}}</td><td>{{name}}</td><td class=\"{{status}}\">{{status}}{{#if cover}} · cover {{cover}}{{/if}}</td>",
+              "      <td>{{#if link}}<a href=\"{{link}}\">{{id}}</a>{{else}}{{id}}{{/if}}</td><td>{{error}}</td><td>{{warnings}}</td><td>{{added}}</td></tr>{{/each}}",
+              "    </table>`;",
+              "  pm.visualizer.set(template, {",
+              "    mode: res.dry_run ? \"DRY RUN (nothing saved)\" : \"REAL RUN\",",
+              "    member: res.member,",
+              "    unmatched: res.member !== \"matched\",",
+              "    s: res.summary,",
+              "    rows,",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/games/batch",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email_ian_hee}}\",\n  \"dry_run\": {{dry_run}},\n  \"games\": [\n    {\n      \"no\": 1,\n      \"name\": \"Replace this whole body with one from step 4 of the workbench\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
