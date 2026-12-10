@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fixtureGames, fixtureOwners, fixtureProfiles } from "./fixtures";
-import { buildShelfData, compareNames, parseShelfView } from "./shelf";
-import { type ShelfGame } from "./types";
+import { buildShelfData, compareNames } from "./shelf";
+import { type SearchChoice, type ShelfGame } from "./types";
 
 // Spec 0007, AC-2, AC-3, AC-11.
 
@@ -120,9 +120,9 @@ describe("buildShelfData owners", () => {
     fixtureOwners,
   );
 
-  // covers: AC-13
+  // covers: spec 0021 AC-4
   it("lists members A to Z with their game counts", () => {
-    expect(owners.map((o) => [o.name, o.games.length])).toEqual([
+    expect(owners.map((o) => [o.name, o.gameCount])).toEqual([
       ["Arif", 5],
       ["Jun", 5],
       ["Mei", 5],
@@ -130,16 +130,7 @@ describe("buildShelfData owners", () => {
     ]);
   });
 
-  // covers: AC-13
-  it("lists each member's games A to Z, once each", () => {
-    for (const owner of owners) {
-      const names = owner.games.map((g) => g.name);
-      expect(names).toEqual([...names].sort((a, b) => compareNames(a, b)));
-      expect(new Set(owner.games.map((g) => g.id)).size).toBe(names.length);
-    }
-  });
-
-  // covers: AC-13
+  // covers: spec 0021 AC-4
   it("leaves out a member who owns nothing and counts a repeated link once", () => {
     const profiles = [
       { id: "b", display_name: "Bo" },
@@ -157,29 +148,66 @@ describe("buildShelfData owners", () => {
       [link(2, "b"), link(1, "b"), link(1, "b"), link(1, "a")],
     );
 
-    expect(built.owners.map((o) => o.name)).toEqual(["Al", "Bo"]);
-    expect(built.owners[1]?.games.map((g) => g.id)).toEqual([1, 2]);
-  });
-
-  // covers: AC-13
-  it("has no owners when no links exist", () => {
-    expect(buildShelfData(fixtureGames, fixtureProfiles, []).owners).toEqual(
-      [],
-    );
+    expect(built.owners.map((o) => [o.name, o.gameCount])).toEqual([
+      ["Al", 1],
+      ["Bo", 2],
+    ]);
+    expect(built.games[0]?.ownerCount).toBe(2);
   });
 });
 
-describe("parseShelfView", () => {
-  // covers: AC-5
-  it("reads owner as By owner", () => {
-    expect(parseShelfView("owner")).toBe("owner");
+describe("buildShelfData search records and choices", () => {
+  const choice = (
+    id: number,
+    slug: string,
+    position: number,
+  ): SearchChoice => ({
+    id,
+    slug,
+    name_en: slug.toUpperCase(),
+    name_zh: `中${slug}`,
+    position,
+  });
+  const rows = [
+    {
+      id: 1,
+      name: "Wingspan",
+      name_zh: "展翅翱翔",
+      feels: [choice(2, "calm", 2)],
+      themes: [],
+      mechanics: [],
+    },
+    {
+      id: 2,
+      name: "Azul",
+      name_zh: null,
+      feels: [choice(1, "party", 1), choice(2, "calm", 2)],
+      themes: [],
+      mechanics: [],
+    },
+  ];
+  const games = [fixture(1, "展翅翱翔"), fixture(2, "Azul")];
+
+  // covers: spec 0021 AC-2
+  it("holds both names, in the order of the cards", () => {
+    const built = buildShelfData(games, [], [], rows, "zh");
+    expect(built.search.map((r) => r.id)).toEqual(built.games.map((g) => g.id));
+    expect(built.search.find((r) => r.id === 1)?.names).toEqual([
+      "wingspan",
+      "展翅翱翔",
+    ]);
+    expect(built.search.find((r) => r.id === 2)?.names).toEqual(["azul"]);
   });
 
-  // covers: AC-5
-  it.each([undefined, "", "all", "Owner", "x", ["owner"], ["owner", "owner"]])(
-    "shows All games for %j",
-    (value) => {
-      expect(parseShelfView(value)).toBe("all");
-    },
-  );
+  // covers: spec 0021 AC-8
+  it("lists each used choice once, in position order, in the page language", () => {
+    expect(buildShelfData(games, [], [], rows, "en").choices.feels).toEqual([
+      { slug: "party", label: "PARTY" },
+      { slug: "calm", label: "CALM" },
+    ]);
+    expect(
+      buildShelfData(games, [], [], rows, "zh").choices.feels[0]?.label,
+    ).toBe("中party");
+    expect(buildShelfData(games, [], [], rows).choices.themes).toEqual([]);
+  });
 });

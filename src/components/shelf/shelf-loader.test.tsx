@@ -3,6 +3,7 @@ import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setLocale } from "@/components/home/test-intl";
 import type * as ShelfTypes from "@/lib/games/shelf";
+import { EMPTY_PICKS } from "@/lib/games/shelf-filter";
 import { ShelfContent } from "./shelf-content";
 import { ShelfError } from "./shelf-error";
 import { ShelfLoader } from "./shelf-loader";
@@ -35,7 +36,15 @@ vi.mock("@/lib/games/shelf", async (importOriginal) => ({
   getShelfData: shelf.getShelfData,
 }));
 
-// Spec 0007, AC-5, AC-9.
+// Spec 0007, AC-9, AC-19; spec 0021, AC-14, AC-16.
+
+const shelfData = (over: object = {}) => ({
+  games: [],
+  owners: [],
+  search: [],
+  choices: { feels: [], themes: [], mechanics: [] },
+  ...over,
+});
 
 function find(
   node: ReactNode,
@@ -67,7 +76,7 @@ describe("ShelfLoader", () => {
     ["huge", "grid"],
   ])("reads the shelf-layout cookie %j as %s", async (value, expected) => {
     jar.value = value;
-    shelf.getShelfData.mockResolvedValue({ games: [], owners: [] });
+    shelf.getShelfData.mockResolvedValue(shelfData());
 
     const out = (await ShelfLoader({
       searchParams: Promise.resolve({}),
@@ -76,21 +85,38 @@ describe("ShelfLoader", () => {
     expect(out.props.layout).toBe(expected);
   });
 
-  // covers: AC-5
-  it.each([
-    [undefined, "all"],
-    ["owner", "owner"],
-    ["x", "all"],
-    [["owner", "owner"], "all"],
-  ])("reads ?view=%j as %s", async (value, expected) => {
-    shelf.getShelfData.mockResolvedValue({ games: [], owners: [] });
+  // covers: spec 0021 AC-14
+  it("hands the picks the address asks for, junk left out", async () => {
+    shelf.getShelfData.mockResolvedValue(
+      shelfData({ owners: [{ memberId: "m1", name: "Mei", gameCount: 1 }] }),
+    );
 
     const out = (await ShelfLoader({
-      searchParams: Promise.resolve({ view: value }),
-    })) as ReactElement<{ view: string }>;
+      searchParams: Promise.resolve({
+        q: "az",
+        owner: "m1,nobody",
+        players: "x",
+      }),
+    })) as ReactElement<{ picks: unknown }>;
 
     expect(out.type).toBe(ShelfContent);
-    expect(out.props.view).toBe(expected);
+    expect(out.props.picks).toMatchObject({
+      q: "az",
+      owners: ["m1"],
+      players: null,
+    });
+  });
+
+  // covers: spec 0021 AC-16
+  it("opens an old ?view=owner link as the plain shelf", async () => {
+    shelf.getShelfData.mockResolvedValue(shelfData());
+
+    const out = (await ShelfLoader({
+      searchParams: Promise.resolve({ view: "owner" }),
+    })) as ReactElement<{ picks: unknown }>;
+
+    expect(out.type).toBe(ShelfContent);
+    expect(out.props.picks).toEqual(EMPTY_PICKS);
   });
 
   // covers: AC-9

@@ -33,7 +33,7 @@ test("a member adds from the shelf only, not from the nav (AC-1 to AC-5)", async
     await expect(page.getByRole("link", { name: "Add" })).toHaveCount(0);
   }
 
-  await page.goto("/en/shelf?view=owner");
+  await page.goto("/en/shelf?q=a");
   await expect(addButton(page)).toBeVisible();
 
   await page.goto("/en/shelf");

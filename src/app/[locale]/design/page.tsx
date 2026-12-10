@@ -13,6 +13,7 @@ import { CloseLink } from "@/components/game-sheet/close-link";
 import { GameSheet } from "@/components/game-sheet/game-sheet";
 import { SheetError } from "@/components/game-sheet/sheet-error";
 import { SheetSkeleton } from "@/components/game-sheet/sheet-skeleton";
+import { ShelfContent } from "@/components/shelf/shelf-content";
 import { ShelfEmpty } from "@/components/shelf/shelf-empty";
 import { ShelfError } from "@/components/shelf/shelf-error";
 import { ShelfGrid } from "@/components/shelf/shelf-grid";
@@ -26,6 +27,7 @@ import {
   fixtureProfiles,
 } from "@/lib/games/fixtures";
 import { buildShelfData } from "@/lib/games/shelf";
+import { EMPTY_PICKS } from "@/lib/games/shelf-filter";
 import { SHELF_LAYOUTS } from "@/lib/games/shelf-layout";
 import { navItems, type NavItem, type Viewer } from "@/lib/app-shell/nav";
 
@@ -324,6 +326,18 @@ export default function DesignPage() {
         </div>
       </Section>
 
+      <Section title="Shelf search and filters">
+        <p className="max-w-xl text-muted-foreground">
+          The search box, Filters button, chips, count, and panel (spec 0021),
+          built from the test fixtures with a few picks already on. The address
+          is only written on the shelf itself.
+        </p>
+        <ShelfContent
+          data={shelfPreview}
+          picks={{ ...EMPTY_PICKS, players: [3, 5], time: [30, 60] }}
+        />
+      </Section>
+
       <Section title="Auth Dice Galaxy scene">
         <p className="max-w-xl text-muted-foreground">
           The second scoped theme (spec 0010): sign in, forgot, and reset only.
@@ -455,11 +469,12 @@ async function SheetPreview({
 }
 
 // Six fixture games are enough to show every layout's columns and facts.
-const shelfPreviewGames = buildShelfData(
+const shelfPreview = buildShelfData(
   fixtureGames,
   fixtureProfiles,
   fixtureOwners,
-).games.slice(0, 6);
+);
+const shelfPreviewGames = shelfPreview.games.slice(0, 6);
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (

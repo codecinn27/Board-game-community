@@ -28,12 +28,3 @@ export function toggleOwner(selected: string[], memberId: string): string[] {
     ? selected.filter((id) => id !== memberId)
     : [...selected, memberId];
 }
-
-/** Sections to show: all of them with no selection, else only the selected ones. */
-export function visibleOwners<T extends { memberId: string }>(
-  owners: T[],
-  selected: string[],
-): T[] {
-  if (selected.length === 0) return owners;
-  return owners.filter((o) => selected.includes(o.memberId));
-}

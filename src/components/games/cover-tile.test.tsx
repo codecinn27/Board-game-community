@@ -71,4 +71,18 @@ describe("CoverTile", () => {
 
     expect(html).toContain("size-11");
   });
+
+  // covers: spec 0006 AC-13
+  it("loads lazily unless it is marked as above the fold", () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abc.supabase.co");
+
+    const lazy = render(<CoverTile name="Azul" tint={null} path="azul.webp" />);
+    const eager = render(
+      <CoverTile name="Azul" tint={null} path="azul.webp" eager />,
+    );
+
+    expect(lazy).toContain('loading="lazy"');
+    expect(eager).toContain('loading="eager"');
+    vi.unstubAllEnvs();
+  });
 });

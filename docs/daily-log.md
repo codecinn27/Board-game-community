@@ -2,6 +2,18 @@
 
 One high level sentence per feature built each day, newest first. Written from the git history.
 
+## 2026-12-11
+
+- Search and filters: players and duration are now two thumb range sliders, with duration from 0 to 300 minutes (spec 0021).
+
+## 2026-12-10
+
+- Home page: the newest covers above the fold now load eagerly, so the main image shows sooner (spec 0006).
+
+## 2026-12-09
+
+- Search and filters: built one shelf with name search and filters for owner, players, duration, and category that a link can share, replacing the By owner view (spec 0021).
+
 ## 2026-12-08
 
 - Search and filters: designed one shelf with name search and filters for owner, players, duration, and category, replacing the By owner view (spec 0021).

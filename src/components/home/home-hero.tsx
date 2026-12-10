@@ -72,6 +72,7 @@ export async function HomeHero({
             >
               {mosaic.map((game) => (
                 <CoverTile
+                  eager
                   key={game.id}
                   name={game.name}
                   tint={game.coverTint}

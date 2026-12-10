@@ -1,8 +1,12 @@
 # 0012 · Shelf: owner filter on the By owner view
 
-**Status**: Assumed
+**Status**: Superseded by [0021](0021-shelf-search-filters.md)
 **Date**: 2026-11-11
 **Authorized by**: engineer, during /develop (answers given in chat)
+
+## Update: 2026-12-09
+
+- Superseded by spec 0021: the By owner view is gone, and the owner box lives in the shelf's filters panel. Nothing here is owed any more.
 
 ## Owed decision
 How the By owner view filters by owner: search, multi select, and how the choice is applied.

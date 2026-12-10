@@ -175,7 +175,12 @@ describe("getShelfData", () => {
   // covers: AC-9
   it("is an empty shelf, not an error, for an empty database", async () => {
     use(emptyTables());
-    expect(await getShelfData("en")).toEqual({ games: [], owners: [] });
+    expect(await getShelfData("en")).toEqual({
+      games: [],
+      owners: [],
+      search: [],
+      choices: { feels: [], themes: [], mechanics: [] },
+    });
   });
 
   // covers: AC-11
@@ -317,9 +322,6 @@ describe("Chinese text", () => {
     useChineseFixture();
     const shelf = await getShelfData("zh");
     expect(shelf.games.find((g) => g.id === 1)?.name).toBe("展翅高飞");
-    expect(
-      shelf.owners.flatMap((o) => o.games).some((g) => g.name === "展翅高飞"),
-    ).toBe(true);
     const home = await getHomeData("zh");
     const names = [...home.newest, ...home.topRated].map((g) => g.name);
     expect(names).not.toContain(fixtureGames[0]?.name);

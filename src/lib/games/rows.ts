@@ -6,6 +6,7 @@ import {
   type GameRow,
   type OwnerRow,
   type ProfileRow,
+  type SearchRow,
   type SheetChoice,
   type ShelfGame,
 } from "./types";
@@ -144,11 +145,19 @@ type ChoiceRow = {
   position: number;
 };
 
+/** The choice rows behind one game's links, empty links left out. */
+function linked(
+  links: { choice: ChoiceRow | null }[] | null | undefined,
+): ChoiceRow[] {
+  return (links ?? []).flatMap((link) =>
+    link.choice === null ? [] : [link.choice],
+  );
+}
+
 function sortedChoices(
   links: { choice: ChoiceRow | null }[] | null | undefined,
 ): SheetChoice[] {
-  return (links ?? [])
-    .flatMap((link) => (link.choice === null ? [] : [link.choice]))
+  return linked(links)
     .sort((a, b) => a.position - b.position || a.id - b.id)
     .map((c) => ({
       id: c.id,
@@ -158,6 +167,26 @@ function sortedChoices(
     }));
 }
 
+const CHOICE_LINKS =
+  `game_feels(choice:feels(${CHOICE_COLUMNS})), game_themes(choice:themes(${CHOICE_COLUMNS})), game_mechanics(choice:mechanics(${CHOICE_COLUMNS}))` as const;
+
+/** Both names and the categories of every game, for the shelf search (spec 0021). */
+export async function fetchSearchRows(client: Client): Promise<SearchRow[]> {
+  const { data, error } = await client
+    .from("games")
+    .select(`id, name, name_zh, ${CHOICE_LINKS}`)
+    .order("id");
+  if (error) fail("search details", error.message);
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    name_zh: row.name_zh,
+    feels: linked(row.game_feels),
+    themes: linked(row.game_themes),
+    mechanics: linked(row.game_mechanics),
+  }));
+}
+
 /** One game's feels, themes, and mechanics, each in `position` order (spec 0014, AC-13). */
 export async function fetchGameChoices(
   client: Client,
@@ -165,9 +194,7 @@ export async function fetchGameChoices(
 ): Promise<GameChoices> {
   const { data, error } = await client
     .from("games")
-    .select(
-      `game_feels(choice:feels(${CHOICE_COLUMNS})), game_themes(choice:themes(${CHOICE_COLUMNS})), game_mechanics(choice:mechanics(${CHOICE_COLUMNS}))`,
-    )
+    .select(CHOICE_LINKS)
     .eq("id", id)
     .maybeSingle();
   if (error) fail("choices", error.message);

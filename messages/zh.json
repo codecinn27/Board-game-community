@@ -67,10 +67,41 @@
     "heading": "游戏架",
     "add": "添加游戏",
     "count": "{count, plural, other {# 款游戏}}",
-    "switch": {
-      "label": "显示方式",
-      "all": "全部游戏",
-      "owner": "按主人"
+    "filter": {
+      "search": "搜索游戏名称",
+      "button": "筛选",
+      "buttonCount": "筛选 · {count}",
+      "title": "筛选",
+      "close": "关闭筛选",
+      "show": "查看 {count, plural, other {# 款游戏}}",
+      "countOf": "{total} 款游戏中的 {shown} 款",
+      "clearAll": "全部清除",
+      "remove": "移除 {label}",
+      "owner": "主人",
+      "ownerSearch": "输入主人名字",
+      "ownerEmpty": "没有匹配的主人",
+      "ownerGames": "{count, plural, other {# 款游戏}}",
+      "players": "玩家人数",
+      "anyPlayers": "不限人数",
+      "playersValue": "{count} 人",
+      "playersRange": "{from} 到 {to} 人",
+      "fewestPlayers": "最少人数",
+      "mostPlayers": "最多人数",
+      "duration": "游戏时长",
+      "shortest": "最短时长",
+      "longest": "最长时长",
+      "scaleStart": "0 分钟",
+      "scaleEnd": "300+ 分钟",
+      "anyTime": "不限时长",
+      "timeRange": "{from} 到 {to} 分钟",
+      "timeUpTo": "{to} 分钟以内",
+      "timeFrom": "{from} 分钟以上",
+      "timeExact": "{count} 分钟",
+      "feels": "游戏氛围",
+      "themes": "游戏主题",
+      "mechanics": "游戏机制",
+      "emptyTitle": "没有符合的游戏",
+      "emptyBody": "试试减少筛选条件，或缩短名称。"
     },
     "layout": {
       "label": "排列方式",
@@ -99,16 +130,6 @@
       "title": "无法加载游戏架",
       "body": "我们这边出了点问题，请稍后再试。",
       "retry": "重试"
-    },
-    "byOwner": {
-      "count": "{count, plural, other {# 款游戏}}",
-      "filter": {
-        "label": "按主人筛选",
-        "placeholder": "搜索主人",
-        "clear": "清除",
-        "empty": "没有匹配的主人",
-        "remove": "移除 {name}"
-      }
     }
   },
   "game": {

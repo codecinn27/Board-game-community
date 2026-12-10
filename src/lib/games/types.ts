@@ -41,3 +41,18 @@ export type GameChoices = {
   themes: SheetChoice[];
   mechanics: SheetChoice[];
 };
+
+/** One row of a category list, as the shelf search reads it (spec 0021). */
+export type SearchChoice = {
+  id: number;
+  slug: string;
+  name_en: string;
+  name_zh: string;
+  position: number;
+};
+
+export type SearchRow = Pick<Tables<"games">, "id" | "name" | "name_zh"> & {
+  feels: SearchChoice[];
+  themes: SearchChoice[];
+  mechanics: SearchChoice[];
+};

@@ -1,6 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
-// Spec 0007, AC-1 to AC-6, AC-16.
+// Spec 0007, AC-1 to AC-4. The search and filter checks are at the end.
 
 const order = [
   "Ark Nova",
@@ -20,20 +20,12 @@ const order = [
 const copy = {
   en: {
     count: "12 games",
-    all: "All games",
-    owner: "By owner",
-    members: ["Arif", "Jun", "Mei", "Sara"],
-    counts: ["5 games", "5 games", "5 games", "6 games"],
     owners: "4 owners",
     players: "1 to 4 players",
     minutes: "40 to 160 minutes",
   },
   zh: {
     count: "12 款游戏",
-    all: "全部游戏",
-    owner: "按主人",
-    members: ["Arif", "Jun", "Mei", "Sara"],
-    counts: ["5 款游戏", "5 款游戏", "5 款游戏", "6 款游戏"],
     owners: "4 位主人",
     players: "1 到 4 位玩家",
     minutes: "40 到 160 分钟",
@@ -51,9 +43,7 @@ for (const locale of ["en", "zh"] as const) {
   const t = copy[locale];
 
   test.describe(`shelf in ${locale}`, () => {
-    test("lists 12 games A to Z with the count and the switch", async ({
-      page,
-    }) => {
+    test("lists 12 games A to Z with the count", async ({ page }) => {
       await page.goto(`/${locale}/shelf`);
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
       await expect(page.getByText(t.count)).toBeVisible();
@@ -93,7 +83,7 @@ for (const locale of ["en", "zh"] as const) {
       );
 
       const heights = await page
-        .locator("main ul > li a, main nav a")
+        .locator("main ul > li a")
         .evaluateAll((links) =>
           links.map((a) => a.getBoundingClientRect().height),
         );
@@ -105,59 +95,6 @@ for (const locale of ["en", "zh"] as const) {
           document.documentElement.clientWidth,
       );
       expect(overflow).toBeLessThanOrEqual(0);
-    });
-
-    test("switches to By owner and back through the URL", async ({ page }) => {
-      await page.goto(`/${locale}/shelf`);
-      const nav = page.locator("main nav");
-      await expect(nav.getByRole("link", { name: t.all })).toHaveAttribute(
-        "aria-current",
-        "page",
-      );
-
-      await nav.getByRole("link", { name: t.owner }).click();
-      await expect(page).toHaveURL(
-        new RegExp(`/${locale}/shelf[?]view=owner$`),
-      );
-      await expect(page.getByText(t.count)).toBeVisible();
-      await expect(page.locator("main h2")).toHaveText(t.members);
-      for (const count of new Set(t.counts)) {
-        await expect(page.getByText(count).first()).toBeVisible();
-      }
-      await expect(nav.getByRole("link", { name: t.owner })).toHaveAttribute(
-        "aria-current",
-        "page",
-      );
-
-      await nav.getByRole("link", { name: t.all }).click();
-      await expect(page.locator("main ul > li")).toHaveCount(12);
-    });
-
-    test("By owner rows scroll inside themselves, not the page", async ({
-      page,
-    }) => {
-      await page.goto(`/${locale}/shelf?view=owner`);
-      await expect(page.locator("main h2")).toHaveCount(4);
-
-      const overflow = await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth,
-      );
-      expect(overflow).toBeLessThanOrEqual(0);
-
-      const sara = page.locator("main section").filter({ hasText: "Sara" });
-      await expect(sara.locator("ul > li")).toHaveCount(6);
-    });
-
-    test("an unknown or repeated view shows All games", async ({ page }) => {
-      for (const query of ["view=x", "view=owner&view=owner"]) {
-        await page.goto(`/${locale}/shelf?${query}`);
-        await expect(page.locator("main ul > li")).toHaveCount(12);
-        await expect(
-          page.locator("main nav").getByRole("link", { name: t.all }),
-        ).toHaveAttribute("aria-current", "page");
-      }
     });
 
     test("focus rings show on a card", async ({ page }) => {
@@ -285,12 +222,6 @@ for (const locale of ["en", "zh"] as const) {
       );
     });
 
-    test("the picker is hidden in By owner", async ({ page }) => {
-      await page.goto(`/${locale}/shelf?view=owner`);
-      await expect(page.locator("main h2").first()).toBeVisible();
-      await expect(page.getByRole("group", { name: l.group })).toHaveCount(0);
-    });
-
     for (const layout of layoutValues) {
       test(`${layout}: columns, no overflow, every card a link`, async ({
         page,
@@ -362,3 +293,253 @@ for (const locale of ["en", "zh"] as const) {
     }
   });
 }
+
+// Spec 0021, search and filters. These read what is on the shelf, so they pass
+// on any data with at least two games.
+
+const filterCopy = {
+  en: {
+    search: "Search by name",
+    filters: /^Filters/,
+    title: "Filters",
+    owner: "Type an owner name",
+    fewest: "Fewest players",
+    show: /^Show \d+ games?$/,
+    clearAll: "Clear all",
+    none: "No games match",
+    longest: "Longest game",
+    of: /^\d+ of \d+ games?$/,
+  },
+  zh: {
+    search: "搜索游戏名称",
+    filters: /^筛选/,
+    title: "筛选",
+    owner: "输入主人名字",
+    fewest: "最少人数",
+    show: /^查看 \d+ 款游戏$/,
+    clearAll: "全部清除",
+    none: "没有符合的游戏",
+    longest: "最长时长",
+    of: /^\d+ 款游戏中的 \d+ 款$/,
+  },
+} as const;
+
+const visibleCards = (page: Page) =>
+  page.locator("main ul[data-layout] > li:not([hidden])");
+
+/** The search params of the address, as a plain object. */
+const query = (page: Page) =>
+  Object.fromEntries(new URL(page.url()).searchParams);
+
+async function openShelf(page: Page, path: string) {
+  await page.goto(path);
+  await expect(visibleCards(page).first()).toBeAttached();
+  // The address wins on mount, so wait for the page to be live.
+  await page.waitForLoadState("networkidle");
+}
+
+async function firstName(page: Page) {
+  const name = await visibleCards(page)
+    .first()
+    .locator("span.line-clamp-2")
+    .textContent();
+  if (!name) throw new Error("the first card has no name");
+  return name;
+}
+
+for (const locale of ["en", "zh"] as const) {
+  const f = filterCopy[locale];
+
+  test.describe(`shelf search and filters in ${locale}`, () => {
+    const panel = (page: Page) => page.getByRole("dialog", { name: f.title });
+    const filtersButton = (page: Page) =>
+      page.locator("main").getByRole("button", { name: f.filters });
+
+    test("typing narrows at once and lands in the address", async ({
+      page,
+    }) => {
+      await openShelf(page, `/${locale}/shelf?utm_source=chat`);
+      const total = await visibleCards(page).count();
+      const name = await firstName(page);
+      const box = page.getByRole("searchbox", { name: f.search });
+
+      await box.fill(name);
+      await expect(visibleCards(page).first()).toContainText(name);
+      expect(await visibleCards(page).count()).toBeLessThan(total);
+      await expect(page.locator("main [role=status]")).toHaveText(f.of);
+      await expect.poll(() => query(page).q).toBe(name);
+      expect(query(page).utm_source).toBe("chat");
+
+      await box.fill("qqqzzzxxx");
+      await expect(page.getByText(f.none)).toBeVisible();
+      await expect(visibleCards(page)).toHaveCount(0);
+      await page.getByRole("button", { name: f.clearAll }).first().click();
+      await expect(visibleCards(page)).toHaveCount(total);
+      await expect.poll(() => query(page)).toEqual({ utm_source: "chat" });
+    });
+
+    test("a shared address is filtered in the first HTML", async ({ page }) => {
+      const url = `/${locale}/shelf?q=qqqzzzxxx&players=zero&time=90-30`;
+      const html = await (await page.request.get(url)).text();
+      expect(html).toContain('<li hidden="">');
+      expect(html).toContain(f.none);
+
+      await openShelf(page, `/${locale}/shelf?view=owner`);
+      await expect(page.getByRole("searchbox", { name: f.search })).toHaveValue(
+        "",
+      );
+      await expect(page.locator("main ul > li[hidden]")).toHaveCount(0);
+    });
+
+    test("Back closes the panel and keeps the picks, then Forward agrees", async ({
+      page,
+    }) => {
+      await page.goto(`/${locale}`);
+      await openShelf(page, `/${locale}/shelf`);
+      const total = await visibleCards(page).count();
+
+      await filtersButton(page).click();
+      await expect(panel(page)).toBeVisible();
+      // From the right end, two steps of 15 minutes down.
+      const longest = panel(page).getByRole("slider", { name: f.longest });
+      await longest.press("ArrowLeft");
+      await longest.press("ArrowLeft");
+      // The left thumb, from 1 player to 3.
+      const fewest = panel(page).getByRole("slider", { name: f.fewest });
+      await fewest.press("ArrowRight");
+      await fewest.press("ArrowRight");
+      // Results change while open; the address waits (AC-10).
+      await expect(
+        panel(page).getByRole("button", { name: f.show }),
+      ).toBeVisible();
+      expect(query(page)).toEqual({});
+
+      await page.goBack();
+      await expect(panel(page)).toBeHidden();
+      // The right end is the shelf's own largest count.
+      await expect.poll(() => query(page).players).toMatch(/^3-\d+$/);
+      const picked = query(page);
+      expect(picked.time).toBe("0-270");
+      const shown = await visibleCards(page).count();
+      expect(shown).toBeLessThanOrEqual(total);
+
+      await page.goForward();
+      await expect.poll(() => query(page)).toEqual(picked);
+      await expect(panel(page)).toBeHidden();
+      await expect(visibleCards(page)).toHaveCount(shown);
+
+      // A game sheet and a layout change keep them (AC-17).
+      if (shown > 0) {
+        await visibleCards(page).first().locator("a").click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("dialog")).toBeHidden();
+        await expect.poll(() => query(page)).toEqual(picked);
+        await expect(visibleCards(page)).toHaveCount(shown);
+      }
+      await page.locator("main [role=group] button").nth(2).click();
+      await expect(visibleCards(page)).toHaveCount(shown);
+      expect(query(page)).toEqual(picked);
+    });
+
+    test("every way of closing writes the address once", async ({ page }) => {
+      await openShelf(page, `/${locale}/shelf`);
+      const close = [
+        () => panel(page).getByRole("button", { name: f.show }).click(),
+        () => page.keyboard.press("Escape"),
+        () => page.mouse.click(5, 5),
+      ];
+      const steps = await page.evaluate(() => window.history.length);
+
+      for (const [i, act] of close.entries()) {
+        await filtersButton(page).click();
+        await panel(page)
+          .getByRole("slider", { name: f.fewest })
+          .press("ArrowRight");
+        await act();
+        await expect(panel(page)).toBeHidden();
+        await expect
+          .poll(() => query(page).players)
+          .toMatch(new RegExp(`^${i + 2}-\\d+$`));
+        await expect(filtersButton(page)).toBeFocused();
+      }
+      // The panel's entry is reused, never piled up.
+      expect(await page.evaluate(() => window.history.length)).toBe(steps + 1);
+    });
+
+    test("Escape in the owner list closes only the list", async ({ page }) => {
+      await openShelf(page, `/${locale}/shelf`);
+      await filtersButton(page).click();
+      const box = panel(page).getByRole("combobox", { name: f.owner });
+      await box.click();
+      const options = panel(page).getByRole("option");
+      await expect(options.first()).toBeVisible();
+      await options.first().click();
+
+      await page.keyboard.press("Escape");
+      await expect(panel(page).getByRole("listbox")).toHaveCount(0);
+      await expect(panel(page)).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(panel(page)).toBeHidden();
+      await expect.poll(() => query(page).owner).toBeTruthy();
+    });
+
+    test("typing then Back at once leaves the previous address alone", async ({
+      page,
+    }) => {
+      await page.goto(`/${locale}`);
+      await page.locator(`a[href="/${locale}/shelf"]:visible`).first().click();
+      await expect(page).toHaveURL(new RegExp(`/${locale}/shelf$`));
+      await page.getByRole("searchbox", { name: f.search }).fill("az");
+      await page.goBack();
+
+      await expect(page).toHaveURL(new RegExp(`/${locale}$`));
+      // Longer than the typing delay, so a late write would show.
+      await page.waitForTimeout(600);
+      expect(new URL(page.url()).search).toBe("");
+    });
+
+    test("controls are 44px or more with no sideways scroll", async ({
+      page,
+    }) => {
+      await openShelf(page, `/${locale}/shelf?players=2-4&time=0-90`);
+      await filtersButton(page).click();
+      await expect(panel(page)).toBeVisible();
+
+      // Read once the panel has finished sliding in.
+      await expect
+        .poll(() =>
+          panel(page)
+            .locator("button, input:not([type=range])")
+            .or(panel(page).locator("div:has(> input[type=range])"))
+            .or(page.locator("main input[type=search]"))
+            .evaluateAll((els) =>
+              els
+                .filter((el) => {
+                  const box = el.getBoundingClientRect();
+                  return box.width < 43.5 || box.height < 43.5;
+                })
+                .map((el) => el.outerHTML.slice(0, 160)),
+            ),
+        )
+        .toEqual([]);
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+  });
+}
+
+test("changing language keeps the search and filters", async ({ page }) => {
+  await openShelf(page, "/en/shelf?q=a&players=2-4");
+  await page.getByRole("button", { name: "Language: English" }).click();
+  await page.getByRole("menuitemradio", { name: "中文" }).click();
+
+  await expect(page).toHaveURL(/\/zh\/shelf\?q=a&players=2-4$/);
+  await expect(
+    page.getByRole("searchbox", { name: filterCopy.zh.search }),
+  ).toHaveValue("a");
+});

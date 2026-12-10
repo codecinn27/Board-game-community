@@ -1,10 +1,11 @@
 import { cookies } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
+import { getShelfData, type ShelfData } from "@/lib/games/shelf";
 import {
-  getShelfData,
-  parseShelfView,
-  type ShelfData,
-} from "@/lib/games/shelf";
+  knownValues,
+  parsePicks,
+  toSearchParams,
+} from "@/lib/games/shelf-filter";
 import {
   parseShelfLayout,
   SHELF_LAYOUT_COOKIE,
@@ -18,7 +19,7 @@ type ShelfLoaderProps = {
 };
 
 export async function ShelfLoader({ searchParams }: ShelfLoaderProps) {
-  const { view } = await searchParams;
+  const params = await searchParams;
   let data: ShelfData | null = null;
   try {
     data = await getShelfData(await getLocale());
@@ -36,7 +37,9 @@ export async function ShelfLoader({ searchParams }: ShelfLoaderProps) {
   const layout = parseShelfLayout(
     (await cookies()).get(SHELF_LAYOUT_COOKIE)?.value,
   );
-  return (
-    <ShelfContent data={data} view={parseShelfView(view)} layout={layout} />
+  const picks = parsePicks(
+    toSearchParams(params),
+    knownValues(data.owners, data.choices),
   );
+  return <ShelfContent data={data} picks={picks} layout={layout} />;
 }

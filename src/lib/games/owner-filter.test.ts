@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rankOwners, toggleOwner, visibleOwners } from "./owner-filter";
+import { rankOwners, toggleOwner } from "./owner-filter";
 
 // Spec 0012, AC-16 to AC-19.
 
@@ -44,20 +44,5 @@ describe("toggleOwner", () => {
     expect(once).toEqual(["1"]);
     expect(toggleOwner(once, "3")).toEqual(["1", "3"]);
     expect(toggleOwner(once, "1")).toEqual([]);
-  });
-});
-
-describe("visibleOwners", () => {
-  // covers: AC-16
-  it("shows every owner with no selection", () => {
-    expect(visibleOwners(owners, [])).toHaveLength(4);
-  });
-
-  // covers: AC-17
-  it("shows only the selected owners, keeping the original order", () => {
-    expect(visibleOwners(owners, ["3", "4"]).map((o) => o.name)).toEqual([
-      "Sara",
-      "Mei",
-    ]);
   });
 });

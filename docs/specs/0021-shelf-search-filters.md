@@ -1,7 +1,14 @@
 # 0021. Shelf search and filters
 
 **Date**: 2026-12-08
-**Status**: Proposed
+**Status**: In Progress
+
+## Update: 2026-12-11
+
+- Players is now a slider with two thumbs, instead of a minus and plus stepper. A game shows when it overlaps the range, and the address writes it as `players=3-5`. The saved mockup still shows one players thumb.
+- Duration is now one slider with two thumbs, 0 to 300 minutes in 15 minute steps, instead of four fixed choices.
+- The address writes duration as `time=30-90`.
+- Mockup: [artifact](https://claude.ai/artifact/8fG5X5CPCCwVoiGqXTPsEU), saved as [Shelf filter sliders](<../design/shelf/Shelf filter sliders.html>). Design A (two thumbs) was chosen.
 
 ## Summary
 
@@ -31,8 +38,8 @@ Forces that shape the choice:
 - **AC-2**: Typing narrows the games at once. A game matches when its English or Chinese name contains the text, on both `/en` and `/zh`. Letter case, spaces, punctuation, and full width forms are ignored. Typos and pinyin do not match.
 - **AC-3**: Filters opens a panel (from the bottom on phones, from the right from `md` up) with Owner, Players, Duration, and the three category groups (game feel, theme, mechanics).
 - **AC-4**: The owner box lists every member who owns a game, A to Z, before anything is typed. Typing ranks names that start with the text first, then names that contain it. Several owners can be picked, each shows as a removable chip, and a game matches when **any** picked owner has it.
-- **AC-5**: Players is one number or "Any". A game matches when the number is between its minimum and maximum.
-- **AC-6**: Duration offers Up to 30 min, 31 to 60 min, 61 to 120 min, and Over 120 min, any number of them. A game matches when its play time range **overlaps** any picked choice (a 15 to 45 minute game matches the first two).
+- **AC-5**: Players is one slider with two thumbs, from 1 to the largest player count on the shelf, and the whole slider means no filter. A game matches when its player range **overlaps** the picked range, edges included (a 2 to 4 player game matches 4 to 6).
+- **AC-6**: Duration is one slider with two thumbs from 0 to 300 minutes, in steps of 15. A right thumb at 300 means no upper limit, and the whole slider means no filter. A game matches when its play time range **overlaps** the picked range, edges included (a 15 to 45 minute game matches 45 to 90).
 - **AC-7**: When a player or duration filter is on, a game with either end of that range missing is hidden.
 - **AC-8**: Category choices match any within one group and all across groups. Only choices used by at least one game are listed, labelled in the page language.
 - **AC-9**: Different filters combine, and the name search combines with them.
@@ -113,8 +120,8 @@ Shape added to `ShelfData`:
 |---|---|---|
 | `q` | search text, first 100 characters | symbols only means no search |
 | `owner` | comma separated member ids | unknown ids dropped |
-| `players` | whole number 1 or more | dropped |
-| `time` | comma separated `short`, `medium`, `long`, `longer` | unknown dropped |
+| `players` | `from-to`, such as `3-5`, with `1 <= from <= to` | dropped |
+| `time` | `from-to` in minutes, such as `30-90`; both on a 15 minute step, 0 to 300, and a `to` of 300 means no upper limit | dropped; `0-300` is no filter |
 | `feel`, `theme`, `mechanic` | comma separated slugs | unknown dropped |
 | `view` | no longer read | ignored |
 
@@ -125,7 +132,7 @@ Rules for reading and writing the address:
 - Build it with `URLSearchParams`, so `%` and other marks in `q` are encoded. The 100 character cap counts code points.
 - Parameters the shelf does not know (for example `utm_source`) are kept.
 - Dropped bad values stay in the address until the first change.
-- A `players` number above the largest on the shelf is kept: it shows as picked and matches nothing.
+- A `players` range above the largest on the shelf is kept: it shows as picked and matches nothing.
 
 **Value sourcing**:
 
@@ -133,12 +140,12 @@ Rules for reading and writing the address:
 |---|---|---|
 | Match a name | normalized names | `games.name`, `games.name_zh`, through `normalizeSearch` in `shelf-filter.ts` (NFKC first, then lowercase, then drop punctuation, symbols, spaces). Do not change `normalizeName` in `batch.ts`: it must stay the same rule as `games.name_normalized` |
 | List owners | name, id, game count | `ShelfData.owners`, reduced to `{ memberId, name, gameCount }` for members with at least one game |
-| Stepper upper limit | largest player count | highest `players_max` in `search[]`, at least 1 |
-| Duration choice | bounds | constants: 0 to 30, 31 to 60, 61 to 120, 121 and up; overlap is `min <= high && max >= low` |
+| Players slider end | largest player count | highest `players_max` in `search[]`, at least 1; raised to the picked number when a link asks for more |
+| Duration range | bounds | `TIME_MAX` 300 and `TIME_STEP` 15 in `shelf-filter.ts`; overlap is `min <= to && max >= from`, with no `to` limit at 300 |
 | Category label | text in page language | `categoryLabel(choice, locale)` |
 | Count line, panel button | matched and total | length of the filter result and of `search[]` |
-| Chips | text and order | panel order: owner name, "5 players", the duration choice's label, category labels |
-| Filters button number | picks on | each owner, duration, and category pick counts 1, players counts 1, the search text counts 0 |
+| Chips | text and order | panel order: owner name, "3 to 5 players", one duration chip ("30 to 90 min", "Up to 90 min", "30 min or more"), category labels |
+| Filters button number | picks on | each owner and category pick counts 1, a player range counts 1, a duration range counts 1, the search text counts 0 |
 | First server render | starting picks | `searchParams`, read in `ShelfLoader` |
 | Render after returning to the page | picks | `window.location.search` on mount; after that the held picks |
 
@@ -172,7 +179,7 @@ Rules for reading and writing the address:
 
 **Critical test scenarios**:
 - Name in either language on either locale, with symbols and full width input, verifies **AC-2**
-- 15 to 45 minute game against each duration choice; a game with one missing end, verifies **AC-6**, **AC-7**
+- 15 to 45 minute game against several ranges; the open right end; a game with one missing end, verifies **AC-6**, **AC-7**
 - Two owners plus one feel and two mechanics, verifies **AC-4**, **AC-8**, **AC-9**
 - Shared address with good and junk values, verifies **AC-14**
 - Browser test: pick in the panel, press Back, check results and address; press Forward and check they still agree; then open a game sheet and close it, verifies **AC-15**, **AC-17**
@@ -187,7 +194,7 @@ Build on top of `main` (it has the layout picker). Ordered as a tracer bullet: o
 
 1. Pure module `src/lib/games/shelf-filter.ts`: `normalizeSearch`, parse and write the address, and the match function, with tests. satisfies **AC-2**, **AC-5** to **AC-9**, **AC-14**
 2. Thin thread: add both names to the shelf read, the `ShelfFilters` wrapper described under Component structure, the search box, count line, empty state, and `q` in the address, satisfies **AC-1**, **AC-2**, **AC-12**, **AC-13**, **AC-17**
-3. Filters panel on shadcn `Dialog` with Players, the chips, Clear all, the button number, and the history handling above, satisfies **AC-3**, **AC-5**, **AC-10**, **AC-11**, **AC-15**
+3. Filters panel on shadcn `Dialog` with the sliders (Base UI `Slider`, used directly like `Dialog`), the chips, Clear all, the button number, and the history handling above, satisfies **AC-3**, **AC-5**, **AC-10**, **AC-11**, **AC-15**
 4. Owner picker: turn `owner-filter.tsx` into the panel's owner box (list drawn in the flow, with game counts), keeping `rankOwners` and `toggleOwner`, satisfies **AC-4**
 5. Duration and categories: read categories as one embedded query on `games` (one row per game, with its feels, themes, and mechanics) and derive both `search[]` slugs and the used `choices` from it, then the two filter groups, satisfies **AC-6**, **AC-7**, **AC-8**, **AC-9**
 6. Remove the By owner view: `shelf-switch.tsx`, `owner-shelves.tsx`, `parseShelfView` and `ShelfView`, `visibleOwners`, the grouped games in `buildOwnerShelves`, their messages and tests (including `e2e/shelf.spec.ts` and `e2e/shelf-add-button.spec.ts`), and the two By owner rules in `AGENTS.md`. Mark spec 0012 superseded by this one and add an update note to spec 0007, satisfies **AC-1**, **AC-16**

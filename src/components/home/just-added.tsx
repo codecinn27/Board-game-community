@@ -60,6 +60,7 @@ export async function JustAdded({ games }: JustAddedProps) {
                 className={cn("flex flex-col gap-2 rounded-xl", focusRing)}
               >
                 <CoverTile
+                  eager
                   name={game.name}
                   tint={game.coverTint}
                   path={game.coverPath}

@@ -84,7 +84,11 @@ export function fakeClient(
 export function fixtureTables(): FakeTables {
   return {
     game_stats: fixtureGames.map((g) => ({ ...g })),
-    games: fixtureGames.map((g) => ({ id: g.id })),
+    games: fixtureGames.map((g) => ({
+      id: g.id,
+      name: g.name,
+      name_zh: null,
+    })),
     game_owners: fixtureOwners.map((o) => ({ ...o })),
     profiles: fixtureProfiles.map((p) => ({ ...p })),
   };

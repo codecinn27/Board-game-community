@@ -67,10 +67,41 @@
     "heading": "Shelf",
     "add": "Add game",
     "count": "{count, plural, one {# game} other {# games}}",
-    "switch": {
-      "label": "Show games",
-      "all": "All games",
-      "owner": "By owner"
+    "filter": {
+      "search": "Search by name",
+      "button": "Filters",
+      "buttonCount": "Filters · {count}",
+      "title": "Filters",
+      "close": "Close filters",
+      "show": "Show {count, plural, one {# game} other {# games}}",
+      "countOf": "{shown} of {total, plural, one {# game} other {# games}}",
+      "clearAll": "Clear all",
+      "remove": "Remove {label}",
+      "owner": "Owner",
+      "ownerSearch": "Type an owner name",
+      "ownerEmpty": "No owner matches",
+      "ownerGames": "{count, plural, one {# game} other {# games}}",
+      "players": "Players",
+      "anyPlayers": "Any number",
+      "playersValue": "{count, plural, one {# player} other {# players}}",
+      "playersRange": "{from} to {to} players",
+      "fewestPlayers": "Fewest players",
+      "mostPlayers": "Most players",
+      "duration": "Duration",
+      "shortest": "Shortest game",
+      "longest": "Longest game",
+      "scaleStart": "0 min",
+      "scaleEnd": "300+ min",
+      "anyTime": "Any length",
+      "timeRange": "{from} to {to} min",
+      "timeUpTo": "Up to {to} min",
+      "timeFrom": "{from} min or more",
+      "timeExact": "{count} min",
+      "feels": "Game feel",
+      "themes": "Theme",
+      "mechanics": "Mechanics",
+      "emptyTitle": "No games match",
+      "emptyBody": "Try fewer filters or a shorter name."
     },
     "layout": {
       "label": "Shelf layout",
@@ -99,16 +130,6 @@
       "title": "Could not load the shelf",
       "body": "Something went wrong on our side. Try again in a moment.",
       "retry": "Try again"
-    },
-    "byOwner": {
-      "count": "{count, plural, one {# game} other {# games}}",
-      "filter": {
-        "label": "Filter by owner",
-        "placeholder": "Search owners",
-        "clear": "Clear",
-        "empty": "No owner matches",
-        "remove": "Remove {name}"
-      }
     }
   },
   "game": {
