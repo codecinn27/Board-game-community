@@ -3,6 +3,11 @@
 **Date**: 2026-11-01
 **Status**: Accepted
 
+## Update: 2026-12-09
+
+- Spec [0021](0021-shelf-search-filters.md) made the shelf one list with search and filters. The switch and the By owner view are removed, so AC-5, AC-13, AC-14, and AC-15 no longer apply, and `?view` is no longer read.
+- The count line now sits under the search box, and the layout picker shows on the one shelf (AC-1, AC-17).
+
 ## Update: 2026-12-01
 
 - All games cards now show players, duration, and owner count, one per line (AC-2, AC-16). The star rating left the card and stays in the game sheet.

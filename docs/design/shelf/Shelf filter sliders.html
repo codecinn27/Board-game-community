@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shelf filter sliders</title>
+<!-- Standalone copy of https://claude.ai/artifact/8fG5X5CPCCwVoiGqXTPsEU (spec 0021). A was chosen and built. -->
+<style>
+body{margin:0;padding:24px;background:#fefaf1;color:#261c17;font-family:Geist,'PingFang SC',system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+section{width:342px;max-width:100%;box-sizing:border-box;padding:20px;background:#fffdf9;border:1px solid #ddd3c4;border-radius:28px;display:flex;flex-direction:column;gap:20px}
+h1{width:100%;margin:0;font-size:24px}
+h2{margin:0;font-size:18px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+.head span:first-child{font-size:13px;color:#6b5c4f}
+.slider{position:relative;height:44px}
+.track,.fill{position:absolute;top:19px;height:6px;border-radius:3px}
+.track{left:0;right:0;background:#ddd3c4}
+.fill{background:#b44a20}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:#6b5c4f}
+input[type=range]{-webkit-appearance:none;appearance:none;position:absolute;left:0;top:0;width:100%;height:44px;margin:0;background:none;pointer-events:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:28px;height:28px;border-radius:50%;background:#fffdf8;border:3px solid #b44a20;cursor:grab}
+input[type=range]::-moz-range-thumb{pointer-events:auto;width:22px;height:22px;border-radius:50%;background:#fffdf8;border:3px solid #b44a20;cursor:grab}
+input[type=range]:focus-visible::-webkit-slider-thumb{outline:3px solid #261c17;outline-offset:2px}
+</style>
+</head>
+<body>
+<h1>Shelf filter sliders</h1>
+
+<section data-mode="range">
+  <h2>A. Duration range (chosen)</h2>
+</section>
+<section data-mode="upto">
+  <h2>B. Duration up to</h2>
+</section>
+
+<template id="sliders">
+  <div>
+    <div class="head"><span>Players</span><span data-text="players" aria-live="polite"></span></div>
+    <div class="slider"><div class="track"></div><div class="fill" data-fill="players"></div>
+      <input type="range" data-in="players" aria-label="Players" min="0" max="10" value="4"></div>
+    <div class="scale"><span>Any</span><span>10</span></div>
+  </div>
+  <div>
+    <div class="head"><span>Duration</span><span data-text="time" aria-live="polite"></span></div>
+    <div class="slider"><div class="track"></div><div class="fill" data-fill="time"></div>
+      <input type="range" data-in="lo" aria-label="Shortest game" min="0" max="300" step="15" value="30">
+      <input type="range" data-in="hi" aria-label="Longest game" min="0" max="300" step="15" value="90"></div>
+    <div class="scale"><span>0 min</span><span>300+ min</span></div>
+  </div>
+</template>
+
+<script>
+for (const section of document.querySelectorAll("section")) {
+  section.append(document.getElementById("sliders").content.cloneNode(true));
+  const range = section.dataset.mode === "range";
+  const get = (name) => section.querySelector(`[data-in="${name}"]`);
+  const players = get("players");
+  const lo = get("lo");
+  const hi = get("hi");
+  if (!range) lo.remove();
+  const draw = (event) => {
+    if (range && +lo.value > +hi.value) {
+      if (event?.target === lo) lo.value = hi.value;
+      else hi.value = lo.value;
+    }
+    const n = +players.value;
+    const from = range ? +lo.value : 0;
+    const to = +hi.value;
+    let time = `${from} to ${to} min`;
+    if (from === 0 && to === 300) time = "Any length";
+    else if (to === 300) time = `${from} min or more`;
+    else if (from === to) time = `${to} min`;
+    else if (from === 0) time = `Up to ${to} min`;
+    section.querySelector('[data-text="players"]').textContent =
+      n === 0 ? "Any number" : n === 1 ? "1 player" : `${n} players`;
+    section.querySelector('[data-text="time"]').textContent = time;
+    section.querySelector('[data-fill="players"]').style.width = `${n * 10}%`;
+    const fill = section.querySelector('[data-fill="time"]');
+    fill.style.left = `${from / 3}%`;
+    fill.style.width = `${(to - from) / 3}%`;
+  };
+  section.addEventListener("input", draw);
+  draw();
+}
+</script>
+</body>
+</html>

@@ -102,7 +102,7 @@ Code in [`src/components/shelf/add-game-button.tsx`](../src/components/shelf/add
 
 Square cover (`aspect-square object-cover rounded-lg`), the name clamped to 2 lines, then one fact per line: players (`Dices`), duration (`Clock`), and owner count (`Users`), with words ("3–10 players"). A missing fact is left out; cards narrower than 120px hide the icons. The rating is not on this card, it lives in the game sheet (spec 0007). The whole card is one link to the game page. A skeleton version keeps the same footprint.
 
-On All games a layout picker (four icon buttons, `size-11`, pressed state `bg-card` with a primary icon) switches the card in place, and the `shelf-layout` cookie remembers it (spec 0007, AC-17 to AC-20). Columns are phone / `sm` / `md` / `xl`:
+On the shelf a layout picker (four icon buttons, `size-11`, pressed state `bg-card` with a primary icon) switches the card in place, and the `shelf-layout` cookie remembers it (spec 0007, AC-17 to AC-20). Columns are phone / `sm` / `md` / `xl`:
 
 - **Grid** (default): the card above, 2 / 3 / 6 / 10.
 - **Compact**: 3 / 4 / 8 / 12, square cover, name 14px, players only.
@@ -110,6 +110,17 @@ On All games a layout picker (four icon buttons, `size-11`, pressed state `bg-ca
 - **Covers**: 4 / 6 / 8 / 12 with a 6px gap (8px from `md`), the cover only; the name stays in the link as `sr-only`.
 
 The cards render once on the server and style themselves with `group-data-[layout=…]` variants from the list's `data-layout`. The loading skeleton keeps the Grid shape for every layout.
+
+### Shelf search and filters (spec 0021)
+
+Code in [`src/components/shelf/`](../src/components/shelf/) (`shelf-filters.tsx`, `filter-panel.tsx`, `owner-filter.tsx`, shared classes in `filter-styles.ts`). Design A on the [search and filter canvas](https://claude.ai/artifact/8ExoTAiDrhzQDhMxYm4H5m). Top to bottom:
+
+1. **Search row**: a 48px search field (`rounded-xl border-input bg-card`, `Search` inside on the left, `text-base`) and a Filters button of the same height (`SlidersHorizontal`) that shows the number of picks ("Filters · 3").
+2. **Chips**: one removable pill per pick (`bg-secondary`, 44px, an `X`), then an underlined "Clear all" in `primary`.
+3. **Count line** (`role="status"`): "12 games", or "3 of 12 games" while narrowed.
+4. The layout picker and the games. Games that do not match are hidden, not removed. Nothing matching shows the empty block with a `SearchX` icon and "Clear all".
+
+**Filters panel**: a bottom sheet on phones (`rounded-t-[28px]`, at most `90dvh`), a 420px side panel from `md` (`rounded-l-[28px]`), over a `bg-foreground/50` backdrop. Owner (a type to search list drawn in the flow, with each member's game count), Players (a stepper from "Any number"), Duration and the three category groups (toggle pills with `aria-pressed`, filled `primary` when on). Picks apply at once; the full width "Show N games" button only closes. At a limit, a stepper button is `aria-disabled`, so it keeps focus.
 
 ### Cover placeholder tile (feature 8)
 

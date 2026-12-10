@@ -6,20 +6,20 @@ type ShelfSkeletonProps = {
 };
 
 /**
- * The loading shape for both views: a count bar, the switch, the layout
- * picker row, and six cards with the Grid card's footprint, whatever layout is
- * saved (spec 0007, AC-22). It lays out in the page's flex row, beside
- * the `h1`, like the real content.
+ * The loading shape: the search row, a count bar, the layout picker row, and
+ * six cards with the Grid card's footprint, whatever layout is saved (spec
+ * 0007, AC-22; spec 0021).
  */
 export function ShelfSkeleton({ label }: ShelfSkeletonProps) {
   return (
     <>
-      <Skeleton aria-hidden className="h-5 w-20 md:mr-auto" />
-      <Skeleton
-        aria-hidden
-        className="h-13 w-full rounded-xl md:w-75 md:self-center"
-      />
       <div className="flex w-full flex-col gap-3.5">
+        {/* The search box and Filters button, then the count line. */}
+        <div aria-hidden className="flex gap-2">
+          <Skeleton className="h-12 flex-1 rounded-xl" />
+          <Skeleton className="h-12 w-28 rounded-xl" />
+        </div>
+        <Skeleton aria-hidden className="h-5 w-20" />
         {/* The layout picker row: the sort note and four buttons (AC-22). */}
         <div aria-hidden className="flex items-center justify-between gap-3">
           <Skeleton className="h-4 w-12" />

@@ -13,6 +13,8 @@ type CoverTileProps = {
   path?: string | null;
   /** Sets the size and radius; the icon and letter scale with the tile. */
   className?: string;
+  /** For covers above the fold, so the largest one is not lazy loaded. */
+  eager?: boolean;
 };
 
 /**
@@ -20,7 +22,13 @@ type CoverTileProps = {
  * stand in: calmed tint, dice icon, and the first character of the name (spec
  * 0006, AC-6). Decorative: the link around it carries the name.
  */
-export function CoverTile({ name, tint, path, className }: CoverTileProps) {
+export function CoverTile({
+  name,
+  tint,
+  path,
+  className,
+  eager = false,
+}: CoverTileProps) {
   const url = coverUrl(path);
   const theme = tint === null ? null : coverTheme(tint);
 
@@ -50,6 +58,7 @@ export function CoverTile({ name, tint, path, className }: CoverTileProps) {
           src={url}
           alt=""
           fill
+          loading={eager ? "eager" : "lazy"}
           sizes="(min-width: 768px) 480px, 100vw"
           className="object-cover object-top"
         />

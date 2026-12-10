@@ -2,7 +2,7 @@ import { useTranslations } from "next-intl";
 import { type ShelfCard as ShelfCardData } from "@/lib/games/shelf";
 import { type ShelfLayout } from "@/lib/games/shelf-layout";
 import { ShelfCard } from "./shelf-card";
-import { ShelfLayoutGrid } from "./shelf-layout-grid";
+import { ShelfLayoutGrid, type ShelfLayoutLabels } from "./shelf-layout-grid";
 
 type ShelfGridProps = {
   games: ShelfCardData[];
@@ -10,22 +10,25 @@ type ShelfGridProps = {
   layout: ShelfLayout;
 };
 
-/** The layout picker and the cards, rendered once on the server (spec 0007, AC-17). */
-export function ShelfGrid({ games, layout }: ShelfGridProps) {
+/** The layout picker's words, in the page language. */
+export function useShelfLayoutLabels(): ShelfLayoutLabels {
   const t = useTranslations("shelf.layout");
+  return {
+    label: t("label"),
+    sorted: t("sorted"),
+    grid: t("grid"),
+    compact: t("compact"),
+    list: t("list"),
+    covers: t("covers"),
+  };
+}
+
+/** The layout picker and every card, with no filtering (the `/design` previews). */
+export function ShelfGrid({ games, layout }: ShelfGridProps) {
+  const labels = useShelfLayoutLabels();
 
   return (
-    <ShelfLayoutGrid
-      initialLayout={layout}
-      labels={{
-        label: t("label"),
-        sorted: t("sorted"),
-        grid: t("grid"),
-        compact: t("compact"),
-        list: t("list"),
-        covers: t("covers"),
-      }}
-    >
+    <ShelfLayoutGrid initialLayout={layout} labels={labels}>
       {games.map((game) => (
         <li key={game.id}>
           <ShelfCard game={game} />

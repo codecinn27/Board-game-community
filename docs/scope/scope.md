@@ -345,12 +345,12 @@ Free discussion under each game, separate from the rating form comment.
 Search the shelf by name and filter by owner, player count, duration, and category, on one shelf (the By owner view goes away). Rating filters come later.
 **Done when:** search and filters narrow the shelf, filters combine, the URL reflects them so a filtered view can be shared, and a no results state renders.
 - [x] Design it (spec): `/architect search & filters`
-- [ ] Build it: `/develop search & filters`
-  - [ ] Name search on one shelf, count, empty state, search in the address (AC-1, 2, 12 to 14, 17)
-  - [ ] Filters panel with players, chips, Back and address handling (AC-3, 5, 10, 11, 15)
-  - [ ] Owner, duration, and category filters (AC-4, 6 to 9)
-  - [ ] Remove the By owner view, both languages, `/design`, browser tests (AC-16, 18)
-Spec [0021](../specs/0021-shelf-search-filters.md) · design [Design A](https://claude.ai/artifact/8ExoTAiDrhzQDhMxYm4H5m)
+- [x] Build it: `/develop search & filters`
+  - [x] Name search on one shelf, count, empty state, search in the address (AC-1, 2, 12 to 14, 17)
+  - [x] Filters panel with players, chips, Back and address handling (AC-3, 5, 10, 11, 15)
+  - [x] Owner, duration, and category filters (AC-4, 6 to 9)
+  - [x] Remove the By owner view, both languages, `/design`, browser tests (AC-16, 18)
+Spec [0021](../specs/0021-shelf-search-filters.md) · design [Design A](https://claude.ai/artifact/8ExoTAiDrhzQDhMxYm4H5m) · code in `src/lib/games/shelf-filter.ts`, `src/components/shelf/`
 
 ## Slice 6: Personal touches
 

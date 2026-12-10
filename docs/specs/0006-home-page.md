@@ -3,6 +3,11 @@
 **Date**: 2026-11-01
 **Status**: Accepted
 
+## Update: 2026-12-10
+
+- Cover images above the fold now load eagerly, to clear the Largest Contentful Paint warning from Next.js (AC-13).
+- This covers the desktop mosaic and "Just added", which show the same newest covers. "Top rated" stays lazy.
+
 ## Summary
 
 The home page takes over `/`: a hero with how many games the group owns and how many members own them, a "Just added" row, and a "Top rated" list, built to the approved canvas mock. It reads typed dummy data (games, members, and who owns what, shaped like the real tables) through small read functions, so feature 21 can later swap those functions for real database queries without touching the page. Today's database list moves to `/shelf` unchanged, and the Home tab turns on, which also brings the phone tab bar to life.
@@ -37,6 +42,7 @@ Moving the shelf off `/` also changes the shell: the nav config (`src/lib/app-sh
 - **AC-10**: At 360px wide there is no horizontal page scroll in either language or theme (only the "Just added" row scrolls), the last section is not hidden behind the tab bar, every link and button is at least 44px tall on a phone (`min-h-11` on text links such as "See all"), and the sizes follow *Layout* in *Feature design*, in light and dark.
 - **AC-11**: The home page makes no database or network call: it reads `src/lib/games/dummy-data.ts` through `getHomeData()` in `src/lib/games/home.ts`, and prerenders as static (`pnpm build` lists `/en` and `/zh` as prerendered). The dummy game type is built from the generated `game_stats` row type, so a removed, renamed, or retyped column fails `pnpm typecheck`.
 - **AC-12**: The dummy data matches the table under *Dummy data set*: 12 games, 4 profiles, and the owner links, with every profile owning at least one game and every non null `added_by` being one of that game's owners. A test checks these rules.
+- **AC-13** (added 2026-12-10): The cover images in the hero mosaic and in "Just added" load eagerly (`loading="eager"` on `next/image`, through the `eager` prop of `CoverTile`). Every other cover stays lazy.
 
 ## Options considered
 
