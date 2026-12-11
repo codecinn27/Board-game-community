@@ -30,3 +30,14 @@ export function choiceHint(
   if (locale === "zh" && zh !== "") return zh;
   return en === "" ? null : en;
 }
+
+/**
+ * The slugs of the ticked choices, in list order. An id that is not in the
+ * list is skipped (the server refuses unknown slugs, so none is invented).
+ */
+export function slugsOf(
+  choices: readonly Pick<EditorChoice, "id" | "slug">[],
+  ids: readonly number[],
+): string[] {
+  return choices.filter((c) => ids.includes(c.id)).map((c) => c.slug);
+}

@@ -59,3 +59,15 @@ The duplicate problem is the reason this feature exists, so the flow is built ar
 Keeping writes on the member's own session through `security invoker` functions means the policies already tested in spec 0002 keep doing the work. The secret key is used only for what members are deliberately not allowed to write (the cover columns and the bucket), after the action has checked the session. That costs a three step cover save with cleanup, which is acceptable because the likely failure, the upload, happens first and leaves nothing behind.
 
 Shrinking the picture in the browser follows from the phone first audience and the 150 KB bucket cap: a 5 MB photo over mobile data is slow and close to Vercel's request limit, while a 120 KB WebP is not. You asked for the admin page now rather than the dashboard, and since new games go live immediately, a quick to do list is what makes "live at once" safe; it stays narrow (Looks right and undo) so it does not swallow feature 19.
+
+## Amendment 2026-12-12: tags on the Add form
+
+**Context**: Spec 0014 added three fixed tag groups (feel, theme, mechanics), but only the admin's review editor and the batch API could set them. A member who adds a game by hand knows the game best, yet the admin had to tag every one afterwards. The link tables accept writes from admins only (0014 AC-7), and `add_game` runs with the member's own rights, so a member cannot write them today. The same save also has to stay all or nothing, as 0013 AC-5 and AC-8 promise.
+
+**Options considered**:
+- Option A, private helper called by `add_game` (chosen). One transaction, and 0014 AC-7 stays true. Cost: a second `security definer` function to keep in step with 0014.
+- Option B, widen the link table policies to the adder of an unreviewed game. Least SQL. But then any member can tag their own unreviewed game straight through the API, so AC-7 would have to be rewritten.
+- Option C, write the links from the action with the admin client after `add_game`. No SQL change, but a failure between the two steps leaves a game without its tags, the half saved state 0013 avoided for owners.
+- Option D, make `add_game` `security definer`. One function, but it must copy every row level security check, the reason 0013 rejected it for covers.
+
+**Rationale**: The form is only worth building if a save is still all or nothing and the "admin only writes tags" rule survives. Option A is the only one that keeps both, at the cost of one small, tested helper that checks the caller added the game and that it is unreviewed. Default values on the new lists keep an old build working while a deploy rolls out. Slugs (not ids) cross the wire because they match the batch API and the edit history, and a wrong group id could otherwise link silently. The engineer chose to keep all three groups open on the form with mechanic hints, and to reuse the review editor's list reader and chip component, which keeps one look and one source for the lists.

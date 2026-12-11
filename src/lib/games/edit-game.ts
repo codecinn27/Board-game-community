@@ -76,6 +76,9 @@ export function validateEditGame(input: EditGameInput): EditGameCheck {
 export type EditorMember = { id: string; name: string; disabled: boolean };
 
 /** The choices the editor offers: the three fixed lists and every pickable member. */
+/** The three fixed tag lists (spec 0014), shared by the editor and the Add form. */
+export type ChoiceLists = Pick<EditorLists, "feels" | "themes" | "mechanics">;
+
 export type EditorLists = {
   feels: readonly EditorChoice[];
   themes: readonly EditorChoice[];

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState, useTransition, type FormEvent } from "react";
 import { saveGame } from "@/app/[locale]/admin/review/actions";
 import { RangeSlider } from "@/components/add-game/range-slider";
+import { ChoiceGroup } from "@/components/games/choice-group";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -38,7 +39,6 @@ import {
 } from "@/lib/games/edit-game";
 import { DESCRIPTION_MAX, NAME_MAX } from "@/lib/games/new-game";
 import { cn } from "@/lib/utils";
-import { ChoiceGroup } from "./choice-group";
 import { CoverField, type CoverState } from "./cover-field";
 import { OwnerPicker } from "./owner-picker";
 
@@ -407,6 +407,7 @@ export function ReviewEditor({ game, lists, onClose }: ReviewEditorProps) {
 
             <ChoiceGroup
               legend={t("groups.feel.title")}
+              emptyLabel={t("groups.none")}
               choices={lists.feels}
               selected={feelIds}
               onChange={setFeelIds}
@@ -415,6 +416,7 @@ export function ReviewEditor({ game, lists, onClose }: ReviewEditorProps) {
 
             <ChoiceGroup
               legend={t("groups.theme.title")}
+              emptyLabel={t("groups.none")}
               choices={lists.themes}
               selected={themeIds}
               onChange={setThemeIds}
@@ -423,6 +425,7 @@ export function ReviewEditor({ game, lists, onClose }: ReviewEditorProps) {
 
             <ChoiceGroup
               legend={t("groups.mechanic.title")}
+              emptyLabel={t("groups.none")}
               choices={lists.mechanics}
               selected={mechanicIds}
               onChange={setMechanicIds}

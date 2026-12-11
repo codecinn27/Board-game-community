@@ -437,6 +437,12 @@
         "name": "Name",
         "description": "Description"
       },
+      "groups": {
+        "feel": { "title": "Game feel (optional)" },
+        "theme": { "title": "Game theme (optional)" },
+        "mechanic": { "title": "Game mechanics (optional)" },
+        "none": "Nothing to pick."
+      },
       "errors": {
         "nameRequired": "Enter the game's name.",
         "nameLong": "The name can be at most 200 characters.",

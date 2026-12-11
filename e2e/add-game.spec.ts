@@ -83,6 +83,46 @@ test("a new game is added with the member as its owner (AC-4, AC-5)", async ({
   expect(data?.source_kind).toBe("manual");
 });
 
+test("a new game is saved with feel, theme, and mechanics ticks (AC-26, AC-27)", async ({
+  page,
+}, info) => {
+  await signIn(page);
+  await page.goto("/en/games/new");
+  const name = `E2E Tagged ${info.project.name} ${Date.now()}`;
+  await page.getByPlaceholder(add.search.placeholder).fill(name);
+  await expect(page.getByText(add.search.none)).toBeVisible();
+  await page.getByRole("button", { name: add.addYourself }).click();
+
+  const feel = page.getByRole("group", { name: add.form.groups.feel.title });
+  const theme = page.getByRole("group", { name: add.form.groups.theme.title });
+  const mechanic = page.getByRole("group", {
+    name: add.form.groups.mechanic.title,
+  });
+  await expect(feel).toBeVisible();
+  await feel.getByText("Party Games").click();
+  await theme.getByText("Fantasy").click();
+  await mechanic.getByText("Trading", { exact: true }).click();
+  await mechanic.getByText("Engine Building").click();
+  await noSidewaysScroll(page);
+
+  await page.getByLabel(add.form.fields.name, { exact: true }).fill(name);
+  await page.getByRole("button", { name: add.form.save }).click();
+  await expect(page).toHaveURL(/\/en\/games\/\d+$/, { timeout: 30_000 });
+  const id = Number(page.url().split("/").pop());
+  created.push(id);
+
+  const admin = adminClient();
+  const [feels, themes, mechanics] = await Promise.all([
+    admin.from("game_feels").select("feel_id").eq("game_id", id),
+    admin.from("game_themes").select("theme_id").eq("game_id", id),
+    admin.from("game_mechanics").select("mechanic_id").eq("game_id", id),
+  ]);
+  expect(feels.data).toHaveLength(1);
+  expect(themes.data).toHaveLength(1);
+  expect(mechanics.data).toHaveLength(2);
+  await expect(page.getByText("Engine Building")).toBeVisible();
+});
+
 test("owning and un-owning on the sheet, with Undo (AC-9, AC-11)", async ({
   page,
 }, info) => {

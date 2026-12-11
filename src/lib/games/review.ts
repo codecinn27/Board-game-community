@@ -1,7 +1,11 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
-import { type EditorLists, type EditorMember } from "./edit-game";
+import {
+  type ChoiceLists,
+  type EditorLists,
+  type EditorMember,
+} from "./edit-game";
 import { REVIEW_MAX_SHOWN, type ReviewTab } from "./review-params";
 import { type PromptGame } from "./tagging-prompt";
 
@@ -132,13 +136,13 @@ export async function getUnreviewedForPrompt(): Promise<PromptGame[]> {
 }
 
 /**
- * The choices the editor offers (spec 0014): the three fixed lists in position
- * order and every active member. Read once per page view with the admin's own
- * session, never cached.
+ * The three fixed tag lists (spec 0014) in position order, with mechanic hints.
+ * Read with the caller's own session (public read), never cached. The review
+ * editor and the Add form both use it (spec 0013, AC-26).
  */
-export async function getEditorLists(): Promise<EditorLists> {
+export async function getChoiceLists(): Promise<ChoiceLists> {
   const supabase = await createClient();
-  const [feels, themes, mechanics, members] = await Promise.all([
+  const [feels, themes, mechanics] = await Promise.all([
     supabase
       .from("feels")
       .select("id, slug, name_en, name_zh")
@@ -154,17 +158,10 @@ export async function getEditorLists(): Promise<EditorLists> {
       .select("id, slug, name_en, name_zh, description_en, description_zh")
       .order("position")
       .order("id"),
-    supabase
-      .from("profiles")
-      .select("id, display_name")
-      .eq("status", "active")
-      .order("display_name")
-      .order("id"),
   ]);
   if (feels.error) throw feels.error;
   if (themes.error) throw themes.error;
   if (mechanics.error) throw mechanics.error;
-  if (members.error) throw members.error;
   const plain = (row: {
     id: number;
     slug: string;
@@ -184,6 +181,28 @@ export async function getEditorLists(): Promise<EditorLists> {
       descriptionEn: row.description_en,
       descriptionZh: row.description_zh,
     })),
+  };
+}
+
+/**
+ * The choices the editor offers (spec 0014): the three fixed lists in position
+ * order and every active member. Read once per page view with the admin's own
+ * session, never cached.
+ */
+export async function getEditorLists(): Promise<EditorLists> {
+  const supabase = await createClient();
+  const [choices, members] = await Promise.all([
+    getChoiceLists(),
+    supabase
+      .from("profiles")
+      .select("id, display_name")
+      .eq("status", "active")
+      .order("display_name")
+      .order("id"),
+  ]);
+  if (members.error) throw members.error;
+  return {
+    ...choices,
     members: members.data.map((row) => ({
       id: row.id,
       name: row.display_name,

@@ -502,7 +502,7 @@ isOneToOne: false
           }
           Functions: {
             "add_game":
-{ Args: { "p_description": string,"p_name": string,"p_play_time_max": number,"p_play_time_min": number,"p_players_max": number,"p_players_min": number }; Returns: number
+{ Args: { "p_description": string,"p_feels"?: (string)[],"p_mechanics"?: (string)[],"p_name": string,"p_play_time_max": number,"p_play_time_min": number,"p_players_max": number,"p_players_min": number,"p_themes"?: (string)[] }; Returns: number
                            },
 "admin_set_member_status":
 { Args: { "new_status": Database["public"]['Enums']["member_status"],"target": string }; Returns: undefined

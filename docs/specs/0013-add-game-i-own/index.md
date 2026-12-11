@@ -3,11 +3,19 @@
 **Date**: 2026-11-19
 **Status**: Accepted
 
+## Update: 2026-12-12
+
+- Amendment (tags on the Add form): the manual form at `/games/new` gets three optional groups, game feel, game theme, and game mechanics, saved with the new game (AC-26 to AC-31, build steps 17 to 22).
+- `add_game` gains three optional slug lists and writes the links in the same transaction. A new private helper does the link writes, so members still cannot write the link tables over the API (spec 0014 AC-7 stays true).
+- The ticking chips are the review editor's `ChoiceGroup`, moved to `src/components/games/` and shared. The three lists are read by one shared `getChoiceLists()` that the review editor also uses.
+
 ## Summary
 
 Members get an Add page (`/games/new`, the Add tab) that searches the games already on the shelf first, so they mark "I own this" on the existing record instead of creating a copy; only when nothing matches do they fill a short form, with an optional cover picture that the browser shrinks to under 150 KB. The game sheet's "I own this" button starts working: one tap adds you as an owner, one tap removes you, with a short Undo. Every new game goes live at once but starts unreviewed, and a new admin only Review tab lists those games so you can check their details and mark them "Looks right". A unique name rule in the database keeps each game stored once, even when two members save at the same moment.
 
 **Amendment 2026-11-24 (review editing)**: on the "To review" tab the admin can open any game (tap its cover, title, or description) and fix everything before approving it: name and description in English and Chinese, cover picture, players, play time, categories, and owners. "Looks right" on the card still approves at once with no editor. A reviewed game cannot be edited until it is marked "not reviewed". Every edit is written to an edit history table, and a replaced or removed cover goes to a 30 day recycle bin before it is deleted for good. This replaces the earlier plan to defer editing to feature 19 (AC-16 to AC-25, build steps 10 to 16).
+
+**Amendment 2026-12-12 (tags on the Add form)**: when a member adds a game by hand, the form now also offers the three fixed tag groups from spec 0014: game feel, game theme, and game mechanics. All three are optional and a member can tick as many as fit. The ticks are saved with the game in the same step that creates it, so the game page shows its chips at once and the admin sees the member's picks, already filled in, when reviewing (AC-26 to AC-31, build steps 17 to 22).
 
 ## Rationale
 
@@ -53,6 +61,14 @@ Reasoning and options: see [rationale.md](rationale.md).
 - **AC-24**: Games get optional `name_zh` and `description_zh`. On `/zh` pages (home, shelf, sheet, game page, Add search, Review) the Chinese text is shown when it exists, otherwise the English text; on `/en` pages the English text is always shown. `search_games` matches the English or the Chinese name. A game with no Chinese text behaves exactly as before.
 - **AC-25**: Categories live in a `categories` table (slug, English label, Chinese label) with a `game_categories` link table. Everyone can read them; only an active admin can add or change them. The editor can add a new category (English and Chinese label required) and pick it at once. Migration seeds a starter list (Strategy, Party, Family, Co-op, Card, Dice, Deduction, Abstract, Thematic, War). Showing categories on the public shelf, home, or sheet is out of scope here (follow-up). **Replaced by spec [0014](../0014-category-groups.md)**: three fixed groups (feel, theme, mechanics), no add form.
 
+**Tags on the Add form (amendment 2026-12-12)**:
+- **AC-26**: The manual form (AC-4) shows three optional groups between the description and the cover: "Game feel (optional)", "Game theme (optional)", and "Game mechanics (optional)" (Chinese adds "（可选）"). Each is a `fieldset` with a `legend` holding the choices from spec 0014 as tick chips in `position` order, labelled in the page language; a mechanic shows its description as a hint under its label. Nothing is ticked at the start, zero ticks is allowed, and there is no upper limit. It is the same `ChoiceGroup` the review editor uses, so the two look and behave alike.
+- **AC-27**: Saving a valid new game (AC-5) also writes one link row for every tick, in the same transaction as the `games` and `game_owners` rows. The game page and sheet show the chips (spec 0014 AC-11) as soon as the member lands there; home and shelf follow the existing `revalidateGames()` rule. A failed save writes no links. When the name already exists (AC-6), nothing is saved and every tick stays on the form.
+- **AC-28**: The browser sends each tick as the choice's `slug`; the server passes them to `add_game` as three lists. A slug that is not in its group makes `add_game` raise `23503` and write nothing (no game, no owner, no links, no file). The action answers `error` for it, never the name message. Repeating a slug is harmless (it is stored once). A list the form does not send counts as empty.
+- **AC-29**: Members still cannot write the link tables themselves (spec 0014 AC-7 holds). Only the private helper `private.link_game_tags` writes them for a member, and only for a game that member added (`games.added_by = auth.uid()`) and that is still unreviewed. A guest, another member, or a call for a reviewed game writes nothing and gets `42501`.
+- **AC-30**: The admin's review editor opens a member added game with the member's ticks already filled in, and editing them follows spec 0014 AC-5. The member's ticks are not written to `game_edits` (a new game is not an edit).
+- **AC-31**: The three lists load with the Add page, as a read the member's own session can do. If that read fails, the failure is logged and the form shows without the three groups; name, players, time, description, and cover still save. At 360 px the groups wrap with no sideways page scroll. Every new text exists in English and Chinese.
+
 ## Decision
 
 **Chosen option**: Option 1: Search first page, Server Actions over small database functions, cover processed in the browser, admin review page in this feature.
@@ -90,6 +106,16 @@ Build the add flow as a search first page backed by three Postgres functions (`s
 - Decisions made while building the purge (step 15): `pg_cron` and `pg_net` are available on the real project (checked 2026-11-24, not yet installed), so the Edge Function plan stands and the Vercel cron fallback is not used. The migration `20261124110000_purge_cover_trash_cron.sql` enables both extensions and schedules the job at 03:17 UTC. The job sends the shared secret in an `x-purge-secret` header and the function runs with `verify_jwt = false`, because a public JWT would let anyone call it. The URL and the secret are read from Vault (`project_url`, `purge_secret`), never from a migration. The purge logic lives in `purge.ts` with no imports so Vitest runs it with a stubbed client. A row is deleted only if it is older than 30 days by its own `trashed_at`, whatever the list returned.
 - Decisions made while building Chinese display and the browser checks (steps 16 and 9): the `ShelfGame` and `GameRow` types are unchanged; `rows.ts` picks the language (`localized`) while mapping, so `name` and `description` already hold the right text and every builder and component stays as it was. `getHomeData`, `getShelfData`, and `getGameDetail` take `locale` as an argument (the cache keeps one entry per language). Add search results carry `nameZh` and the component localizes with `useLocale()`, so `searchGames` needs no locale argument. The repeatable browser checks are `e2e/review-edit.spec.ts` and `e2e/add-game.spec.ts` (local stack only, both screen sizes). They leave edit history and admin log rows that cannot be deleted through the API, so run `supabase db reset` after them and before `supabase test db`. The site is light only, so there is no dark run. The 360 px check also found and fixed a sideways scroll on the manual Add form (the cover picker's file input had no `min-w-0`).
 - The editor modal reuses `cover-picker.tsx`, `shrink-cover.ts`, and `src/lib/games/cover-image.ts` from the add flow, and shadcn `Dialog` (centered) with `Sheet`/drawer behavior at small widths via the existing shadcn components. Validation reuses `validateNewGame` rules, extended in `src/lib/games/edit-game.ts` with the Chinese fields (pure, Vitest).
+
+**Calls made in the tags on the Add form amendment** (each with the runner up):
+- `add_game` gets three new parameters, `p_feels`, `p_themes`, `p_mechanics` (`text[]`, each `default '{}'`), and the link writes happen in the same function call. The old six argument version is dropped in the same migration. Because the new ones have defaults, a still running old build that calls it with six arguments keeps working during a deploy. Runner up: a second function `add_game_tagged`; two functions that do almost the same thing.
+- Slugs, not ids, cross the wire. A slug is stable, matches `batch_add_game` and the `game_edits` history (spec 0014 AC-5), and cannot be confused between groups. The form holds ids (what `ChoiceGroup` works with) and maps them to slugs when it builds the `FormData`. Runner up: ids; `ChoiceGroup` already uses them, but an id from the wrong group would link silently.
+- The link writes go through a new `security definer` helper in the private schema, `private.link_game_tags(p_game_id bigint, p_feels text[], p_themes text[], p_mechanics text[])`, called by `add_game`. It checks the caller added the game and that it is unreviewed, then inserts the links by slug. `add_game` itself stays `security invoker`. This keeps the 0014 rule that only an admin can write the link tables over the API, and the private schema is not exposed, so the helper has no public door. Runner up: widen the link table insert policies to "the adder of an unreviewed game"; simpler SQL, but any member could then tag their own unreviewed game directly through the API, so the 0014 AC-7 text would no longer be true. Second runner up: make `add_game` itself `security definer`; it would then have to copy every check row level security does today (the reason 0013 rejected it for the cover).
+- An unknown slug raises `23503` (not `22023`). `22023` already means "name has no letter or number" in `addGame`, and mixing them would show a name error for a tag problem. The action treats `23503` like any other database error.
+- The three lists are read by one shared `getChoiceLists()` (feels, themes, mechanics in `position` order, with mechanic hints) in `src/lib/games/review.ts` beside the existing reader; `getEditorLists()` calls it and adds the members. The Add loader calls it through the member's own session, not cached, because the loader already reads the session on every view. Runner up: a new cached read with `GAMES_TAG`; faster, but the lists change only by migration and three tiny reads per page view is not a cost worth another cache entry.
+- `ChoiceGroup` moves from `src/components/review/` to `src/components/games/choice-group.tsx` and stops reading its own `review.editor.groups.none` message: it takes an `emptyLabel` prop, so the Add form (whose messages are only the `addGame` namespace) can use it without sending review text to the browser. The Add form skips a group whose list is empty instead of showing "Nothing to pick".
+- The groups sit open, in the order feel, theme, mechanics, between description and cover, with the hints shown (the engineer's call). The page grows by about 30 chips; accepted, since all three are optional and the form is a deliberate, rare action.
+- No new `game_edits` row for a tagged new game (AC-30): history records changes to a game, and creation is already recorded by `added_by` and `created_at`.
 
 ## Feature design
 
@@ -261,6 +287,53 @@ Reads: `getReviewQueue` also returns, per row, the Chinese fields, the category 
 - Purge: a `cover_trash` row 31 days old is deleted with its file, a 29 day old row stays, and a failed delete keeps its row (Edge Function test with a stubbed Storage client); verifies **AC-23**.
 - Chinese display: `/zh` shows the Chinese name and description when present and the English otherwise; `/en` never shows Chinese; Vitest on `localized`, browser check on home, shelf, and sheet; verifies **AC-24**.
 
+### Tags on the Add form (amendment 2026-12-12)
+
+No new tables. The link tables and the three lists are spec 0014's.
+
+**Database** (one migration, `supabase/migrations/20261212090000_add_game_tags.sql`):
+- `private.link_game_tags(p_game_id bigint, p_feels text[], p_themes text[], p_mechanics text[]) returns void`: `security definer`, `set search_path = ''`. Raises `42501` unless `auth.uid()` is not null and a `games` row exists with `id = p_game_id`, `added_by = auth.uid()`, and `reviewed_at is null`. Collects every slug that is not in its group's table; any found raises `23503` naming them (`feels:x`, like `batch_add_game`). Then `insert ... select ... where slug = any (list)` into `game_feels`, `game_themes`, `game_mechanics` (slugs repeated in a list are stored once, because `= any` matches a row once). `revoke all ... from public, anon`; `grant execute ... to authenticated`.
+- `public.add_game(..., p_description text, p_feels text[] default '{}', p_themes text[] default '{}', p_mechanics text[] default '{}') returns bigint`: the old signature is dropped first, then this one is created with the same body plus a call to `private.link_game_tags` after the `games` and `game_owners` insert; a null list counts as empty. Still `security invoker`. Grants as before (`authenticated` only).
+- The helper's access to `private` for `authenticated` follows how `private.is_admin()` is already granted.
+
+**Server Action** (`src/app/[locale]/games/new/actions.ts`): `addGame` reads `data.getAll("feels")`, `getAll("themes")`, `getAll("mechanics")` (keeping only strings), and passes them as `p_feels`, `p_themes`, `p_mechanics`. `AddGameResult` is unchanged: a `23503` or any other unknown code is the existing `error` answer with its debug note. The exact name check, the cover steps, and the redirect do not change.
+
+**Reads**: `getChoiceLists()` in `src/lib/games/review.ts` returns `{ feels, themes, mechanics }` as `EditorChoice[]` in `position`, then `id` order. `getEditorLists()` is rewritten to call it. `AddGameLoader` calls it in a `try`; on a throw it logs with `logFailure("database", "read tag lists", error)` and passes three empty lists.
+
+**UI**: `AddGame` and `NewGameForm` take a `choices` prop `{ feels, themes, mechanics }`. `NewGameForm` holds three `number[]` states (ids). On submit it appends one `feels`, `themes`, or `mechanics` entry per tick, using the slug found in the list. The three groups come from `addGame.form.groups.{feel,theme,mechanic}.title`; they render between the description field and `CoverPicker`, each only when its list is not empty. Ticks are not part of `validateNewGame` (they cannot be invalid from the UI) and stay on the form after any non success answer.
+
+**Value sourcing** (tags on the Add form):
+
+| Action | Value produced / displayed | Source |
+|---|---|---|
+| Add page | the three lists, labels, hints | `feels`, `themes`, `mechanics` read by `getChoiceLists()`; label by `choiceLabel(choice, locale)`, hint by `choiceHint` |
+| `NewGameForm` | what is ticked | component state, ids from the list rows |
+| `NewGameForm` submit | slugs sent | the `slug` of each ticked row in the same list |
+| `addGame` | `p_feels`, `p_themes`, `p_mechanics` | `FormData` entries `feels`, `themes`, `mechanics` (empty when absent) |
+| `private.link_game_tags` | game to link | the id `add_game` just created |
+| `private.link_game_tags` | who may link | `auth.uid()` against `games.added_by` and `games.reviewed_at` |
+| `link_game_tags` | `feel_id`, `theme_id`, `mechanic_id` | looked up by slug in the group's own table |
+| game page and sheet | chips | spec 0014 `getGameDetail`, after `revalidateGames()` (already called by `addGame`) |
+| review editor | filled ticks | spec 0014 `feelIds`, `themeIds`, `mechanicIds` from the link tables |
+
+**Key invariants**:
+- A game and its owner and its links exist together or not at all (one transaction).
+- Every link row points at a choice in its own group (foreign keys, plus the slug check).
+- Only an admin writes the link tables over the API; the one member path is the private helper, limited to the member's own unreviewed game.
+
+**Security model**: unchanged for `feels`, `themes`, `mechanics` (public read, no writes) and for the link tables (public read, admin only writes over the API). The helper is `security definer`, so it re checks identity and game state itself, inserts nothing but link rows, and is not callable by `anon` or exposed as an API route (private schema). No new secret or env var.
+
+**Critical test scenarios** (tags on the Add form):
+- Happy path: a member opens `/games/new`, searches, picks "Add it yourself", ticks one feel, two themes, and three mechanics, saves, lands on the game page, and sees the three chip rows; verifies **AC-26**, **AC-27**.
+- No ticks: saving with nothing ticked works as before and shows no chip rows; verifies **AC-26**, **AC-27**.
+- Duplicate name: saving a name that exists shows the existing game and keeps every tick; verifies **AC-27**.
+- Unknown slug (pgTAP, and a Vitest check of the action's error mapping): `add_game` with `feels => '{nope}'` raises `23503` and leaves no game, owner, or link; the action returns `error`, not a name message; verifies **AC-28**.
+- Repeated slug (pgTAP): the same slug twice stores one link; verifies **AC-28**.
+- Permissions (pgTAP): a member cannot insert into `game_feels` directly; `private.link_game_tags` refuses another member's game, a reviewed game, and a guest (`42501`); verifies **AC-29**.
+- Review: the admin opens that game in "To review" and sees the member's ticks; changing them writes the usual `game_edits` row, and the add itself wrote none (pgTAP and browser); verifies **AC-30**.
+- Failure: with the lists read forced to fail, the form shows without the three groups and still saves a game; verifies **AC-31**.
+- Layout: at 360 px the three groups wrap and the page does not scroll sideways; `/zh` shows Chinese labels and hints; verifies **AC-26**, **AC-31**.
+
 ## Build plan
 
 Ordered as Tracer Bullet (the project approach): one thin thread from the database to a saved game first, then each strand thickened.
@@ -281,6 +354,12 @@ Ordered as Tracer Bullet (the project approach): one thin thread from the databa
 15. [x] Recycle bin purge: `purge-cover-trash` Edge Function, `pg_cron` schedule through `pg_net`, secret set, test with a stubbed client. Verify `pg_cron` and `pg_net` first; if unavailable, switch to the Vercel cron and update this spec. Satisfies **AC-23**
 16. [x] Chinese display on public pages: cached reads take `locale`, `localized()` in home, shelf, sheet, game page, Add search, and Review; messages in `messages/en.json` and `messages/zh.json` for the editor; browser checks at 360 px and 1280 px (editor open, save, Chinese tab). Satisfies **AC-24**, **AC-15**
 9. [x] Messages in `messages/en.json` and `messages/zh.json` (`addGame`, `review`, `shell.tabs.review`, dock additions), metadata with alternates and `robots: { index: false }`, Vitest for nav audiences and `authRedirect`, browser checks for add, toggle, and review at 360 px and 1280 px. Satisfies **AC-1**, **AC-13**, **AC-15**
+17. [x] Migration `20261212090000_add_game_tags.sql`: `private.link_game_tags`, drop the old `add_game` and create it with the three defaulted lists, grants. Regenerate `database.types.ts`. Satisfies **AC-27**, **AC-28**, **AC-29**
+18. [x] pgTAP: extend `supabase/tests/database/09_add_game.test.sql` (the existing `add_game` calls still pass six arguments, which the defaults allow): member add with tags makes the links, empty lists make none, unknown slug `23503` and nothing saved, repeated slug stored once, a member cannot insert a link directly, the helper refuses another member's game, a reviewed game, and a guest. Satisfies **AC-27**, **AC-28**, **AC-29**, **AC-30**
+19. [x] Thin thread: `getChoiceLists()` extracted in `src/lib/games/review.ts` (`getEditorLists` calls it); `addGame` reads the three lists from `FormData` and passes them to `add_game`; Vitest for the action's `23503` to `error` mapping. A game saved with tags shows its chips on the game page. Satisfies **AC-27**, **AC-28**
+20. [x] Move `ChoiceGroup` to `src/components/games/choice-group.tsx` with an `emptyLabel` prop; update `review-editor.tsx` to pass its own legend and empty text. The review editor must look and behave as before. Satisfies **AC-26**, **AC-30**
+21. [x] Form: `AddGameLoader` reads the lists (with the logged fallback to empty), `AddGame` and `NewGameForm` take `choices`, three groups between description and cover, slugs appended on submit, ticks kept on every non success answer. Satisfies **AC-26**, **AC-27**, **AC-31**
+22. [ ] Messages `addGame.form.groups.*` in `messages/en.json` and `messages/zh.json` (same text as the editor titles, native reader check for the Chinese), update `e2e/add-game.spec.ts` (tick one of each, save, chips on the page; 360 px no sideways scroll; `/zh`). Satisfies **AC-26**, **AC-30**, **AC-31**
 
 ## Consequences
 
@@ -298,6 +377,10 @@ Ordered as Tracer Bullet (the project approach): one thin thread from the databa
 - (Amendment) Chinese display touches every public read, so the cached reads now cache once per language.
 - (Amendment) The recycle bin purge depends on `pg_cron`, `pg_net`, and an Edge Function, which is more moving parts than the rest of the app.
 - (Amendment) A trashed cover can only be restored by hand in the dashboard within 30 days.
+- (Tags amendment) The manual Add form is longer: three open groups, about 35 chips with mechanic hints, on a phone. All optional.
+- (Tags amendment) There is now a second `security definer` path into the link tables (the private helper). It is small and tested, but it is a rule that has to be kept in step with spec 0014 if the link tables change.
+- (Tags amendment) Members tag a game before anyone has checked it; the admin reviews and can change the tags in the editor like any other field.
+- (Tags amendment) The Add page makes three more small reads per view, uncached.
 - The admin not found page may stream with status 200.
 
 - Search and the own toggle share the one at a time Server Action queue, so a slow search can delay a tap by a moment.
@@ -315,4 +398,6 @@ Ordered as Tracer Bullet (the project approach): one thin thread from the databa
 - [ ] A UI to restore a trashed cover and to read `game_edits`.
 - [ ] Features 10 and 11 must reuse `add_game` (with `source_kind` set) and respect the unique name rule.
 - [ ] Check on a real iPhone that Safari shrinks HEIC photos; if `createImageBitmap` cannot read them, the message tells the member to pick a JPEG or PNG.
+- [ ] Tags on the Add form (AC-26 to AC-31): a member cannot add tags to an existing game they find in search ("I own this" does not offer them); a separate feature if wanted.
+- [ ] `ChoiceGroup` moves out of the review folder: `/sync` should note the shared location in `AGENTS.md` after the build.
 - [ ] Spec 0012 (shelf owner filter) is still `Assumed`; unrelated to this feature, but still owed.

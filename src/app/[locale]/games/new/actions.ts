@@ -63,6 +63,11 @@ export async function searchGames(query: string): Promise<SearchState> {
   }
 }
 
+/** The ticked slugs of one tag group, as sent by the form (strings only). */
+function slugList(data: FormData, key: "feels" | "themes" | "mechanics") {
+  return data.getAll(key).filter((v): v is string => typeof v === "string");
+}
+
 function formInput(data: FormData): NewGameInput {
   return {
     name: field(data, "name"),
@@ -162,6 +167,9 @@ export async function addGame(data: FormData): Promise<AddGameResult> {
       p_play_time_min: orNull(game.playTimeMin),
       p_play_time_max: orNull(game.playTimeMax),
       p_description: orNull(game.description),
+      p_feels: slugList(data, "feels"),
+      p_themes: slugList(data, "themes"),
+      p_mechanics: slugList(data, "mechanics"),
     });
     if (error || typeof id !== "number") {
       await removeFile();

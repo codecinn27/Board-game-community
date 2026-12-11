@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { choiceHint, choiceLabel } from "./choices";
+import { choiceHint, choiceLabel, slugsOf } from "./choices";
 
 // Spec 0014, AC-4.
 
@@ -37,5 +37,23 @@ describe("choiceHint", () => {
     expect(
       choiceHint({ descriptionEn: null, descriptionZh: null }, "zh"),
     ).toBeNull();
+  });
+});
+
+// Spec 0013 amendment, AC-28.
+describe("slugsOf", () => {
+  const list = [
+    { id: 1, slug: "party-games" },
+    { id: 2, slug: "competitive" },
+    { id: 3, slug: "strategy" },
+  ];
+
+  it("returns the slugs of the ticked ids in list order", () => {
+    expect(slugsOf(list, [3, 1])).toEqual(["party-games", "strategy"]);
+  });
+
+  it("skips an id that is not in the list and handles no ticks", () => {
+    expect(slugsOf(list, [99])).toEqual([]);
+    expect(slugsOf(list, [])).toEqual([]);
   });
 });
