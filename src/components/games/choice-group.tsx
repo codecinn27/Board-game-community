@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 import {
   choiceHint,
   choiceLabel,
@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 
 type ChoiceGroupProps = {
   legend: string;
+  /** Shown when the list is empty (the caller owns the text). */
+  emptyLabel: string;
   choices: readonly EditorChoice[];
   selected: readonly number[];
   onChange: (ids: number[]) => void;
@@ -23,12 +25,12 @@ type ChoiceGroupProps = {
  */
 export function ChoiceGroup({
   legend,
+  emptyLabel,
   choices,
   selected,
   onChange,
   disabled,
 }: ChoiceGroupProps) {
-  const t = useTranslations("review.editor.groups");
   const locale = useLocale();
 
   function toggle(id: number) {
@@ -43,7 +45,7 @@ export function ChoiceGroup({
     <fieldset className="flex flex-col gap-3" disabled={disabled}>
       <legend className="mb-1 text-sm font-medium">{legend}</legend>
       {choices.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("none")}</p>
+        <p className="text-sm text-muted-foreground">{emptyLabel}</p>
       ) : (
         <ul className="flex flex-wrap gap-2">
           {choices.map((choice) => {

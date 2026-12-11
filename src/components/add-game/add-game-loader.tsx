@@ -2,6 +2,9 @@ import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { IntlClientProvider } from "@/i18n/intl-client-provider";
 import { redirect } from "@/i18n/navigation";
 import { getViewer } from "@/lib/auth/viewer";
+import { logFailure } from "@/lib/games/debug";
+import { type ChoiceLists } from "@/lib/games/edit-game";
+import { getChoiceLists } from "@/lib/games/review";
 import { AddGame } from "./add-game";
 
 /**
@@ -31,9 +34,16 @@ export async function AddGameLoader() {
       </p>
     );
   }
+  // A failed read hides the three tag groups; the rest of the form still saves.
+  let choices: ChoiceLists = { feels: [], themes: [], mechanics: [] };
+  try {
+    choices = await getChoiceLists();
+  } catch (error) {
+    logFailure("database", "read tag lists", error);
+  }
   return (
     <IntlClientProvider messages={{ addGame: messages.addGame }}>
-      <AddGame displayName={viewer.displayName ?? t("you")} />
+      <AddGame displayName={viewer.displayName ?? t("you")} choices={choices} />
     </IntlClientProvider>
   );
 }

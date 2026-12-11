@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "@/i18n/navigation";
 import { logFailure, type DebugInfo } from "@/lib/games/debug";
+import { type ChoiceLists } from "@/lib/games/edit-game";
 import { type GameMatch } from "@/lib/games/new-game";
 import { DebugNote } from "./debug-note";
 import { GameMatchRow } from "./game-match";
@@ -23,10 +24,12 @@ type Answer =
 type AddGameProps = {
   /** The viewer's display name, shown among the owners after "I own this". */
   displayName: string;
+  /** The fixed feel, theme, and mechanic lists for the form (spec 0013, AC-26). */
+  choices: ChoiceLists;
 };
 
 /** The Add page body: search first, then the form (spec 0013). */
-export function AddGame({ displayName }: AddGameProps) {
+export function AddGame({ displayName, choices }: AddGameProps) {
   const t = useTranslations("addGame");
   const [query, setQuery] = useState("");
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -68,6 +71,7 @@ export function AddGame({ displayName }: AddGameProps) {
       <NewGameForm
         initialName={formName}
         displayName={displayName}
+        choices={choices}
         onBack={() => setFormName(null)}
       />
     );

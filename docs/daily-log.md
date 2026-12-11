@@ -2,6 +2,10 @@
 
 One high level sentence per feature built each day, newest first. Written from the git history.
 
+## 2026-12-12
+
+- Add a game I own: the manual Add form now offers game feel, theme, and mechanics, saved with the new game (spec 0013).
+
 ## 2026-12-11
 
 - Search and filters: players and duration are now two thumb range sliders, with duration from 0 to 300 minutes (spec 0021).

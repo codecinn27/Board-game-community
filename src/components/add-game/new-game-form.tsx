@@ -9,6 +9,7 @@ import {
   type FormEvent,
 } from "react";
 import { addGame } from "@/app/[locale]/games/new/actions";
+import { ChoiceGroup } from "@/components/games/choice-group";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -17,6 +18,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { slugsOf } from "@/lib/games/choices";
 import {
   DESCRIPTION_MAX,
   NAME_MAX,
@@ -28,6 +30,7 @@ import {
   type NewGameInput,
 } from "@/lib/games/new-game";
 import { logFailure, type DebugInfo } from "@/lib/games/debug";
+import { type ChoiceLists } from "@/lib/games/edit-game";
 import { CoverPicker } from "./cover-picker";
 import { DebugNote } from "./debug-note";
 import { GameMatchRow } from "./game-match";
@@ -37,6 +40,7 @@ import { type ShrunkCover } from "./shrink-cover";
 type NewGameFormProps = {
   initialName: string;
   displayName: string;
+  choices: ChoiceLists;
   onBack: () => void;
 };
 
@@ -50,6 +54,7 @@ type Problem = "generic" | "upload" | "readOnly" | "guest" | null;
 export function NewGameForm({
   initialName,
   displayName,
+  choices,
   onBack,
 }: NewGameFormProps) {
   const t = useTranslations("addGame.form");
@@ -63,6 +68,9 @@ export function NewGameForm({
     playTimeMax: "",
     description: "",
   });
+  const [feelIds, setFeelIds] = useState<number[]>([]);
+  const [themeIds, setThemeIds] = useState<number[]>([]);
+  const [mechanicIds, setMechanicIds] = useState<number[]>([]);
   const [errors, setErrors] = useState<NewGameErrors>({});
   const [cover, setCover] = useState<ShrunkCover | null>(null);
   const [coverRefused, setCoverRefused] = useState(false);
@@ -96,6 +104,15 @@ export function NewGameForm({
     const data = new FormData();
     for (const [key, value] of Object.entries(values)) data.set(key, value);
     data.set("locale", locale);
+    for (const slug of slugsOf(choices.feels, feelIds)) {
+      data.append("feels", slug);
+    }
+    for (const slug of slugsOf(choices.themes, themeIds)) {
+      data.append("themes", slug);
+    }
+    for (const slug of slugsOf(choices.mechanics, mechanicIds)) {
+      data.append("mechanics", slug);
+    }
     if (cover) {
       data.set("cover", cover.blob, "cover");
       data.set("coverTint", cover.tint);
@@ -254,6 +271,39 @@ export function NewGameForm({
             </FieldError>
           ) : null}
         </Field>
+
+        {choices.feels.length > 0 ? (
+          <ChoiceGroup
+            legend={t("groups.feel.title")}
+            emptyLabel={t("groups.none")}
+            choices={choices.feels}
+            selected={feelIds}
+            onChange={setFeelIds}
+            disabled={pending}
+          />
+        ) : null}
+
+        {choices.themes.length > 0 ? (
+          <ChoiceGroup
+            legend={t("groups.theme.title")}
+            emptyLabel={t("groups.none")}
+            choices={choices.themes}
+            selected={themeIds}
+            onChange={setThemeIds}
+            disabled={pending}
+          />
+        ) : null}
+
+        {choices.mechanics.length > 0 ? (
+          <ChoiceGroup
+            legend={t("groups.mechanic.title")}
+            emptyLabel={t("groups.none")}
+            choices={choices.mechanics}
+            selected={mechanicIds}
+            onChange={setMechanicIds}
+            disabled={pending}
+          />
+        ) : null}
 
         <CoverPicker
           value={cover}

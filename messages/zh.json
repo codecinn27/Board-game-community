@@ -451,6 +451,12 @@
         "name": "名称",
         "description": "简介"
       },
+      "groups": {
+        "feel": { "title": "游戏氛围（可选）" },
+        "theme": { "title": "游戏主题（可选）" },
+        "mechanic": { "title": "游戏机制（可选）" },
+        "none": "没有可选项。"
+      },
       "errors": {
         "nameRequired": "请输入游戏名称。",
         "nameLong": "名称最多 200 个字符。",
