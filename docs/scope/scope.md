@@ -30,6 +30,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 28 | BGG Top 200 | Next: Discover top games | in-progress |
 | 29 | User location | Next: Who is nearby | in-progress |
 | 30 | Batch add games (n8n API) | Next: Add many at once | in-progress |
+| 31 | Report an issue | Next: Hear from members | in-progress |
 | 10 | Online game lookup | Slice 3 | planned |
 | 11 | Paste a link to auto fill | Slice 3 | planned |
 | 12 | Rating form | Slice 4 | planned |
@@ -314,6 +315,18 @@ Members list game names in a Google Form; n8n has an AI agent fill the details a
   - [ ] Review page: "Via form" label, "(no account)" email, edit history (AC-7, 14)
   - [ ] BGG link and credit: `bgg_id` in the batch (database, parser, runner), link on fill, "Powered by BGG" on BGG linked game sheets, guide's BGG steps (AC-6, 7, 12, 17 to 19)
 Spec [0020](../specs/0020-batch-add-games/index.md) · code in `src/lib/games/batch*.ts`, `src/app/api/v1/`, `supabase/migrations/20261203090000_batch_add_games.sql`
+
+## Next: Hear from members
+
+### 31. Report an issue · in-progress
+A Report button in the header, beside the language menu, on every page and for everyone. It opens a menu to chat with the admin on WhatsApp, send an email, or copy the email address, each with a starter message that names the page. Nothing is stored in the app, and the bottom bar does not change.
+**Done when:** anyone can open the menu from any page at 360px and 1280px, WhatsApp and email open with the page address in the message in English or Chinese, copy works with a fallback, and a missing contact value hides its item instead of breaking the page.
+- [x] Design it (spec): `/architect report an issue`
+- [ ] Build it: `/develop report an issue`
+  - [ ] Contact values and links: `reportContact`, `reportLinks`, and their tests (AC-3, 4, 6)
+  - [ ] Header menu: Report button, WhatsApp, Email, Copy, hidden states, both languages (AC-1 to 7)
+  - [ ] Env example, privacy line, `/design`, `docs/design.md`, browser checks at 360 and 1280 (AC-6, 8, 9)
+Spec [0022](../specs/0022-report-issue-menu.md) · design [3 options](https://claude.ai/artifact/KG7wELEH2dp2wYC4EHPWgA)
 
 ## Slice 3: Fill game details from online
 
