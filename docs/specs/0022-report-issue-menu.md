@@ -1,7 +1,12 @@
 # 0022. Report an issue from a header menu (WhatsApp or email)
 
 **Date**: 2026-12-11
-**Status**: Proposed
+**Status**: In Progress
+
+## Update: 2026-12-12
+
+- Built as designed (build plan steps 1 to 5). Status is now In Progress.
+- `playwright.config.ts` sets stand in contact values when none are set.
 
 ## Summary
 

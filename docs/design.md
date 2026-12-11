@@ -90,6 +90,7 @@ Code in [`src/components/app-shell/`](../src/components/app-shell/); tabs in [`s
 
 - **Header**: sticky, 56px, translucent `bg-background` with blur and a bottom border. Wordmark (`Dices` + `shell.brand`) links to `/`. From `md` up it also shows the tabs as inline links.
 - **Bottom tab bar**: phones only, fixed to the bottom, 64px plus the iPhone safe area, `bg-card`, top border, `shadow-sm`. Icon above label, equal widths. Tabs are places to go, never actions. The bar comes after `<main>` so keyboard order is header, main, bar.
+- **Report button** (spec 0022): in the header between the links and the language menu, for everyone. A `Flag` icon button, 44px on phones, with the word "Report" from `md` up. Its menu has WhatsApp, Email, and Copy email address; a copy message hangs under the header. It is an action, so it is never a tab. An empty `REPORT_WHATSAPP` or `REPORT_EMAIL` hides its items, and with both empty the button does not show.
 - **Two tab rule**: the bar and the inline links render only when the viewer has 2 or more enabled tabs. When the bar renders, `<main>` gets matching bottom padding so nothing hides behind it.
 - **Active tab**: `aria-current="page"`, primary color, an indicator bar on top (tabs) or underneath (header links).
 - **Adding a page to the nav**: flip its `enabled` flag in `nav.ts`. Don't add tabs anywhere else. The shell owns the page's only `<main>`; pages render a plain wrapper.

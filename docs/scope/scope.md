@@ -322,11 +322,11 @@ Spec [0020](../specs/0020-batch-add-games/index.md) · code in `src/lib/games/ba
 A Report button in the header, beside the language menu, on every page and for everyone. It opens a menu to chat with the admin on WhatsApp, send an email, or copy the email address, each with a starter message that names the page. Nothing is stored in the app, and the bottom bar does not change.
 **Done when:** anyone can open the menu from any page at 360px and 1280px, WhatsApp and email open with the page address in the message in English or Chinese, copy works with a fallback, and a missing contact value hides its item instead of breaking the page.
 - [x] Design it (spec): `/architect report an issue`
-- [ ] Build it: `/develop report an issue`
-  - [ ] Contact values and links: `reportContact`, `reportLinks`, and their tests (AC-3, 4, 6)
-  - [ ] Header menu: Report button, WhatsApp, Email, Copy, hidden states, both languages (AC-1 to 7)
-  - [ ] Env example, privacy line, `/design`, `docs/design.md`, browser checks at 360 and 1280 (AC-6, 8, 9)
-Spec [0022](../specs/0022-report-issue-menu.md) · design [3 options](https://claude.ai/artifact/KG7wELEH2dp2wYC4EHPWgA)
+- [x] Build it: `/develop report an issue`
+  - [x] Contact values and links: `reportContact`, `reportLinks`, and their tests (AC-3, 4, 6)
+  - [x] Header menu: Report button, WhatsApp, Email, Copy, hidden states, both languages (AC-1 to 7)
+  - [x] Env example, privacy line, `/design`, `docs/design.md`, browser checks at 360 and 1280 (AC-6, 8, 9)
+Spec [0022](../specs/0022-report-issue-menu.md) · design [3 options](https://claude.ai/artifact/KG7wELEH2dp2wYC4EHPWgA) · code in `src/lib/report/`, `src/components/app-shell/report-menu.tsx`
 
 ## Slice 3: Fill game details from online
 
