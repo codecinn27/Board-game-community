@@ -29,20 +29,20 @@ type Scale = {
 };
 
 // The slider covers the common range. The last stop means "this much or more"
-// and saves the number itself (12 players, 240 minutes).
+// and saves the number itself (20 players, 240 minutes).
 const SCALES: Record<Kind, Scale> = {
   players: {
     min: 1,
-    max: 12,
+    max: 20,
     step: 1,
     presets: [
       { key: "players.presets.solo", lo: 1, hi: 1 },
       { key: "players.presets.two", lo: 2, hi: 2 },
       { key: "players.presets.twoToFour", lo: 2, hi: 4 },
       { key: "players.presets.threeToSix", lo: 3, hi: 6 },
-      { key: "players.presets.sixPlus", lo: 6, hi: 12 },
+      { key: "players.presets.sixPlus", lo: 6, hi: 20 },
     ],
-    ticks: [1, 4, 8, 12],
+    ticks: [1, 5, 10, 15, 20],
   },
   playTime: {
     min: 5,
