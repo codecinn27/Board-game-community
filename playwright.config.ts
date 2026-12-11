@@ -13,6 +13,11 @@ for (const file of [".env.e2e", ".env.local"]) {
   }
 }
 
+// Report an issue (spec 0022): stand in contacts when none are set, so the dev
+// server that Playwright starts shows the menu.
+process.env.REPORT_EMAIL ||= "report@example.com";
+process.env.REPORT_WHATSAPP ||= "60123456789";
+
 // Local only for now (spec 0004, AC-11): runs against `pnpm dev`, which needs
 // `.env.local` because `/` reads Supabase. CI does not run it yet.
 const sizes = [

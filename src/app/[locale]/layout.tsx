@@ -60,11 +60,12 @@ export default async function RootLayout({
           only, not for anything inside it. */}
       <body className="flex min-h-full flex-col" suppressHydrationWarning>
         {/* Locale and time zone flow through. `common.time` (for
-            LocalTime, used anywhere) and the shelf and home error backstops ship to the browser here; other client
+            LocalTime, used anywhere), `shell.report` (the header), and the shelf and home error backstops ship to the browser here; other client
             components pick their own namespace, never the whole file. */}
         <IntlClientProvider
           messages={{
             common: { time: messages.common.time },
+            shell: { report: messages.shell.report },
             shelf: {
               heading: messages.shelf.heading,
               error: messages.shelf.error,

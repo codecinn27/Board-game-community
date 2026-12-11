@@ -500,7 +500,12 @@ async function ShellPreview({
         {title}: header (links show from 768px) and bottom bar, Shelf active
       </figcaption>
       <div className="flex flex-col overflow-hidden rounded-xl border bg-background">
-        <SiteHeader tabs={tabs} position="static" pathname={previewPath} />
+        <SiteHeader
+          tabs={tabs}
+          position="static"
+          pathname={previewPath}
+          fallbackContact={{ whatsapp: null, email: "admin@example.com" }}
+        />
         <div className="flex h-32 flex-col gap-2 p-4">
           <div className="h-4 w-2/3 rounded-md bg-muted" />
           <div className="h-4 w-1/2 rounded-md bg-muted" />

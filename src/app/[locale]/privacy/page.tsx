@@ -46,6 +46,7 @@ export default async function PrivacyPage() {
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{t("choicesHeading")}</h2>
         <p>{t("choices")}</p>
+        <p>{t("report")}</p>
       </section>
       <Link
         href="/terms"

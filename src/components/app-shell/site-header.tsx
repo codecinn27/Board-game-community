@@ -2,9 +2,11 @@ import { Dices } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { hasLocale, htmlLang, routing } from "@/i18n/routing";
+import { reportContact, type ReportContact } from "@/lib/report/contact";
 import { cn } from "@/lib/utils";
 import { LanguageMenu, type LanguageOption } from "./language-menu";
 import { NavLink } from "./nav-link";
+import { ReportMenu } from "./report-menu";
 import { type ShellTab } from "./shell-tabs";
 
 type SiteHeaderProps = {
@@ -14,12 +16,15 @@ type SiteHeaderProps = {
   position?: "sticky" | "static";
   /** Overrides the real path, for the `/design` preview. */
   pathname?: string;
+  /** Used when no contact is configured, for the `/design` preview. */
+  fallbackContact?: ReportContact;
 };
 
 export async function SiteHeader({
   tabs,
   position = "sticky",
   pathname,
+  fallbackContact,
 }: SiteHeaderProps) {
   const [t, tLanguage, locale] = await Promise.all([
     getTranslations("shell"),
@@ -33,6 +38,10 @@ export async function SiteHeader({
     lang: htmlLang[value],
   }));
   const label = tLanguage("label", { name: tLanguage(`names.${current}`) });
+  // Written out, not looked up by name, so Next sees both vars (spec 0022).
+  const contact =
+    reportContact(process.env.REPORT_WHATSAPP, process.env.REPORT_EMAIL) ??
+    fallbackContact;
 
   return (
     <header
@@ -68,6 +77,7 @@ export async function SiteHeader({
               </ul>
             </nav>
           ) : null}
+          {contact ? <ReportMenu contact={contact} /> : null}
           <LanguageMenu current={current} label={label} options={options} />
         </div>
       </div>

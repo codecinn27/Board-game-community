@@ -5,6 +5,7 @@ One high level sentence per feature built each day, newest first. Written from t
 ## 2026-12-11
 
 - Search and filters: players and duration are now two thumb range sliders, with duration from 0 to 300 minutes (spec 0021).
+- Report an issue: designed a header Report button that opens WhatsApp, email, or copy the address, with the page link in the message (spec 0022, not built yet).
 
 ## 2026-12-10
 

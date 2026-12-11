@@ -14,6 +14,19 @@
     },
     "nav": {
       "label": "Main navigation"
+    },
+    "report": {
+      "label": "Report an issue",
+      "short": "Report",
+      "heading": "Report an issue",
+      "whatsapp": "WhatsApp",
+      "whatsappHint": "Chat with the admin",
+      "email": "Email",
+      "copy": "Copy email address",
+      "message": "Hi, I found an issue on Game Shelf. Page: {url}",
+      "subject": "Game Shelf: issue report",
+      "copied": "Email address copied",
+      "copyFailed": "Could not copy. The address is {email}"
     }
   },
   "common": {
@@ -344,6 +357,7 @@
     },
     "choicesHeading": "Your choices",
     "choices": "You can change your display name any time on the Me page. To delete your account, ask the group admin.",
+    "report": "If you report an issue, it goes to the admin by WhatsApp or email, outside this app. The app does not send or store it.",
     "back": "Back to home",
     "terms": "Read the terms of service"
   },
