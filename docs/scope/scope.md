@@ -30,12 +30,12 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 28 | BGG Top 200 | Next: Discover top games | in-progress |
 | 29 | User location | Next: Who is nearby | in-progress |
 | 30 | Batch add games (n8n API) | Next: Add many at once | in-progress |
-| 31 | Report an issue | Next: Hear from members | in-progress |
+| 31 | Report an issue | Next: Hear from members | done |
 | 10 | Online game lookup | Slice 3 | planned |
 | 11 | Paste a link to auto fill | Slice 3 | planned |
 | 12 | Rating form | Slice 4 | planned |
 | 13 | Comments | Slice 4 | planned |
-| 14 | Search & filters | Slice 5 | in-progress |
+| 14 | Search & filters | Slice 5 | done |
 | 16 | Top 5 favorites | Slice 6 | planned |
 | 17 | Member profile page | Slice 6 | planned |
 | 18 | Wishlist (games to conquer) | Slice 7 | planned |
@@ -318,7 +318,7 @@ Spec [0020](../specs/0020-batch-add-games/index.md) · code in `src/lib/games/ba
 
 ## Next: Hear from members
 
-### 31. Report an issue · in-progress
+### 31. Report an issue · done
 A Report button in the header, beside the language menu, on every page and for everyone. It opens a menu to chat with the admin on WhatsApp, send an email, or copy the email address, each with a starter message that names the page. Nothing is stored in the app, and the bottom bar does not change.
 **Done when:** anyone can open the menu from any page at 360px and 1280px, WhatsApp and email open with the page address in the message in English or Chinese, copy works with a fallback, and a missing contact value hides its item instead of breaking the page.
 - [x] Design it (spec): `/architect report an issue`
@@ -354,7 +354,7 @@ Free discussion under each game, separate from the rating form comment.
 
 ## Slice 5: Find games fast
 
-### 14. Search & filters · in-progress
+### 14. Search & filters · done
 Search the shelf by name and filter by owner, player count, duration, and category, on one shelf (the By owner view goes away). Rating filters come later.
 **Done when:** search and filters narrow the shelf, filters combine, the URL reflects them so a filtered view can be shared, and a no results state renders.
 - [x] Design it (spec): `/architect search & filters`
