@@ -5,6 +5,7 @@ One high level sentence per feature built each day, newest first. Written from t
 ## 2026-12-12
 
 - Add a game I own: the manual Add form now offers game feel, theme, and mechanics, saved with the new game (spec 0013).
+- Admin tools: built a super admin Delete button on the Review page (rows and editor) that removes a game and moves its cover to the recycle bin (spec 0013, browser checked at both sizes; the real database push is still to do), and a shelf style search on Review by name, players, and mechanics over the whole list (browser check written, not yet run).
 
 ## 2026-12-11
 

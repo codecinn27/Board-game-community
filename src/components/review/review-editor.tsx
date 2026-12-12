@@ -40,11 +40,14 @@ import {
 import { DESCRIPTION_MAX, NAME_MAX } from "@/lib/games/new-game";
 import { cn } from "@/lib/utils";
 import { CoverField, type CoverState } from "./cover-field";
+import { DeleteGameButton, type DeleteGameLabels } from "./delete-game-button";
 import { OwnerPicker } from "./owner-picker";
 
 type ReviewEditorProps = {
   game: EditorGame;
   lists: EditorLists;
+  /** Set only for the super admin (spec 0013 amendment, AC-32). */
+  deleteLabels: DeleteGameLabels | null;
   onClose: () => void;
 };
 
@@ -74,7 +77,12 @@ const textareaClass =
  * at 360 px and a centered dialog from `md` up. Fields are controlled and the
  * form submits through `onSubmit`, so a failed save keeps what was typed.
  */
-export function ReviewEditor({ game, lists, onClose }: ReviewEditorProps) {
+export function ReviewEditor({
+  game,
+  lists,
+  deleteLabels,
+  onClose,
+}: ReviewEditorProps) {
   const t = useTranslations("review.editor");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -510,6 +518,17 @@ export function ReviewEditor({ game, lists, onClose }: ReviewEditorProps) {
             >
               {t("cancel")}
             </Button>
+            {/* Last in the DOM: far left from `sm` up, at the bottom on a phone.
+                A delete closes the editor without the unsaved changes prompt. */}
+            {deleteLabels === null ? null : (
+              <DeleteGameButton
+                gameId={game.id}
+                labels={deleteLabels}
+                onDeleted={onClose}
+                disabled={pending}
+                className="order-first sm:order-none sm:mr-auto"
+              />
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

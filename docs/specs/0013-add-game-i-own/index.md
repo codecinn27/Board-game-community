@@ -8,6 +8,11 @@
 - Amendment (tags on the Add form): the manual form at `/games/new` gets three optional groups, game feel, game theme, and game mechanics, saved with the new game (AC-26 to AC-31, build steps 17 to 22).
 - `add_game` gains three optional slug lists and writes the links in the same transaction. A new private helper does the link writes, so members still cannot write the link tables over the API (spec 0014 AC-7 stays true).
 - The ticking chips are the review editor's `ChoiceGroup`, moved to `src/components/games/` and shared. The three lists are read by one shared `getChoiceLists()` that the review editor also uses.
+- Amendment (delete a game): the super admin gets a Delete button on both Review tabs and in the review editor's footer, with a confirm dialog that names the game and counts what goes with it (AC-32 to AC-38, build steps 23 to 28).
+- The database delete rule on `games` narrows from any active admin to the active super admin only. Every game delete is now logged in `admin_actions`, even one the super admin added.
+- The deleted game's cover goes to the existing 30 day recycle bin (`covers-trash`), never deleted at once. Tracked under scope feature 19 (Admin tools).
+- Amendment (search on Review): both Review tabs get the shelf's search box and Filters button, limited to the game name, the player count, and mechanics (AC-39 to AC-45, build steps 29 to 32). Same matching rules as the shelf (spec 0021).
+- Unlike the shelf, the search runs on the server over the whole tab (the list is paged), and the address is the truth. Panel picks apply when the panel closes. Also tracked under scope feature 19.
 
 ## Summary
 
@@ -16,6 +21,10 @@ Members get an Add page (`/games/new`, the Add tab) that searches the games alre
 **Amendment 2026-11-24 (review editing)**: on the "To review" tab the admin can open any game (tap its cover, title, or description) and fix everything before approving it: name and description in English and Chinese, cover picture, players, play time, categories, and owners. "Looks right" on the card still approves at once with no editor. A reviewed game cannot be edited until it is marked "not reviewed". Every edit is written to an edit history table, and a replaced or removed cover goes to a 30 day recycle bin before it is deleted for good. This replaces the earlier plan to defer editing to feature 19 (AC-16 to AC-25, build steps 10 to 16).
 
 **Amendment 2026-12-12 (tags on the Add form)**: when a member adds a game by hand, the form now also offers the three fixed tag groups from spec 0014: game feel, game theme, and game mechanics. All three are optional and a member can tick as many as fit. The ticks are saved with the game in the same step that creates it, so the game page shows its chips at once and the admin sees the member's picks, already filled in, when reviewing (AC-26 to AC-31, build steps 17 to 22).
+
+**Amendment 2026-12-12 (delete a game)**: the super admin can delete a junk or duplicate game straight from the Review page, on either tab. A Delete button beside the review button opens a dialog that names the game and says what goes with it (its owners, ratings, and comments, counted), and nothing happens until you confirm. The game row is deleted, everything that points at it goes with it, and its cover moves to the 30 day recycle bin, so a mistake can still be undone by hand from the admin log and the bin. Only the super admin can do this; the database enforces it, so plain admins lose the delete power they had over the API (AC-32 to AC-38, build steps 23 to 28).
+
+**Amendment 2026-12-12 (search on Review)**: as the review list grows, finding one game means scrolling and pressing Show more. Both Review tabs now get the shelf's search box and Filters button, cut down to what an admin looks for: the game name (English or Chinese), the player count, and mechanics. They match exactly as the shelf does, but over the whole tab, not just the rows already loaded, and the search lives in the address so a reload or a shared link shows the same list (AC-39 to AC-45, build steps 29 to 32).
 
 ## Rationale
 
@@ -31,6 +40,7 @@ Reasoning and options: see [rationale.md](rationale.md).
 - As the admin, I want a list of games members added that I have not checked yet, so that I can catch wrong details early.
 - As the admin, I want to open a game in the review list and fix its name, description (English and Chinese), cover, players, play time, categories, and owners, so that I approve only correct data.
 - As the admin, I want every edit and every replaced cover kept for a while, so that I can find out what changed and undo a mistake.
+- As the super admin, I want to delete a junk or duplicate game from the Review page, cover and all, after seeing what goes with it, so that the shelf stays clean without opening the Supabase dashboard.
 
 **Acceptance criteria**:
 - **AC-1**: The Add tab is turned on for members and admins and opens `/{locale}/games/new`. A signed out visitor who opens that path is sent to `/{locale}/sign-in?next=/games/new` and comes back to it after signing in. `/games/new` never answers the game 404 (the proxy rewrite skips it).
@@ -68,6 +78,22 @@ Reasoning and options: see [rationale.md](rationale.md).
 - **AC-29**: Members still cannot write the link tables themselves (spec 0014 AC-7 holds). Only the private helper `private.link_game_tags` writes them for a member, and only for a game that member added (`games.added_by = auth.uid()`) and that is still unreviewed. A guest, another member, or a call for a reviewed game writes nothing and gets `42501`.
 - **AC-30**: The admin's review editor opens a member added game with the member's ticks already filled in, and editing them follows spec 0014 AC-5. The member's ticks are not written to `game_edits` (a new game is not an edit).
 - **AC-31**: The three lists load with the Add page, as a read the member's own session can do. If that read fails, the failure is logged and the form shows without the three groups; name, players, time, description, and cover still save. At 360 px the groups wrap with no sideways page scroll. Every new text exists in English and Chinese.
+
+**Delete a game (amendment 2026-12-12)**:
+- **AC-32**: On both Review tabs ("To review" and "Reviewed"), every row shows a "Delete" button (outline, destructive colour, at least 44 px tall) beside "Looks right" or "Mark as not reviewed", only when the viewer is the active super admin. The review editor (AC-16, "To review" only) also shows a red "Delete" at the left of its footer for the super admin, opening the same confirm dialog; a successful delete there closes the editor without the unsaved changes prompt (the confirm already asked) and refreshes the list. An admin sees the Review page and the editor exactly as before, with no Delete button. Members and guests still get the not found page (AC-13). Delete appears nowhere else (not on the game sheet, game page, shelf, or home).
+- **AC-33**: Tapping Delete opens a confirm dialog (the community page's `ConfirmDialog`, danger style) and changes nothing yet. Its title is "Delete {name} for good?" with the name in the page language (`localized`). Its body says what goes with the game: the counts of owners, ratings, and comments that are above zero, joined in the page language ("3 owners, 5 ratings and 2 comments will go with it."), or "Nobody owns, rated, or commented on it." when all three are zero; then "Its top picks, wishlist entries, and tags go too." and, only when the game has a cover, "The cover goes to the recycle bin for 30 days." Buttons: "Cancel" and a red "Delete". Cancel, Escape, or closing the dialog changes nothing.
+- **AC-34**: Confirming deletes the `games` row. The database cascades remove its owners, ratings, comments, top picks, wishlist entries, feel, theme, and mechanic links, and any batch submission email. Its `game_edits` and `cover_trash` rows stay (they have no foreign key). The dialog closes and the row is gone after the page refreshes. Home and shelf drop the game on their next view (`revalidateGames()`), and `/{locale}/games/{id}` answers the 404 page. A game is deletable whatever its owners, ratings, or comments; nothing blocks it.
+- **AC-35**: When the deleted game had a `cover_path` and no other game points at the same path, the file moves from `covers` to the private `covers-trash` bucket with a `cover_trash` row (`path`, `game_id` = the deleted id, `trashed_by` = the super admin), exactly as AC-22 does, and the daily purge deletes it after 30 days (AC-23). If moving the file fails, the delete stands, the error is logged, and the file stays in `covers` (a harmless orphan). A game with no cover moves nothing. A path still used by another game is left alone.
+- **AC-36**: Only the active super admin can delete a game, and the database enforces it: the delete policy on `games` uses `private.is_super_admin()` instead of `private.is_admin()`. An admin, a member, a guest, or a disabled super admin who deletes through the API removes nothing (row level security matches no row, so it is not an error). The Server Action answers `forbidden` to anyone but the active super admin before it touches the database.
+- **AC-37**: Every game the super admin deletes writes exactly one `admin_actions` row (`action` `delete_game`, the full old row in `details`), including a game the super admin added themselves. Cascaded comment deletes still write none (AC-13 of spec 0002). Every other log rule stays as it is (an admin updating their own game is still not logged).
+- **AC-38**: While the delete runs, the dialog's Delete button is turned off with a spinner, so a double tap sends one request, and the dialog cannot be closed (Cancel is turned off, and Escape and a tap outside do nothing) until the answer comes back. Reopening the dialog clears any earlier error. A game that is already gone (deleted from another tab) counts as done: the dialog closes and the list refreshes, with no error. Any other failure keeps the dialog open with "Could not delete. Try again." and the game stays as it was. Every new text exists in English and Chinese, and the dialog fits at 360 px with no sideways page scroll.
+- **AC-39**: On both Review tabs, above the list (below the AI prompt on "To review"), sit a search box ("Search by name", with the search icon) and a "Filters" button, looking like the shelf's (48 px tall, the same styles). They show whenever the tab has games or a search or filter is active. A tab with no games and nothing picked keeps its old empty message ("All games are reviewed", "Nothing reviewed yet") with no search box.
+- **AC-40**: A game shows when it passes all three together, by the shelf's own rules (spec 0021): its English or Chinese name contains the search text, ignoring case, spaces, punctuation, and full width forms; its player range overlaps the picked range (a game with either count missing drops out once players are picked); and it has any of the picked mechanics. The match covers every game on the open tab, not only the rows loaded so far. The list keeps its order (oldest first on "To review", latest reviewed first on "Reviewed"), and Show more pages through the matches 30 at a time.
+- **AC-41**: The Filters button opens the shelf's filters panel (a bottom sheet on phones, a side panel from `md`) with only two groups: "Players", a two thumb slider from 1 to 20 (the whole slider is no filter, as on the shelf), and "Mechanics", a chip per mechanic in position order, named in the page language. Picks in the panel apply when it closes, by "Show games", the close button, Escape, or a tap outside, in one reload of the list. The button reads "Filters · N" with N picks (the player range counts 1, each mechanic 1; the search text counts nothing).
+- **AC-42**: The address holds the picks with the shelf's names: `q` (up to 100 characters), `players` (`3-5`), and `mechanic` (comma separated slugs). Reloading or opening a shared link shows the same list; unknown slugs and invalid values are ignored. Typing writes `q` after a 300 ms pause, on Enter, or on leaving the box, replacing the history entry (Back does not step through searches). Any change of picks starts again from the first 30 rows. The two tab links keep the search and filters.
+- **AC-43**: Under the search box, each pick is a chip with an × that removes it at once ("Remove {label}"), followed by "Clear all" (also shown when only text is searched). While a search or filter is active, a status line reads "N games match". When nothing matches, the shelf's empty state shows "No games match", "Try fewer filters or a shorter name. Only this list is searched.", and a "Clear all" button.
+- **AC-44**: While the list reloads it dims and is marked busy, and the text in the box is never replaced by a slower answer to an earlier search. Editing, "Looks right", "Mark as not reviewed", and Delete work on a filtered list as before, and the search and filters stay after they refresh the page.
+- **AC-45**: Every new text exists in English and Chinese, and the search, chips, and panel fit at 360 px with no sideways page scroll. The AI tagging prompt is unchanged: it still lists every game to review, whatever is searched.
 
 ## Decision
 
@@ -116,6 +142,18 @@ Build the add flow as a search first page backed by three Postgres functions (`s
 - `ChoiceGroup` moves from `src/components/review/` to `src/components/games/choice-group.tsx` and stops reading its own `review.editor.groups.none` message: it takes an `emptyLabel` prop, so the Add form (whose messages are only the `addGame` namespace) can use it without sending review text to the browser. The Add form skips a group whose list is empty instead of showing "Nothing to pick".
 - The groups sit open, in the order feel, theme, mechanics, between description and cover, with the hints shown (the engineer's call). The page grows by about 30 chips; accepted, since all three are optional and the form is a deliberate, rare action.
 - No new `game_edits` row for a tagged new game (AC-30): history records changes to a game, and creation is already recorded by `added_by` and `created_at`.
+
+**Calls made in the delete a game amendment** (the engineer chose: super admin only and enforced in the database, both tabs, the button on the row, the cover to the recycle bin, a dialog with counts, no block for owned games, log every delete, Review page only, seed games handled by a note; each call below has its runner up):
+- The delete is one plain `delete` on `games` from the Server Action, with the super admin's own session, under row level security: `.from("games").delete().eq("id", gameId).select("id, cover_path").maybeSingle()`. The returned row gives the cover path to trash and tells a real delete (one row) apart from a game that is already gone (none). The cascades already exist and are checked by `05_merge_readiness.test.sql`. Runner up: a `security invoker` function `admin_delete_game` returning a status and the cover path; clearer error codes, but more SQL for one statement that the policy already guards.
+- Delete first, then trash the cover. A failed move only leaves a harmless orphan in `covers`. Runner up: trash first; a delete that then fails would leave a live game pointing at a trashed file (the same reason AC-22 orders it this way).
+- Before trashing, the action checks with the admin client that no other game has the same `cover_path`. Today every game has its own file, but `games-data.sql` and hand edits in the dashboard could point two games at one file, and one cheap read stops a live game losing its picture. Runner up: trust that paths are unique; there is no unique index to rely on.
+- The database rule narrows to the super admin (`drop policy "admins delete any game"`, `create policy "super admin deletes any game" ... using ((select private.is_super_admin()))`). Delete is the one action the app cannot undo, and spec 0016 AC-13 already says the database enforces role rules. Runner up: hide the button from admins but keep the old policy; the rule would then live only in the UI.
+- `private.log_admin_action()` is recreated so the "own row is not logged" skip no longer applies to `delete_game`. The logged old row is what you would restore a game from by hand, so it must never be missing. Runner up: keep the current rule; a super admin deleting a game they added would leave no trace.
+- A new `checkSuperAdmin(supabase)` in `src/lib/auth/member-check.ts`, beside `checkAdmin`, with the same claims and `profiles` read; it returns `{ status: "superAdmin", id }`, `forbidden`, or `guest`. Spec 0016 already planned it ("add `checkSuperAdmin` if needed"). Runner up: widen `checkAdmin` to return the role; every existing caller would then have to ignore a field it does not need.
+- The counts come with the review list: `getReviewQueue` adds `ratings(count), comments(count)` to its select (PostgREST embedded counts; both tables are public read), on both tabs. Owners are already on the row. Runner up: fetch counts when the dialog opens; one more action and a loading state inside the dialog for numbers that cost almost nothing to read up front.
+- The dialog text is built on the server in `ReviewItem` (next-intl plurals and `format.list`) and passed to the client button as plain strings, so no new message namespace is sent to the browser. Runner up: send `review.delete` messages through `IntlClientProvider` and format in the browser; more bytes for the same text.
+- Reuse `ConfirmDialog` from `src/components/community/confirm-dialog.tsx`, imported where it is, plus a new optional `error` prop (a `role="alert"` line above the buttons) for AC-38. Runner up: add shadcn `alert-dialog` through the CLI; a second confirm pattern in the app for the same job.
+- Seeded games: running `supabase/games-data.sql` again adds a deleted seeded game back (it matches by name and inserts when missing). This is written down, not coded: if you delete a seeded game for good, also remove it from `data/games.json`. Runner up: a table of deleted names the seed skips; a new table and seed change for a rare manual step.
 
 ## Feature design
 
@@ -334,6 +372,130 @@ No new tables. The link tables and the three lists are spec 0014's.
 - Failure: with the lists read forced to fail, the form shows without the three groups and still saves a game; verifies **AC-31**.
 - Layout: at 360 px the three groups wrap and the page does not scroll sideways; `/zh` shows Chinese labels and hints; verifies **AC-26**, **AC-31**.
 
+### Delete a game (amendment 2026-12-12)
+
+No new tables or columns.
+
+**Database** (one migration, `supabase/migrations/20261212100000_super_admin_delete_game.sql`):
+- `drop policy "admins delete any game" on public.games;` then `create policy "super admin deletes any game" on public.games for delete to authenticated using ((select private.is_super_admin()));`. The existing `grant delete on public.games to authenticated` stays.
+- `create or replace function private.log_admin_action()` with the body from `20261025090000_admin_tools.sql`, changed in one place: the `if owner_id is not distinct from actor then return null; end if;` skip runs only when `action_name <> 'delete_game'`. Everything else (the `pg_trigger_depth()` and `is_admin()` checks, the cascaded comment skip, the logged columns) stays the same. The migration `20261025090000_admin_tools.sql` is not edited.
+- Regenerate `database.types.ts` (no type change expected; run it to be sure).
+
+**Server Action** (`src/app/[locale]/admin/review/actions.ts`):
+
+| Action | Key inputs | Key outputs | Auth | Key errors |
+|---|---|---|---|---|
+| `deleteGame` | `gameId: number` | `{ status: "ok" }` | active super admin (`checkSuperAdmin`, then the policy) | `notFound` (no row came back, or a bad id), `forbidden` (not the active super admin), `error` (any database error) |
+
+Order inside `deleteGame`: check `gameId` is a positive whole number (else `notFound`); `checkSuperAdmin` (not `superAdmin` → `forbidden`); the delete with `.select("id, cover_path").maybeSingle()` (an error → `error` with `logFailure`; no row → `notFound`); `revalidateGames()`; if `cover_path` is not null and the admin client counts no `games` row with that `cover_path`, call the existing `trashCover(path, gameId, id)`; return `ok`. `trashCover` already swallows and logs its own failures (AC-35). If the shared path count itself fails, log it with `logFailure`, skip the move (the file stays in `covers`, a harmless orphan), and still return `ok`. A shared path writes no `cover_trash` row.
+
+Cache and open pages: `revalidateGames()` (`updateTag`) expires the cached games reads for everyone, so the next view of home, shelf, Top 200, or a game page by anyone is correct. Pages already open in other tabs or on other phones keep showing the game until they refresh or navigate. Opening its sheet from such a page shows the sheet's existing not found state (`sheet-host.tsx`), and `/games/{id}` is a 404 (the proxy check is a live read). The public CDN may still serve the old cover URL for a short while after the move; accepted. A super admin who has the editor open for the game in another tab gets the editor's existing `notFound` message on save (`review-editor.tsx`). A cover replaced in that tab at the same moment as the delete could get two `cover_trash` rows for one path; the purge treats the second as a file already gone. Accepted as too rare to code for.
+
+Top picks: a deleted game leaves a gap in a member's top pick positions (for example 1, 3, 4). Nothing in the app reads `top_picks` yet, and `save_top_picks` rewrites the whole list on the next save, so the gap is harmless; the future top picks UI must sort by `position` and tolerate gaps.
+
+**Reads**: `getReviewQueue` adds `ratings(count), comments(count)` to `COLUMNS`; `ReviewRow` gains `ratingCount: number` and `commentCount: number` (0 when the embed comes back empty). `ReviewLoader` passes `viewer.role === "super_admin"` down to `ReviewItem` as `canDelete`.
+
+**UI**:
+- `src/components/review/delete-game-button.tsx` (client): props `gameId`, `labels` (`DeleteGameLabels`: `button`, `title`, `body`, `confirm`, `cancel`, `error`, all built on the server), optional `onDeleted` and `disabled`. Holds `open`, `busy`, and `failed`. Opening sets `failed` to false. While `busy`, it ignores `onOpenChange(false)` (Escape, a tap outside) and passes `busy` so Cancel is turned off. Confirm calls `deleteGame`; `ok` or `notFound` → close and `router.refresh()`; anything else, `forbidden` included (the loader already keeps everyone else off the page), or a throw → keep open and show `errorLabel` through the dialog's new `error` prop.
+- `ReviewItem` renders it next to `ReviewButton` (both tabs) only when `canDelete`, in a `flex flex-wrap gap-2` row so both buttons fit at 360 px.
+- The editor: `ReviewItem` passes the same `deleteLabels` (or null for an admin) through `EditableRow` to `ReviewEditor`, which renders its own `DeleteGameButton` at the left of its footer (last in the DOM, `order-first sm:order-none sm:mr-auto`: far left from `sm` up, at the bottom on a phone) with `onDeleted={onClose}`, so a delete closes the editor without the unsaved changes prompt before `router.refresh()`. Plain labels cross to the client instead of a server built node, because the editor must pass its own close callback.
+- `ConfirmDialog` gains `error?: string`, shown as `<p role="alert">` in the destructive colour inside `DialogContent`, above the footer, and its Cancel button is turned off while `busy`. The community page does not pass `error`, and turning Cancel off while busy is a harmless change there.
+- Messages under `review.delete` in `messages/en.json` and `messages/zh.json`. Chinese plurals have only the `other` form, so the zh strings drop the `one` branch:
+
+| Key | English | Chinese |
+|---|---|---|
+| `button` | Delete | 删除 |
+| `title` | Delete {name} for good? | 永久删除「{name}」？ |
+| `owners` | {count, plural, one {# owner} other {# owners}} | {count, plural, other {# 位拥有者}} |
+| `ratings` | {count, plural, one {# rating} other {# ratings}} | {count, plural, other {# 个评分}} |
+| `comments` | {count, plural, one {# comment} other {# comments}} | {count, plural, other {# 条评论}} |
+| `goes` | {list} will go with it. | {list}将一并删除。 |
+| `nothing` | Nobody owns, rated, or commented on it. | 没有人拥有、评分或评论过这款游戏。 |
+| `alsoGoes` | Its top picks, wishlist entries, and tags go too. | 它的前五推荐、心愿单记录和标签也会删除。 |
+| `cover` | The cover goes to the recycle bin for 30 days. | 封面会在回收站保留 30 天。 |
+| `confirm` | Delete | 删除 |
+| `cancel` | Cancel | 取消 |
+| `error` | Could not delete. Try again. | 删除失败，请重试。 |
+
+  The list is joined with next-intl `format.list(items, { type: "conjunction", style: "long" })` over only the counts above zero (one item stands alone; two or three join with "and" in English and "和" in Chinese). The name in the title is `localized(row.name, row.nameZh, locale)`, so a game with no Chinese name shows its English name on `/zh`. The owner count is `row.owners.length`, which includes disabled owners (they still lose their ownership). The counts are read when the page loads; a rating added after that is not in the number, which is accepted. The Chinese text still gets the native reader check from the PR template.
+
+**Value sourcing** (delete a game):
+
+| Action | Value produced / displayed | Source |
+|---|---|---|
+| Review row | whether Delete shows | `getViewer()`: `role = 'super_admin'` and `status = 'active'` (the loader already rejects anyone not active) |
+| dialog | game name | `localized(row.name, row.nameZh, locale)`, the same value the row shows |
+| dialog | owner count | `row.owners.length` (from `game_owners`, already loaded) |
+| dialog | rating count, comment count | `ratings(count)`, `comments(count)` embedded in `getReviewQueue` |
+| dialog | the joined list | next-intl `format.list` over the non zero counts, in the page language |
+| dialog | the cover line | shown when `row.coverPath` is not null |
+| `deleteGame` | who may delete | `checkSuperAdmin`: verified claims plus `profiles.role` and `status`; then the `games` delete policy |
+| `deleteGame` | cover to trash | `cover_path` returned by the delete itself (no read before) |
+| `deleteGame` | whether the path is shared | admin client count of `games` where `cover_path` equals it, after the delete |
+| `cover_trash` | `game_id`, `trashed_by`, `trashed_at` | the deleted id, the super admin's id from `checkSuperAdmin`, `now()` |
+| `admin_actions` | the log row | the `log_admin_game_delete` trigger, from `auth.uid()` and the old row |
+
+**Key invariants**:
+- Only the active super admin can delete a `games` row through the API; postgres and the secret key still can (the dashboard and seed scripts).
+- Every super admin game delete has exactly one `delete_game` log row holding the full old row.
+- No live game ever points at a trashed file: the cover moves only after the row is gone, and only if no other game uses it.
+
+**Security model**: the super admin gains nothing new except the button; admins lose the game delete they had over the API (admins keep deleting comments and editing games). The secret key is used in `actions.ts` only, after `checkSuperAdmin`, for the shared path count and the existing `trashCover`. No new personal data, secret, or env var.
+
+**Critical test scenarios** (delete a game):
+- Happy path (browser, local stack, 360 px and 1280 px): the super admin opens Review, taps Delete on a game with an owner, a rating, and a comment, reads "1 owner, 1 rating and 1 comment will go with it.", confirms, and the row is gone; the game is not on the shelf and its page is a 404; the cover is in `covers-trash` with a `cover_trash` row; verifies **AC-32** to **AC-35**.
+- Reviewed tab: the same works on a reviewed game; verifies **AC-32**, **AC-34**.
+- Editor: the super admin opens a game in the editor, changes its name, taps the footer Delete, confirms; the editor closes with no unsaved changes prompt and the row is gone; an admin's editor has no Delete; verifies **AC-32**.
+- Cancel: Cancel and Escape leave the game in place; verifies **AC-33**.
+- Admin view (browser): an admin sees no Delete button on either tab; verifies **AC-32**.
+- Permissions (pgTAP, new file `supabase/tests/database/15_delete_game.test.sql`): an admin, a member, a guest, and a disabled super admin each delete nothing; the super admin deletes a game and its owners, ratings, comments, top picks, wishlist entries, and tag links go; its `game_edits` row stays; verifies **AC-34**, **AC-36**.
+- Log (pgTAP): the super admin deleting a game someone else added writes one `delete_game` row; deleting a game they added also writes one; cascaded comments write none; an admin updating their own game still writes none; verifies **AC-37**.
+- Action (Vitest, stubbed clients, in `actions.test.ts`): a non super admin gets `forbidden` and no delete is sent; no row back gives `notFound`; a database error gives `error`; a shared cover path is not trashed; a failed trash still returns `ok`; verifies **AC-35**, **AC-36**, **AC-38**.
+- Already gone: deleting a game another tab just deleted closes the dialog and refreshes with no error; verifies **AC-38**.
+- Busy: while the delete runs, Cancel is off and Escape does not close the dialog; a failed delete shows the error, and reopening the dialog clears it (Vitest or browser with a slow stubbed action); verifies **AC-38**.
+- Open sheet: a sheet opened from a page loaded before the delete shows its not found state, with no crash; verifies **AC-34**.
+- Text: `/zh` shows the Chinese dialog with Chinese counts; all zero shows the "Nobody" line; a game with no cover has no cover line; verifies **AC-33**, **AC-38**.
+
+### Search on Review (amendment 2026-12-12)
+
+No database change: no migration, no new column, no RPC.
+
+**Where the search runs**: on the server, because the list is paged (30 rows, Show more up to 300) and hiding loaded rows in the browser, as the shelf does, would miss games past Show more. Decided with the user on 2026-12-12; the runner up was the shelf's browser only filter, which is instant but wrong on a long queue.
+
+**Pure rules** (`src/lib/games/review-filter.ts`, no server imports, Vitest in `review-filter.test.ts`): `ReviewPicks` (`q`, `players`, `mechanics`), `parseReviewPicks` (the shelf's `parsePicks` with only mechanics known), `reviewMatchIds` (builds the shelf's `SearchRecord`s and calls its `matchingIds`, so the rules cannot drift), `reviewPickCount`, `isReviewFiltering`, `reviewHref(tab, picks, shown?)` (the shelf's `writeQuery`, plus `tab=done` and `shown`), and `REVIEW_PLAYERS_END = 20` (the review editor's slider end).
+
+**Reads** (`src/lib/games/review.ts`): `getReviewQueue(tab, shown, picks)`. With nothing picked it is the same single read as before. With a pick, it first reads every game on the tab with small columns only (`id, name, name_zh, players_min, players_max, game_mechanics(choice:mechanics(slug))`), runs `reviewMatchIds`, and returns `{ rows: [], total: 0 }` on no match; otherwise the usual read gets `.in("id", ids)`, so order, paging, and the `total` count work unchanged. The loader reads the choice lists on both tabs now (`getEditorLists` on "To review", `getChoiceLists` on "Reviewed"), then parses the picks against the mechanic slugs, then reads the queue.
+
+**UI**:
+- `src/components/review/review-filters.tsx` (client): the search box, the Filters button, chips, Clear all, the status line, and the empty state; it wraps the server rendered rows and Show more as `children`, dimmed with `aria-busy` while a `useTransition` router replace runs. Every change calls `router.replace(reviewHref(tab, picks), { scroll: false })` from `@/i18n/navigation`. The box keeps its own text; the address catches up after 300 ms, and a returning answer to the box's own last search never overwrites what is typed.
+- `src/components/review/review-filter-panel.tsx` (client): the shelf's sheet with the players slider and mechanic chips only. It edits a draft; `ReviewFilters` applies it on close if anything changed.
+- Shared from the shelf without changing how it looks: `Group` and `SliderGroup` are now exported from `filter-panel.tsx`, the sheet classes moved to `filterSheet` in `filter-styles.ts`, and `playersLabel` from `range-label.ts`.
+- Messages: the shelf's `shelf.filter` strings are reused (sent to the browser with `review.filter`); new keys under `review.filter`:
+
+| Key | English | Chinese |
+|---|---|---|
+| `search` | Search by name | 搜索游戏名称 |
+| `apply` | Show games | 查看游戏 |
+| `matches` | {count, plural, =0 {No games match} one {# game matches} other {# games match}} | {count, plural, =0 {没有符合的游戏} other {符合 # 款游戏}} |
+| `emptyBody` | Try fewer filters or a shorter name. Only this list is searched. | 试试减少筛选条件，或缩短名称。只搜索当前列表。 |
+
+**Value sourcing** (search on Review):
+
+| Action | Value produced / displayed | Source |
+|---|---|---|
+| Review loader | the picks | `searchParams` (`q`, `players`, `mechanic`) through `parseReviewPicks`, mechanic slugs from `getChoiceLists` |
+| Review list | which games show | `reviewMatchIds` over the tab's small columns read, then `.in("id", ids)` |
+| status line | N games match | `count: "exact"` of the filtered read |
+| panel | mechanic chip names | `mechanics.name_en` / `name_zh` through `localized`, in `position` order |
+| panel | slider end | `REVIEW_PLAYERS_END` (20), or a larger `players` end from the address |
+
+**Security model**: nothing new. The extra read runs with the admin's own session under the existing public read policies, on a page that only active admins reach (AC-13). The search text never reaches SQL: it is matched in JavaScript, and only whole number ids go into the filter.
+
+**Critical test scenarios** (search on Review):
+- Pure (Vitest): names in both languages, case, and punctuation; players overlap and missing counts; mechanics any of; all three together; address parsing, unknown slugs, and the 100 character cap; `reviewHref` keeps the tab, drops `shown`, adds it for Show more; verifies **AC-40**, **AC-42**.
+- Browser (`e2e/review-search.spec.ts`, local stack, 360 px and 1280 px): typing a name in lower case without spaces finds two new games and writes `q`; a mechanic picked in the panel applies only on close and its chip removes it; `players=10-15` in the address keeps the 8 to 12 game and drops the 2 player one; no match shows the empty state and Clear all restores the list; switching tabs keeps `q`; `/zh` shows the Chinese box; no sideways scroll; verifies **AC-39** to **AC-43**, **AC-45**.
+- By hand: mark a filtered game "Looks right" and the search stays; type fast and the box is never overwritten; verifies **AC-44**.
+
 ## Build plan
 
 Ordered as Tracer Bullet (the project approach): one thin thread from the database to a saved game first, then each strand thickened.
@@ -361,6 +523,22 @@ Ordered as Tracer Bullet (the project approach): one thin thread from the databa
 21. [x] Form: `AddGameLoader` reads the lists (with the logged fallback to empty), `AddGame` and `NewGameForm` take `choices`, three groups between description and cover, slugs appended on submit, ticks kept on every non success answer. Satisfies **AC-26**, **AC-27**, **AC-31**
 22. [ ] Messages `addGame.form.groups.*` in `messages/en.json` and `messages/zh.json` (same text as the editor titles, native reader check for the Chinese), update `e2e/add-game.spec.ts` (tick one of each, save, chips on the page; 360 px no sideways scroll; `/zh`). Satisfies **AC-26**, **AC-30**, **AC-31**
 
+Delete a game (amendment 2026-12-12), still Tracer Bullet: the database rule first, then one thin thread from the button to a deleted row, then the strands.
+
+23. [x] Migration `20261212100000_super_admin_delete_game.sql`: swap the `games` delete policy to `private.is_super_admin()`, recreate `private.log_admin_action()` so `delete_game` is always logged. Regenerate `database.types.ts`. Satisfies **AC-36**, **AC-37**
+24. [x] pgTAP: new `supabase/tests/database/15_delete_game.test.sql` for every refusal, the cascades, the kept `game_edits` row, and the log rules in the critical scenarios. Update `04_admin_tools.test.sql`: the member check (lines 120 to 126) stays. The games block (lines 141 to 150) becomes "an admin deleting a game is not an error", then "Bob Game is still there", "no `delete_game` row", and "its comments are still there"; every later `admin_actions` total in the file drops by the rows this block no longer writes (the delete row; the cascaded comments never wrote any). The "super admin deletes a game that has 20 comments", "logs once", "its comments went with it", and "cascaded comment deletes add no log rows" checks move to file 15, run as a super admin. Satisfies **AC-34**, **AC-36**, **AC-37**
+25. [x] Thin thread: `checkSuperAdmin` in `member-check.ts`; `deleteGame` in `actions.ts` (no cover step yet); `canDelete` from the loader; `DeleteGameButton` with a plain title and body on the row and in the editor footer; confirm deletes and refreshes (the editor closes first). A game deleted from Review is gone from the shelf. Satisfies **AC-32**, **AC-34**, **AC-36**
+26. [x] Cover: after the delete, the shared path count and `trashCover`; Vitest for `deleteGame` (forbidden, notFound, error, shared path skipped, failed trash still `ok`). Satisfies **AC-35**, **AC-36**, **AC-38**
+27. [x] Dialog text and states: `ratings(count)` and `comments(count)` in `getReviewQueue`, the counted body built in `ReviewItem`, the cover line, the `error` prop on `ConfirmDialog`, busy spinner, already gone handling; `review.delete` messages in English and Chinese. Satisfies **AC-33**, **AC-38**
+28. [x] Browser check `e2e/review-delete.spec.ts` (local stack only, 360 px and 1280 px, makes a super admin like `e2e/community.spec.ts` and restores it): delete on both tabs, Cancel, admin sees no button, `/zh` text, no sideways scroll. Add the seed note to `supabase/AGENTS.md` (delete a seeded game for good → also remove it from `data/games.json`). Satisfies **AC-32** to **AC-35**, **AC-38**
+
+Search on Review (amendment 2026-12-12), still Tracer Bullet: the pure rules first, then the server read, then the screen.
+
+29. [x] Pure `src/lib/games/review-filter.ts` on the shelf's `parsePicks`, `matchingIds`, and `writeQuery`, with Vitest. Satisfies **AC-40**, **AC-42**
+30. [x] `getReviewQueue(tab, shown, picks)`: the small columns read and `.in("id", ids)`; the loader reads the choice lists on both tabs and parses the picks. Satisfies **AC-40**
+31. [x] `ReviewFilters` and `ReviewFilterPanel`, the shelf's `Group`, `SliderGroup`, and `filterSheet` shared; tab links and Show more keep the picks; `review.filter` messages in English and Chinese. Satisfies **AC-39**, **AC-41**, **AC-42**, **AC-43**, **AC-44**, **AC-45**
+32. [ ] Browser check `e2e/review-search.spec.ts` against the local stack at 360 px and 1280 px (written, not yet run: the running dev server points at the real project). Satisfies **AC-39** to **AC-43**, **AC-45**
+
 ## Consequences
 
 **Positive**:
@@ -381,6 +559,13 @@ Ordered as Tracer Bullet (the project approach): one thin thread from the databa
 - (Tags amendment) There is now a second `security definer` path into the link tables (the private helper). It is small and tested, but it is a rule that has to be kept in step with spec 0014 if the link tables change.
 - (Tags amendment) Members tag a game before anyone has checked it; the admin reviews and can change the tags in the editor like any other field.
 - (Tags amendment) The Add page makes three more small reads per view, uncached.
+- (Delete amendment) Plain admins can no longer delete a game, even through the API; when the super admin is away, junk waits. Specs 0002 (AC-12, AC-13) and 0016 (AC-2) are updated to match.
+- (Delete amendment) A delete cannot be undone in the app. Restoring means rebuilding the row from its `admin_actions` log entry and moving the cover back from `covers-trash` within 30 days, by hand in the dashboard; owners, ratings, and comments are not in the log and are lost.
+- (Delete amendment) Running `supabase/games-data.sql` again brings back a deleted seeded game unless you also remove it from `data/games.json`.
+- (Delete amendment) The review list reads two more embedded counts per row, on both tabs, for every admin (only the super admin uses them).
+- (Search amendment) Each search or filter change is a server round trip, so it is not as instant as the shelf's; the list dims while it reloads. A search reads every game on the tab (small columns) before the page read; fine for hundreds of games, and the API's default 1000 row cap would start to cut the "Reviewed" tab past 1000 games.
+- (Search amendment) The "Reviewed" tab now reads the three choice lists on every view (for the mechanic chips).
+- (Search amendment) The Review page and the shelf now share the filter panel pieces, so a change to the shelf's panel look changes Review too.
 - The admin not found page may stream with status 200.
 
 - Search and the own toggle share the one at a time Server Action queue, so a slow search can delay a tap by a moment.
@@ -393,7 +578,11 @@ Ordered as Tracer Bullet (the project approach): one thin thread from the databa
 
 ## Follow-up
 
-- [ ] Feature 19 (Admin tools): merging duplicates, deleting junk, and cleaning orphan cover files. (Editing game details from the Review page moved into this spec, AC-16 to AC-25.)
+- [ ] Feature 19 (Admin tools): merging duplicates and cleaning orphan cover files. (Editing game details from the Review page moved into this spec, AC-16 to AC-25; deleting a game moved in too, AC-32 to AC-38.)
+- [ ] `ConfirmDialog` now serves the community page and Review: if a third feature needs it, move it to a shared folder (for example `src/components/games/` or a new `src/components/common/`), and have `/sync` note it in `AGENTS.md`.
+- [ ] A UI to restore a deleted game (from its `admin_actions` row) if deletes turn out to be mistaken often.
+- [ ] Existing, found while building the delete (not caused by it): the Review page logs a React "unique key" warning in `EditableRow` for every viewer (it shows with the delete code taken out too). Worth a `/debug` pass.
+- [ ] Existing: `next.config.ts` allows only the `https` storage host for `next/image`, so a cover on the local stack (`http://127.0.0.1`) fails the whole Review list render. `e2e/review-delete.spec.ts` sets its cover after the page loads to avoid it; allowing `http` for a local URL would let local covers show.
 - [ ] Show categories on the shelf, home, and game sheet, and filter by category (not in this spec).
 - [ ] A UI to restore a trashed cover and to read `game_edits`.
 - [ ] Features 10 and 11 must reuse `add_game` (with `source_kind` set) and respect the unique name rule.

@@ -39,7 +39,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 16 | Top 5 favorites | Slice 6 | planned |
 | 17 | Member profile page | Slice 6 | planned |
 | 18 | Wishlist (games to conquer) | Slice 7 | planned |
-| 19 | Admin tools | Slice 8 | planned |
+| 19 | Admin tools | Slice 8 | in-progress |
 | 20 | SEO & share previews | Slice 9 | planned |
 | 25 | Move images to a bigger image host | Parked (waits for a trigger) | planned |
 
@@ -386,10 +386,22 @@ Members add games they want but nobody owns yet; the shelf can switch between ow
 
 ## Slice 8: Keep it tidy
 
-### 19. Admin tools · needs a decision
-Admins fix wrong game data, merge duplicate games, remove bad comments, and manage members.
-**Done when:** an admin can edit or merge games, remove comments, and disable a member; normal members cannot reach any of it.
-- [ ] Design it (spec): `/architect admin tools`
+### 19. Admin tools · in-progress
+Admins fix wrong game data, merge duplicate games, remove bad comments, and manage members. First piece: the super admin deletes a junk or duplicate game, cover and all, from the Review page.
+**Done when:** an admin can edit or merge games, remove comments, and disable a member; the super admin can delete a game from Review with a confirm that shows what goes with it; normal members cannot reach any of it.
+- [ ] Design it (spec): `/architect admin tools` (still owed for merging duplicates and orphan cover cleanup; deleting a game is designed in spec 0013, AC-32 to AC-38)
+- [x] Build it: `/develop delete a game`
+  - [x] Database: super admin only delete policy, always log deletes, pgTAP file 15 and the file 04 update (AC-34, 36, 37)
+  - [x] Thin thread: `checkSuperAdmin`, `deleteGame`, Delete button and dialog on both tabs, row gone after confirm (AC-32, 34, 36)
+  - [x] Cover to the recycle bin, counted dialog text in both languages, busy and error states (AC-33, 35, 38)
+  - [x] Browser check at 360 and 1280, seed note in `supabase/AGENTS.md` (AC-32 to 35, 38)
+- [ ] Build it: `/develop search on review` (name, players, and mechanics, over the whole tab)
+  - [x] Pure rules on the shelf's matching, with Vitest (AC-40, 42)
+  - [x] Server read over the whole tab, choice lists on both tabs (AC-40)
+  - [x] Search box, Filters panel, chips, empty state, both languages (AC-39, 41 to 45)
+  - [ ] Run `e2e/review-search.spec.ts` against the local stack at 360 and 1280 (AC-39 to 43, 45)
+
+Spec [0013](../specs/0013-add-game-i-own/index.md) (delete a game amendment, AC-32 to AC-38; search on Review amendment, AC-39 to AC-45) · code in `src/app/[locale]/admin/review/actions.ts`, `src/components/review/`, `src/lib/games/review-filter.ts`
 
 ## Slice 9: Be found
 

@@ -14,3 +14,7 @@ export const pickChip = `${chip} border-border bg-secondary text-secondary-foreg
 
 /** A choice that can be switched on and off, styled from `aria-pressed`. */
 export const toggleChip = `${chip} min-w-11 justify-center border-input bg-card aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground`;
+
+/** The filters panel: a bottom sheet on phones and a side panel from `md`. */
+export const filterSheet =
+  "fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col rounded-t-[28px] bg-card text-card-foreground outline-none data-ending-style:translate-y-full data-starting-style:translate-y-full motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out md:inset-y-0 md:left-auto md:max-h-none md:w-105 md:rounded-t-none md:rounded-l-[28px] md:data-ending-style:translate-x-full md:data-ending-style:translate-y-0 md:data-starting-style:translate-x-full md:data-starting-style:translate-y-0";

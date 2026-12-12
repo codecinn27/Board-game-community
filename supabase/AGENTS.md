@@ -35,6 +35,8 @@ supabase db push      # apply new migrations to the linked real project
 - Test files 01 to 04 clear `games` and `auth.users` inside their transaction, so they pass on a seeded database. The rollback restores the seed data.
 - `supabase test db` and `supabase status` fail with a Docker error when Docker Desktop is not running. Start it first.
 - The `supabase` CLI is linked to the real project (Board-game-community). `db push` changes that project, so check `supabase migration list` first.
+- `games-data.sql` inserts any game in `data/games.json` that is missing, so running it again brings back a seeded game the super admin deleted on the Review page (spec 0013 amendment). To delete a seeded game for good, also remove it from `data/games.json`.
+- Only the active super admin can delete a game (policy "super admin deletes any game"); the admin log keeps every delete with the full old row, which is what a game is restored from by hand.
 
 ## Cover recycle bin purge (spec 0013 amendment)
 

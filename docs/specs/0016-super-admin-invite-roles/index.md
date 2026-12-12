@@ -3,6 +3,10 @@
 **Date**: 2026-11-30
 **Status**: Accepted
 
+## Update: 2026-12-12
+
+- Deleting a game is now the super admin's alone (spec 0013 amendment, AC-32 to AC-38): a Delete button on the Review page, and the database policy narrowed from admins to the super admin. AC-2 is changed to match.
+
 ## Summary
 
 One person, the super admin, can change or remove the invite code and choose who is an admin, from a page in the app. The code moves from a Vercel setting into the database, so changing it needs no redeploy. Removing the code opens joining to everyone. Admins can see and share the code, but cannot change it.
@@ -17,7 +21,7 @@ One person, the super admin, can change or remove the invite code and choose who
 
 **Acceptance criteria**:
 - **AC-1**: The super admin is set or changed only in Supabase (SQL or the dashboard). At most one account holds the role. Nothing in the app can give or take it.
-- **AC-2**: The super admin can do everything an admin can (Review tab, review and edit games, delete comments and games).
+- **AC-2**: The super admin can do everything an admin can (Review tab, review and edit games, delete comments). Deleting a game is the super admin's alone, from the Review page (spec 0013 AC-32 to AC-38, added 2026-12-12).
 - **AC-3**: Admins and the super admin reach `/admin/community` from a link on `/me`. Guests, members, and disabled accounts cannot see the page, the link, or the code.
 - **AC-4**: The page shows the current code with a Copy code and a Copy join link button, or says "Open to everyone" when there is no code.
 - **AC-5**: A join link opens the invite code step with the code already filled in. The person still passes the security check and presses Continue.

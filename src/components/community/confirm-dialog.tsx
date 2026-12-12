@@ -21,6 +21,8 @@ type ConfirmDialogProps = {
   busy: boolean;
   /** Red confirm button, for a step that takes something away. */
   danger?: boolean;
+  /** A failure to show above the buttons (the Review delete, spec 0013 AC-38). */
+  error?: string | undefined;
   onConfirm: () => void;
 };
 
@@ -33,6 +35,7 @@ export function ConfirmDialog({
   cancelLabel,
   busy,
   danger = false,
+  error,
   onConfirm,
 }: ConfirmDialogProps) {
   return (
@@ -44,11 +47,17 @@ export function ConfirmDialog({
           </DialogTitle>
           <DialogDescription>{body}</DialogDescription>
         </DialogHeader>
+        {error === undefined ? null : (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <DialogFooter>
           <Button
             type="button"
             variant="outline"
             className="h-11 px-4"
+            disabled={busy}
             onClick={() => onOpenChange(false)}
           >
             {cancelLabel}
