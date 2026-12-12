@@ -6,7 +6,7 @@ One high level sentence per feature built each day, newest first. Written from t
 
 - Add a game I own: the manual Add form now offers game feel, theme, and mechanics, saved with the new game (spec 0013).
 - User location: built spec 0019 on the local database: a tick "I live in Malaysia" with a short state list or a country search, a gate on member pages and the Own button, locations beside owners for members; the real database push is still to do.
-- Batch update games: designed spec 0023, a key protected Postman API that overwrites sent details, tags, and covers on games picked by id and sends changed games back to To review, plus a details endpoint for the ChatGPT prompt; not built yet.
+- Batch update games: designed spec 0023, a key protected Postman API that overwrites sent details, tags, and covers on games picked by id and sends changed games back to To review, plus a details endpoint for the ChatGPT prompt; built and checked against the local database (guide, ChatGPT prompt, update workbench, and Postman requests are in docs/automation/002-Batch Update Games; the real project still needs the migration pushed).
 - Admin tools: built a super admin Delete button on the Review page (rows and editor) that removes a game and moves its cover to the recycle bin (spec 0013, browser checked at both sizes; the real database push is still to do), and a shelf style search on Review by name, players, and mechanics over the whole list (browser check written, not yet run).
 
 ## 2026-12-11

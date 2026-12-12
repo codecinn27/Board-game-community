@@ -323,12 +323,12 @@ Spec [0020](../specs/0020-batch-add-games/index.md) · code in `src/lib/games/ba
 You pull the current details of games with gaps, ChatGPT writes the fixes, and Postman sends up to 10 games per request to a key protected update API that matches each game by id. Only the keys you send change (text, numbers, feel, theme and mechanic tags, and the cover), and every game that really changed goes back to To review.
 **Done when:** Postman can pull game details with the batch key, send an update batch and get a result per game, sent values overwrite while left out ones stay, unknown slugs warn without wiping a group, a replaced cover's old file goes to the recycle bin, changed games land on To review with a history row, unchanged games stay reviewed, dry run saves nothing, and the guide holds the ChatGPT prompt and the update workbench.
 - [x] Design it (spec): `/architect batch update games`
-- [ ] Build it: `/develop batch update games`
-  - [ ] Database: `batch_update_game` with pgTAP file 16 (AC-5, 6, 9 to 11, 14)
-  - [ ] Update API thread: route, parser, runner with cover upload and recycle bin, dry run, cache, logs (AC-1 to 4, 6 to 9, 12 to 16)
-  - [ ] Details endpoint with the `ids` and `missing` filters (AC-1, 17)
-  - [ ] Local end to end check, then the guide, ChatGPT prompt, update workbench, and Postman requests (AC-11, 12, 18, 19)
-Spec [0023](../specs/0023-batch-update-games/index.md) · code in `src/lib/games/batch-update*.ts`, `src/app/api/v1/games/`, `docs/automation/002-Batch Update Games/`
+- [x] Build it: `/develop batch update games`
+  - [x] Database: `batch_update_game` with pgTAP file 17 (AC-5, 6, 9 to 11, 14)
+  - [x] Update API thread: route, parser, runner with cover upload and recycle bin, dry run, cache, logs (AC-1 to 4, 6 to 9, 12 to 16)
+  - [x] Details endpoint with the `ids` and `missing` filters (AC-1, 17)
+  - [x] Local end to end check, then the guide, ChatGPT prompt, update workbench, and Postman requests (AC-11, 12, 18, 19)
+Spec [0023](../specs/0023-batch-update-games/index.md) · code in `src/lib/games/batch-update*.ts`, `src/lib/games/details-export.ts`, `src/lib/games/cover-trash.ts`, `src/app/api/v1/games/`, `supabase/migrations/20261213100000_batch_update_game.sql`, `docs/automation/002-Batch Update Games/`
 
 ## Next: Hear from members
 

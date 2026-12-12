@@ -70,7 +70,7 @@ function logFailure(index: number, error: BatchErrorCode, code?: string) {
   );
 }
 
-function codeOf(error: unknown): string | undefined {
+export function codeOf(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null) return undefined;
   const source = error as {
     code?: unknown;
@@ -177,7 +177,7 @@ export function isNameTaken(error: unknown): boolean {
  * name moves on to `-2`, `-3` and so on, and a game with no slug or no free
  * name gets a random id. Answers the path used, or the error code.
  */
-async function uploadCover(
+export async function uploadCover(
   admin: AdminClient,
   cover: NonNullable<BatchGame["cover"]>,
   slug: string | null,
@@ -216,7 +216,11 @@ type Memory = {
   namesZh: Set<string>;
 };
 
-async function removeFile(admin: AdminClient, path: string, index: number) {
+export async function removeFile(
+  admin: AdminClient,
+  path: string,
+  index: number,
+) {
   try {
     const { error } = await admin.storage.from(BUCKET).remove([path]);
     if (error) {

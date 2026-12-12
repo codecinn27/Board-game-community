@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "Board game shelf: batch add",
-    "description": "Batch add games (spec 0020). Guide: docs/automation/001-Batch Add Games/. Bodies come from batch-add-workbench.html; the pre-request script checks them and sets dry_run from the environment.",
+    "name": "Board game shelf: batch add and update",
+    "description": "Batch add games (spec 0020). Guide: docs/automation/001-Batch Add Games/. Bodies come from batch-add-workbench.html; the pre-request script checks them and sets dry_run from the environment. Update games (spec 0023): requests 3 and 4, guide in docs/automation/002-Batch Update Games/.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -213,6 +213,226 @@
         "body": {
           "mode": "raw",
           "raw": "{\n  \"email\": \"{{email_ian_hee}}\",\n  \"dry_run\": {{dry_run}},\n  \"games\": [\n    {\n      \"no\": 1,\n      \"name\": \"Replace this whole body with one from step 4 of the workbench\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "3. Game details (for the ChatGPT prompt)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Game details (spec 0023): pulls the current details for the ChatGPT prompt.",
+              "const code = pm.response.code;",
+              "const hints = {",
+              "  401: \"Wrong key: batch_api_key must equal BATCH_API_KEY on the server.\",",
+              "  404: \"No such route: this server does not have the update API deployed yet.\",",
+              "  400: \"Bad ids or missing value: read the message in the response.\",",
+              "  503: \"The API is off: BATCH_API_KEY is unset or shorter than 32 characters on the server.\",",
+              "};",
+              "pm.test(\"HTTP 200\", () => pm.expect(code).to.eql(200));",
+              "if (code !== 200) {",
+              "  console.warn(hints[code] || \"Unexpected answer.\", pm.response.text());",
+              "} else {",
+              "  const games = pm.response.json().games;",
+              "  console.log(games.length + \" game(s). Copy the JSON below into step 1 of batch-update-workbench.html:\");",
+              "  console.log(JSON.stringify(games));",
+              "  const rows = games.map((g) => ({",
+              "    id: g.game_id, name: g.name, zh: g.name_zh || \"\", reviewed: g.reviewed ? \"yes\" : \"no\",",
+              "    gaps: [",
+              "      !g.name_zh && \"name_zh\", !g.description && \"description\", !g.description_zh && \"description_zh\",",
+              "      (g.players_min === null || g.players_max === null) && \"players\",",
+              "      (g.play_time_min === null || g.play_time_max === null) && \"play_time\",",
+              "      g.feels.length === 0 && \"feels\", g.mechanics.length === 0 && \"mechanics\", !g.has_cover && \"cover\",",
+              "    ].filter(Boolean).join(\", \"),",
+              "  }));",
+              "  pm.visualizer.set(`",
+              "    <style>body{font-family:system-ui,sans-serif;font-size:13px}table{border-collapse:collapse;width:100%}",
+              "    th,td{border-bottom:1px solid #ddd;padding:6px;text-align:left;vertical-align:top}</style>",
+              "    <p><b>{{rows.length}}</b> game(s)</p>",
+              "    <table><tr><th>ID</th><th>Name</th><th>Chinese name</th><th>Reviewed</th><th>Gaps</th></tr>",
+              "    {{#each rows}}<tr><td>{{id}}</td><td>{{name}}</td><td>{{zh}}</td><td>{{reviewed}}</td><td>{{gaps}}</td></tr>{{/each}}",
+              "    </table>`, { rows });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/games/details?missing=true",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "games",
+            "details"
+          ],
+          "query": [
+            {
+              "key": "missing",
+              "value": "true",
+              "description": "true keeps only games with a gap; false or remove it for every game"
+            },
+            {
+              "key": "ids",
+              "value": "1,2,3",
+              "disabled": true,
+              "description": "Optional: only these game ids (up to 200)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "4. Batch update games",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Batch update games: checks the pasted body before it is sent (spec 0023).",
+              "// The body holds \"dry_run\": {{dry_run}}; Postman fills it from the environment.",
+              "// The covers are already base64 WebP (or JPEG) made by batch-update-workbench.html (Postman cannot read or shrink files).",
+              "const MAX_GAMES = 10;",
+              "const MAX_COVER_BYTES = 153600;",
+              "",
+              "const original = (pm.request.body && pm.request.body.raw) || \"\";",
+              "const raw = pm.variables.replaceIn(original);",
+              "",
+              "// dry_run must be true or false: the body only becomes valid JSON once {{dry_run}} is filled in.",
+              "const dryRunText = String(pm.variables.get(\"dry_run\") ?? \"\").trim().toLowerCase();",
+              "if (dryRunText !== \"true\" && dryRunText !== \"false\") {",
+              "  throw new Error('Set dry_run in the environment to true or false (found \"' + dryRunText + '\").');",
+              "}",
+              "const dryRun = dryRunText === \"true\";",
+              "",
+              "if (!pm.variables.get(\"batch_api_key\")) {",
+              "  throw new Error(\"Set batch_api_key in the environment (the same value as BATCH_API_KEY on the server).\");",
+              "}",
+              "",
+              "let body;",
+              "try {",
+              "  body = JSON.parse(raw);",
+              "} catch (e) {",
+              "  throw new Error(\"The body is not JSON. Paste a body from step 4 of the update workbench.\");",
+              "}",
+              "if (!body || typeof body !== \"object\" || Array.isArray(body)) {",
+              "  throw new Error(\"The body must be a JSON object.\");",
+              "}",
+              "",
+              "const games = Array.isArray(body.games) ? body.games : [];",
+              "if (games.length < 1 || games.length > MAX_GAMES) {",
+              "  throw new Error(`games must hold 1 to ${MAX_GAMES} entries (found ${games.length}).`);",
+              "}",
+              "",
+              "const seen = new Set();",
+              "games.forEach((game, i) => {",
+              "  const label = `Game ${i + 1} (game_id ${game && game.game_id})`;",
+              "  const id = Number(game && game.game_id);",
+              "  if (!Number.isInteger(id) || id < 1) throw new Error(`${label}: game_id is missing or not a whole number.`);",
+              "  if (seen.has(id)) throw new Error(`${label}: game_id appears twice in this body.`);",
+              "  seen.add(id);",
+              "  if (game.cover_base64) {",
+              "    const clean = String(game.cover_base64).replace(/^data:image\\/[a-z0-9.+-]+;base64,/i, \"\").replace(/\\s+/g, \"\");",
+              "    const padding = clean.endsWith(\"==\") ? 2 : clean.endsWith(\"=\") ? 1 : 0;",
+              "    const bytes = (clean.length / 4) * 3 - padding;",
+              "    if (!clean.startsWith(\"/9j/\") && !clean.startsWith(\"UklGR\")) {",
+              "      throw new Error(`${label}: the cover is not JPEG or WebP. Run it through the workbench.`);",
+              "    }",
+              "    if (bytes > MAX_COVER_BYTES) throw new Error(`${label}: the cover is ${Math.round(bytes / 1024)} KB, over 150 KB.`);",
+              "  }",
+              "});",
+              "",
+              "// The environment decides, even when an older body has a literal true or false.",
+              "body.dry_run = dryRun;",
+              "",
+              "pm.request.body.update({ mode: \"raw\", raw: JSON.stringify(body), options: { raw: { language: \"json\" } } });",
+              "pm.variables.set(\"sent_ids\", JSON.stringify(games.map((g) => Number(g.game_id))));",
+              "console.log(`${dryRun ? \"DRY RUN\" : \"REAL RUN\"} → ${pm.variables.get(\"base_url\")}: ${games.length} game(s)`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Batch update games: explains errors and shows a results table (Visualize tab).",
+              "const code = pm.response.code;",
+              "const hints = {",
+              "  400: \"The body shape is wrong: read the message below.\",",
+              "  401: \"Wrong key: batch_api_key must equal BATCH_API_KEY on the server.\",",
+              "  404: \"No such route: this server does not have the update API deployed yet.\",",
+              "  405: \"Use POST.\",",
+              "  413: \"The body is over 4 MB: split it into smaller batches.\",",
+              "  503: \"The API is off: BATCH_API_KEY is unset or shorter than 32 characters on the server.\",",
+              "};",
+              "pm.test(\"HTTP 200\", () => pm.expect(code).to.eql(200));",
+              "",
+              "if (code !== 200) {",
+              "  console.warn(hints[code] || \"Unexpected answer.\", pm.response.text());",
+              "} else {",
+              "  const res = pm.response.json();",
+              "  const base = pm.variables.get(\"base_url\");",
+              "  pm.test(\"No game failed\", () => pm.expect(res.summary.failed).to.eql(0));",
+              "",
+              "  const rows = res.results.map((r) => ({",
+              "    index: r.index + 1,",
+              "    id: r.game_id ?? \"\",",
+              "    name: r.name,",
+              "    status: r.status,",
+              "    changed: (r.changed || []).join(\", \"),",
+              "    link: r.game_id && !res.dry_run ? `${base}/en/games/${r.game_id}` : \"\",",
+              "    error: r.error ? r.error + (r.fields ? \" \" + JSON.stringify(r.fields) : \"\") + (r.existing_game_id ? \" (game \" + r.existing_game_id + \")\" : \"\") : \"\",",
+              "    warnings: (r.warnings || []).map((w) => w.code + (w.slugs ? \": \" + w.slugs.join(\", \") : \"\") + (w.group ? \": \" + w.group : \"\")).join(\"; \"),",
+              "  }));",
+              "",
+              "  console.log(`${res.dry_run ? \"DRY RUN\" : \"REAL RUN\"} updated=${res.summary.updated} unchanged=${res.summary.unchanged} failed=${res.summary.failed}`);",
+              "  rows.filter((r) => r.warnings).forEach((r) => console.warn(`game ${r.id} warnings: ${r.warnings}`));",
+              "",
+              "  const template = `",
+              "    <style>",
+              "      body{font-family:system-ui,sans-serif;font-size:13px} table{border-collapse:collapse;width:100%}",
+              "      th,td{border-bottom:1px solid #ddd;padding:6px;text-align:left;vertical-align:top}",
+              "      .updated{color:#2f7d4f;font-weight:600} .unchanged{color:#6f675e} .failed{color:#b3261e;font-weight:600}",
+              "    </style>",
+              "    <p><b>{{mode}}</b> · updated {{s.updated}} · unchanged {{s.unchanged}} · failed {{s.failed}}</p>",
+              "    <table><tr><th>#</th><th>Game</th><th>Name</th><th>Status</th><th>Changed</th><th>Error</th><th>Warnings</th></tr>",
+              "    {{#each rows}}<tr><td>{{index}}</td><td>{{#if link}}<a href=\"{{link}}\">{{id}}</a>{{else}}{{id}}{{/if}}</td><td>{{name}}</td>",
+              "    <td class=\"{{status}}\">{{status}}</td><td>{{changed}}</td><td>{{error}}</td><td>{{warnings}}</td></tr>{{/each}}",
+              "    </table>",
+              "    <p>Updated games are now on the To review tab of /admin/review.</p>`;",
+              "  pm.visualizer.set(template, { mode: res.dry_run ? \"DRY RUN\" : \"REAL RUN\", s: res.summary, rows });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/games/batch-update",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dry_run\": {{dry_run}},\n  \"games\": [\n    {\n      \"game_id\": 1,\n      \"description_zh\": \"Replace this whole body with one from step 4 of the update workbench\"\n    }\n  ]\n}",
           "options": {
             "raw": {
               "language": "json"
