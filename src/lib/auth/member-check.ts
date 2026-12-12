@@ -34,6 +34,32 @@ export async function checkAdmin(supabase: Client): Promise<AdminCheck> {
   return { status: "forbidden" };
 }
 
+export type SuperAdminCheck =
+  | { status: "guest" }
+  | { status: "forbidden" }
+  | { status: "superAdmin"; id: string };
+
+/**
+ * Whether the caller is the active super admin (spec 0013 amendment, AC-36),
+ * read the same way as `checkAdmin`. The database policy checks it again.
+ */
+export async function checkSuperAdmin(
+  supabase: Client,
+): Promise<SuperAdminCheck> {
+  const { data } = await supabase.auth.getClaims();
+  const id = data?.claims.sub;
+  if (!id) return { status: "guest" };
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role, status")
+    .eq("id", id)
+    .maybeSingle();
+  if (profile?.role === "super_admin" && profile.status === "active") {
+    return { status: "superAdmin", id };
+  }
+  return { status: "forbidden" };
+}
+
 /**
  * Who is calling a Server Action, from the verified claims and the member's
  * own profile row (never user editable metadata). A missing profile counts as

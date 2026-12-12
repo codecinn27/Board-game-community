@@ -6,6 +6,13 @@ import {
   type EditorLists,
   type EditorMember,
 } from "./edit-game";
+import {
+  EMPTY_REVIEW_PICKS,
+  isReviewFiltering,
+  reviewMatchIds,
+  type ReviewPicks,
+  type ReviewSearchRow,
+} from "./review-filter";
 import { REVIEW_MAX_SHOWN, type ReviewTab } from "./review-params";
 import { type PromptGame } from "./tagging-prompt";
 
@@ -35,24 +42,66 @@ export type ReviewRow = {
   addedVia: "app" | "batch";
   /** The form's email when no account matched; gone once reviewed. */
   submittedEmail: string | null;
+  /** For the super admin's delete dialog (spec 0013 amendment, AC-33). */
+  ratingCount: number;
+  commentCount: number;
 };
 
 export type ReviewQueue = { rows: ReviewRow[]; total: number };
 
 // A literal string, so the client can type the embedded rows.
 const COLUMNS =
-  "id, name, name_zh, description, description_zh, players_min, players_max, play_time_min, play_time_max, cover_path, cover_tint, created_at, reviewed_at, added_via, game_batch_submissions(email), game_feels(feel_id), game_themes(theme_id), game_mechanics(mechanic_id), game_owners(member_id, member:profiles!game_owners_member_id_fkey(display_name, status)), adder:profiles!games_added_by_fkey(display_name), reviewer:profiles!games_reviewed_by_fkey(display_name)" as const;
+  "id, name, name_zh, description, description_zh, players_min, players_max, play_time_min, play_time_max, cover_path, cover_tint, created_at, reviewed_at, added_via, game_batch_submissions(email), game_feels(feel_id), game_themes(theme_id), game_mechanics(mechanic_id), game_owners(member_id, member:profiles!game_owners_member_id_fkey(display_name, status)), adder:profiles!games_added_by_fkey(display_name), reviewer:profiles!games_reviewed_by_fkey(display_name), ratings(count), comments(count)" as const;
+
+/**
+ * The names, player counts, and mechanic slugs of every game on one tab, for
+ * the Review search (spec 0013, AC-40). Small columns only; read with the
+ * admin's own session, never cached.
+ */
+async function getReviewSearchRows(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  tab: ReviewTab,
+): Promise<ReviewSearchRow[]> {
+  const base = supabase
+    .from("games")
+    .select(
+      "id, name, name_zh, players_min, players_max, game_mechanics(choice:mechanics(slug))",
+    );
+  const { data, error } = await (tab === "todo"
+    ? base.is("reviewed_at", null)
+    : base.not("reviewed_at", "is", null));
+  if (error) throw error;
+  return data.map((row) => ({
+    id: row.id,
+    name: row.name,
+    nameZh: row.name_zh,
+    playersMin: row.players_min,
+    playersMax: row.players_max,
+    mechanics: row.game_mechanics.flatMap((link) =>
+      link.choice === null ? [] : [link.choice.slug],
+    ),
+  }));
+}
 
 /**
  * One page of the review lists, read with the admin's own session and never
  * cached (spec 0013, AC-14). `shown` rows from the top; `total` drives Show more.
+ * With a search or filter picked, the whole tab is matched first, then paged,
+ * so `total` counts the matches (AC-40).
  */
 export async function getReviewQueue(
   tab: ReviewTab,
   shown: number,
+  picks: ReviewPicks = EMPTY_REVIEW_PICKS,
 ): Promise<ReviewQueue> {
   const supabase = await createClient();
-  const base = supabase.from("games").select(COLUMNS, { count: "exact" });
+  let ids: number[] | null = null;
+  if (isReviewFiltering(picks)) {
+    ids = reviewMatchIds(await getReviewSearchRows(supabase, tab), picks);
+    if (ids.length === 0) return { rows: [], total: 0 };
+  }
+  const select = supabase.from("games").select(COLUMNS, { count: "exact" });
+  const base = ids === null ? select : select.in("id", ids);
   const query =
     tab === "todo"
       ? base
@@ -101,6 +150,8 @@ export async function getReviewQueue(
       reviewedBy: reviewer?.display_name ?? null,
       addedVia: row.added_via,
       submittedEmail: row.game_batch_submissions?.email ?? null,
+      ratingCount: row.ratings[0]?.count ?? 0,
+      commentCount: row.comments[0]?.count ?? 0,
     };
   });
   return { rows, total: count ?? rows.length };

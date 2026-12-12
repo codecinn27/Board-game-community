@@ -1,6 +1,6 @@
 "use server";
 
-import { checkAdmin } from "@/lib/auth/member-check";
+import { checkAdmin, checkSuperAdmin } from "@/lib/auth/member-check";
 import { field } from "@/lib/auth/validation";
 import { revalidateGames } from "@/lib/games/cache";
 import { COVER_MAX_BYTES, coverKind, isTint } from "@/lib/games/cover-image";
@@ -335,5 +335,60 @@ export async function saveGame(data: FormData): Promise<SaveGameResult> {
       status: "error",
       debug: logFailure("backend", "saveGame unexpected", error),
     };
+  }
+}
+
+// Delete a game (spec 0013 amendment, AC-34 to AC-38) ------------------------------
+
+export type DeleteGameResult =
+  | { status: "ok" }
+  /** Already gone (another tab), or an id that cannot be a game. */
+  | { status: "notFound" }
+  | { status: "forbidden" }
+  | { status: "error" };
+
+/**
+ * Deletes a game for the super admin. The row goes first, with the super admin's
+ * own session under row level security (the cascades take its owners, ratings,
+ * comments, and links); then its cover moves to the recycle bin, unless another
+ * game still points at the same file. A failed move never undoes the delete.
+ */
+export async function deleteGame(gameId: number): Promise<DeleteGameResult> {
+  if (!Number.isInteger(gameId) || gameId <= 0) return { status: "notFound" };
+  try {
+    const supabase = await createClient();
+    const caller = await checkSuperAdmin(supabase);
+    if (caller.status !== "superAdmin") return { status: "forbidden" };
+
+    const { data: deleted, error } = await supabase
+      .from("games")
+      .delete()
+      .eq("id", gameId)
+      .select("id, cover_path")
+      .maybeSingle();
+    if (error) {
+      logFailure("database", "delete game", error);
+      return { status: "error" };
+    }
+    if (deleted === null) return { status: "notFound" };
+    revalidateGames();
+
+    const path = deleted.cover_path;
+    if (path !== null) {
+      const { count, error: countError } = await createAdminClient()
+        .from("games")
+        .select("id", { count: "exact", head: true })
+        .eq("cover_path", path);
+      if (countError) {
+        // Unsure whether another game uses it: leave the file where it is.
+        logFailure("database", "count games sharing a cover", countError);
+      } else if (count === 0) {
+        await trashCover(path, gameId, caller.id);
+      }
+    }
+    return { status: "ok" };
+  } catch (error) {
+    logFailure("backend", "deleteGame unexpected", error);
+    return { status: "error" };
   }
 }

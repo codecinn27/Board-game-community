@@ -543,6 +543,12 @@
       "field": "AI tagging prompt"
     },
     "showMore": "Show more",
+    "filter": {
+      "search": "Search by name",
+      "apply": "Show games",
+      "matches": "{count, plural, =0 {No games match} one {# game matches} other {# games match}}",
+      "emptyBody": "Try fewer filters or a shorter name. Only this list is searched."
+    },
     "row": {
       "players": "Players",
       "minutes": "Minutes",
@@ -556,6 +562,20 @@
       "looksRight": "Looks right",
       "notReviewed": "Mark as not reviewed",
       "actionError": "Could not save. Try again."
+    },
+    "delete": {
+      "button": "Delete",
+      "title": "Delete {name} for good?",
+      "owners": "{count, plural, one {# owner} other {# owners}}",
+      "ratings": "{count, plural, one {# rating} other {# ratings}}",
+      "comments": "{count, plural, one {# comment} other {# comments}}",
+      "goes": "{list} will go with it.",
+      "nothing": "Nobody owns, rated, or commented on it.",
+      "alsoGoes": "Its top picks, wishlist entries, and tags go too.",
+      "cover": "The cover goes to the recycle bin for 30 days.",
+      "confirm": "Delete",
+      "cancel": "Cancel",
+      "error": "Could not delete. Try again."
     },
     "editor": {
       "open": "Edit {name}",

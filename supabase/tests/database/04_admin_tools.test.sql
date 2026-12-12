@@ -138,16 +138,18 @@ select throws_ok($$ select public.admin_set_member_status('00000000-0000-0000-00
   '42501', null, 'AC-6: a disabled admin cannot change a status');
 
 -- AC-13: games ------------------------------------------------------------------------------
+-- Since spec 0013 AC-36 only the super admin deletes a game; the delete, cascade,
+-- and log checks for it live in 15_delete_game.test.sql.
 select tests.act_as('00000000-0000-0000-0000-00000000000a');
 select lives_ok($$ delete from public.games where name = 'Bob Game' $$,
-  'AC-12: an admin deletes a game that has 20 comments');
+  'AC-12: an admin deleting a game is not an error');
 select tests.reset();
-select is((select count(*)::int from public.admin_actions where action = 'delete_game'), 1,
-  'AC-13: deleting a game logs once');
-select is((select count(*)::int from public.comments where body like 'bulk %'), 0,
-  'AC-15: the game''s comments went with it');
-select is((select count(*)::int from public.admin_actions), 2,
-  'AC-13: cascaded comment deletes add no log rows');
+select is((select count(*)::int from public.games where name = 'Bob Game'), 1,
+  'AC-12: an admin cannot delete a game (spec 0013 AC-36)');
+select is((select count(*)::int from public.admin_actions where action = 'delete_game'), 0,
+  'AC-13: a delete that removed nothing writes no log row');
+select is((select count(*)::int from public.comments where body like 'bulk %'), 20,
+  'AC-15: the game''s comments are still there');
 
 select tests.act_as('00000000-0000-0000-0000-00000000000a');
 select lives_ok($$ update public.games set description = 'mine' where name = 'Alice Game' $$,

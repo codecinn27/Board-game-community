@@ -3,6 +3,11 @@
 **Date**: 2026-10-23
 **Status**: Accepted
 
+## Update: 2026-12-12
+
+- Deleting a game is now for the active super admin only, not every admin (spec 0013 amendment, AC-36). AC-12 and AC-13 below are changed to match.
+- Every game delete is logged, even one the super admin added (spec 0013 AC-37).
+
 ## Summary
 
 All shared data lives in eight Postgres tables on Supabase, with row level security (rules inside the database that decide who can read or change each row). A game is stored once, and a join table records who owns it, so many members can own the same game without duplicates. Anyone can read; only active signed in members can write their own rows; admins can fix shared data and every admin action is logged. Counts, averages, and "owned or wanted" are worked out when read, never stored.
@@ -28,8 +33,8 @@ All shared data lives in eight Postgres tables on Supabase, with row level secur
 - **AC-9**: `top_picks` holds positions 1 to 5 per member, never the same game twice. Saving a new order of up to five games runs in one transaction without a constraint error.
 - **AC-10**: Deleting an account removes that member's profile, ownership, ratings, comments, top picks, wishlist entries, and avatar files. Games they added remain with `added_by` set to null. The avatar files are removed before the user is deleted, so a failed removal can be retried.
 - **AC-11**: Signing up creates a `profiles` row with `display_name` taken from the Google name, else the email part before `@`, capped at 40 characters. Display names need not be unique and are editable by the owner.
-- **AC-12**: Only the member in `added_by` or an admin can update a game. A non admin cannot change `added_by`, `source_kind`, `source_provider`, `source_id`, `source_url`, or `cover_path` (the server writes covers). Only admins can delete a game.
-- **AC-13**: An admin can delete any comment, update or delete any game, and set another member's `status`. Each such action on another member's row writes exactly one `admin_actions` row, written by database triggers (not by the caller). An admin editing their own row writes no log row. Deleting a game logs once, not once per cascaded comment. Only admins can read the table, and no role can insert, update, or delete rows directly.
+- **AC-12**: Only the member in `added_by` or an admin can update a game. A non admin cannot change `added_by`, `source_kind`, `source_provider`, `source_id`, `source_url`, or `cover_path` (the server writes covers). Only the active super admin can delete a game (changed 2026-12-12 by spec 0013 AC-36; it was any admin).
+- **AC-13**: An admin can delete any comment, update any game, and set another member's `status`; only the super admin can delete a game (spec 0013 AC-36). Each such action on another member's row writes exactly one `admin_actions` row, written by database triggers (not by the caller). An admin editing their own row writes no log row; a game delete is always logged, even of the super admin's own game (spec 0013 AC-37). Deleting a game logs once, not once per cascaded comment. Only admins can read the table, and no role can insert, update, or delete rows directly.
 - **AC-14**: `game_stats` returns every `games` column plus: `owner_count`, `wishlist_count`, `rating_count`, `avg_time_to_learn`, `avg_luck`, `avg_strategy`, `avg_entertainment`, `avg_recommendation` (each rounded to one decimal, null when there are no ratings), and `best_players_mode` (the most voted number, ties go to the lowest, null when unrated). Counts are not inflated by joins. Nothing in it is stored.
 - **AC-15**: Every table that points at a game does so through a `game_id` foreign key with a delete cascade and a known unique rule, so feature 19 can merge two games by re-pointing rows without a schema change. `admin_actions.target_id` is text, not a foreign key, and is excluded.
 

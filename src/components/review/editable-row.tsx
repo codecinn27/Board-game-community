@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState, type MouseEvent, type ReactNode } from "react";
 import { SheetLink } from "@/components/game-sheet/sheet-link";
 import { type EditorGame, type EditorLists } from "@/lib/games/edit-game";
+import { type DeleteGameLabels } from "./delete-game-button";
 import { ReviewEditor } from "./review-editor";
 
 type EditableRowProps = {
@@ -16,8 +17,10 @@ type EditableRowProps = {
   cover: ReactNode;
   /** The server rendered facts under the name (players, who added it). */
   meta: ReactNode;
-  /** The server rendered "Looks right" button. */
+  /** The server rendered "Looks right" button (and Delete, for the super admin). */
   actions: ReactNode;
+  /** Set only for the super admin: the editor footer gets Delete too (AC-32). */
+  deleteLabels: DeleteGameLabels | null;
 };
 
 /**
@@ -32,6 +35,7 @@ export function EditableRow({
   cover,
   meta,
   actions,
+  deleteLabels,
 }: EditableRowProps) {
   const t = useTranslations("review.editor");
   const [editing, setEditing] = useState(false);
@@ -89,6 +93,7 @@ export function EditableRow({
         <ReviewEditor
           game={game}
           lists={lists}
+          deleteLabels={deleteLabels}
           onClose={() => setEditing(false)}
         />
       ) : null}

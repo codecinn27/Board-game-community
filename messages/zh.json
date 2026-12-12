@@ -543,6 +543,12 @@
       "field": "AI 标签提示词"
     },
     "showMore": "显示更多",
+    "filter": {
+      "search": "搜索游戏名称",
+      "apply": "查看游戏",
+      "matches": "{count, plural, =0 {没有符合的游戏} other {符合 # 款游戏}}",
+      "emptyBody": "试试减少筛选条件，或缩短名称。只搜索当前列表。"
+    },
     "row": {
       "players": "玩家",
       "minutes": "分钟",
@@ -556,6 +562,20 @@
       "looksRight": "没问题",
       "notReviewed": "标记为未审核",
       "actionError": "保存失败，请重试。"
+    },
+    "delete": {
+      "button": "删除",
+      "title": "永久删除「{name}」？",
+      "owners": "{count, plural, other {# 位拥有者}}",
+      "ratings": "{count, plural, other {# 个评分}}",
+      "comments": "{count, plural, other {# 条评论}}",
+      "goes": "{list}将一并删除。",
+      "nothing": "没有人拥有、评分或评论过这款游戏。",
+      "alsoGoes": "它的前五推荐、心愿单记录和标签也会删除。",
+      "cover": "封面会在回收站保留 30 天。",
+      "confirm": "删除",
+      "cancel": "取消",
+      "error": "删除失败，请重试。"
     },
     "editor": {
       "open": "编辑 {name}",

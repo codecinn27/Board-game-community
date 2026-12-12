@@ -17,6 +17,15 @@ import { formatRange } from "@/lib/games/detail";
 import { localized } from "@/lib/games/localized";
 import { type EditorLists } from "@/lib/games/edit-game";
 import {
+  EMPTY_REVIEW_PICKS,
+  isReviewFiltering,
+  parseReviewPicks,
+  reviewHref,
+  type ReviewPicks,
+} from "@/lib/games/review-filter";
+import { toSearchParams } from "@/lib/games/shelf-filter";
+import {
+  getChoiceLists,
   getEditorLists,
   getReviewQueue,
   getUnreviewedForPrompt,
@@ -31,8 +40,10 @@ import {
 } from "@/lib/games/review-params";
 import { buildTaggingPrompt } from "@/lib/games/tagging-prompt";
 import { cn } from "@/lib/utils";
+import { type DeleteGameLabels, DeleteGameButton } from "./delete-game-button";
 import { EditableRow } from "./editable-row";
 import { ReviewButton } from "./review-button";
+import { ReviewFilters } from "./review-filters";
 import { TaggingPrompt } from "./tagging-prompt";
 
 type ReviewLoaderProps = {
@@ -54,17 +65,22 @@ export async function ReviewLoader({ searchParams }: ReviewLoaderProps) {
     notFound();
   }
 
+  // Only the super admin deletes games (spec 0013 amendment, AC-32).
+  const canDelete = viewer.role === "super_admin";
   const params = await searchParams;
   const tab = parseReviewTab(params.tab);
   const shown = parseReviewShown(params.shown);
-  const [t, messages] = await Promise.all([
+  const [t, messages, locale] = await Promise.all([
     getTranslations("review"),
     getMessages(),
+    getLocale(),
   ]);
 
   let queue: ReviewQueue | null = null;
   let prompt: string | null = null;
-  // The editor's choices are only needed on the To review tab.
+  let picks: ReviewPicks = EMPTY_REVIEW_PICKS;
+  // Both tabs need the mechanics for the filter (AC-41); only the To review
+  // tab's editor needs the members too.
   let lists: EditorLists = {
     feels: [],
     themes: [],
@@ -72,13 +88,23 @@ export async function ReviewLoader({ searchParams }: ReviewLoaderProps) {
     members: [],
   };
   try {
-    [queue, lists] = await Promise.all([
-      getReviewQueue(tab, shown),
-      tab === "todo" ? getEditorLists() : Promise.resolve(lists),
-    ]);
+    lists =
+      tab === "todo"
+        ? await getEditorLists()
+        : { ...(await getChoiceLists()), members: [] };
+    picks = parseReviewPicks(
+      toSearchParams(params),
+      lists.mechanics.map((choice) => choice.slug),
+    );
+    queue = await getReviewQueue(tab, shown, picks);
   } catch (error) {
     console.error("getReviewQueue failed", error);
   }
+  const filtering = isReviewFiltering(picks);
+  const mechanicChoices = lists.mechanics.map((choice) => ({
+    slug: choice.slug,
+    label: localized(choice.nameEn, choice.nameZh, locale),
+  }));
   // The AI tagging prompt covers every game still to review, not just this page.
   if (tab === "todo" && queue !== null && queue.rows.length > 0) {
     try {
@@ -94,7 +120,8 @@ export async function ReviewLoader({ searchParams }: ReviewLoaderProps) {
         {(["todo", "done"] as const).map((key) => (
           <Link
             key={key}
-            href={key === "todo" ? "/admin/review" : "/admin/review?tab=done"}
+            // The search and filters stay when the tab changes (AC-42).
+            href={reviewHref(key, picks)}
             aria-current={key === tab ? "page" : undefined}
             className={cn(
               "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium",
@@ -126,46 +153,56 @@ export async function ReviewLoader({ searchParams }: ReviewLoaderProps) {
         <p role="alert" className="text-destructive">
           {t("error")}
         </p>
-      ) : queue.rows.length === 0 ? (
+      ) : queue.rows.length === 0 && !filtering ? (
         <p className="text-muted-foreground">{t(`empty.${tab}`)}</p>
       ) : (
-        <>
-          {/* Only the editor and the range sliders need strings in the browser. */}
-          <IntlClientProvider
-            messages={{
-              // `LocalTime` sits inside the rows and needs its own strings.
-              common: { time: messages.common.time },
-              addGame: {
-                form: {
-                  range: messages.addGame.form.range,
-                  cover: messages.addGame.form.cover,
-                },
+        // Only the filters, the editor, and the range sliders need strings in
+        // the browser.
+        <IntlClientProvider
+          messages={{
+            // `LocalTime` sits inside the rows and needs its own strings.
+            common: { time: messages.common.time },
+            addGame: {
+              form: {
+                range: messages.addGame.form.range,
+                cover: messages.addGame.form.cover,
               },
-              review: { editor: messages.review.editor },
-            }}
+            },
+            shelf: { filter: messages.shelf.filter },
+            review: {
+              editor: messages.review.editor,
+              filter: messages.review.filter,
+            },
+          }}
+        >
+          <ReviewFilters
+            tab={tab}
+            picks={picks}
+            mechanics={mechanicChoices}
+            total={queue.total}
           >
             <ul className="flex flex-col divide-y">
               {queue.rows.map((row) => (
-                <ReviewItem key={row.id} row={row} tab={tab} lists={lists} />
+                <ReviewItem
+                  key={row.id}
+                  row={row}
+                  tab={tab}
+                  lists={lists}
+                  canDelete={canDelete}
+                />
               ))}
             </ul>
-          </IntlClientProvider>
-          {queue.total > queue.rows.length ? (
-            <Link
-              scroll={false}
-              href={{
-                pathname: "/admin/review",
-                query: {
-                  ...(tab === "done" ? { tab } : {}),
-                  shown: String(shown + REVIEW_PAGE_SIZE),
-                },
-              }}
-              className="inline-flex min-h-12 items-center justify-center rounded-lg border px-4 font-medium hover:bg-muted"
-            >
-              {t("showMore")}
-            </Link>
-          ) : null}
-        </>
+            {queue.total > queue.rows.length ? (
+              <Link
+                scroll={false}
+                href={reviewHref(tab, picks, shown + REVIEW_PAGE_SIZE)}
+                className="inline-flex min-h-12 items-center justify-center rounded-lg border px-4 font-medium hover:bg-muted"
+              >
+                {t("showMore")}
+              </Link>
+            ) : null}
+          </ReviewFilters>
+        </IntlClientProvider>
       )}
     </>
   );
@@ -175,13 +212,16 @@ async function ReviewItem({
   row,
   tab,
   lists,
+  canDelete,
 }: {
   row: ReviewRow;
   tab: ReviewTab;
   lists: EditorLists;
+  canDelete: boolean;
 }) {
-  const [t, format, locale] = await Promise.all([
+  const [t, tDelete, format, locale] = await Promise.all([
     getTranslations("review.row"),
+    getTranslations("review.delete"),
     getFormatter(),
     getLocale(),
   ]);
@@ -237,13 +277,53 @@ async function ReviewItem({
       ) : null}
     </>
   );
+  // The delete dialog's text, counted here so no messages go to the browser (AC-33).
+  let deleteLabels: DeleteGameLabels | null = null;
+  if (canDelete) {
+    const lost = [
+      row.owners.length > 0
+        ? tDelete("owners", { count: row.owners.length })
+        : null,
+      row.ratingCount > 0
+        ? tDelete("ratings", { count: row.ratingCount })
+        : null,
+      row.commentCount > 0
+        ? tDelete("comments", { count: row.commentCount })
+        : null,
+    ].filter((part) => part !== null);
+    const body = [
+      lost.length > 0
+        ? tDelete("goes", {
+            list: format.list(lost, { type: "conjunction", style: "long" }),
+          })
+        : tDelete("nothing"),
+      tDelete("alsoGoes"),
+      row.coverPath === null ? null : tDelete("cover"),
+    ]
+      .filter((part) => part !== null)
+      .join(locale === "zh" ? "" : " ");
+    deleteLabels = {
+      button: tDelete("button"),
+      title: tDelete("title", { name: shownName }),
+      body,
+      confirm: tDelete("confirm"),
+      cancel: tDelete("cancel"),
+      error: tDelete("error"),
+    };
+  }
+
   const button = (
-    <ReviewButton
-      gameId={row.id}
-      mode={tab === "todo" ? "done" : "undo"}
-      label={tab === "todo" ? t("looksRight") : t("notReviewed")}
-      errorLabel={t("actionError")}
-    />
+    <div className="flex flex-wrap items-start gap-2">
+      <ReviewButton
+        gameId={row.id}
+        mode={tab === "todo" ? "done" : "undo"}
+        label={tab === "todo" ? t("looksRight") : t("notReviewed")}
+        errorLabel={t("actionError")}
+      />
+      {deleteLabels === null ? null : (
+        <DeleteGameButton gameId={row.id} labels={deleteLabels} />
+      )}
+    </div>
   );
 
   // To review: the cover, name, and description open the editor (AC-16).
@@ -273,6 +353,7 @@ async function ReviewItem({
         cover={cover}
         meta={facts}
         actions={button}
+        deleteLabels={deleteLabels}
       />
     );
   }

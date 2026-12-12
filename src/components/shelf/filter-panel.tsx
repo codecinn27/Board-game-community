@@ -23,7 +23,7 @@ import {
   type Picks,
 } from "@/lib/games/shelf-filter";
 import { cn } from "@/lib/utils";
-import { focusRing, toggleChip } from "./filter-styles";
+import { filterSheet, focusRing, toggleChip } from "./filter-styles";
 import { OwnerFilter } from "./owner-filter";
 import { playersLabel, timeLabel } from "./range-label";
 
@@ -92,7 +92,7 @@ export function FilterPanel({
           // The panel itself, so no keyboard pops up on a phone.
           initialFocus={popup}
           finalFocus={returnFocus}
-          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col rounded-t-[28px] bg-card text-card-foreground outline-none data-ending-style:translate-y-full data-starting-style:translate-y-full motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out md:inset-y-0 md:left-auto md:max-h-none md:w-105 md:rounded-t-none md:rounded-l-[28px] md:data-ending-style:translate-x-full md:data-ending-style:translate-y-0 md:data-starting-style:translate-x-full md:data-starting-style:translate-y-0"
+          className={filterSheet}
         >
           <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-2">
             <DialogTitle className="text-lg font-semibold">
@@ -214,7 +214,13 @@ export function FilterPanel({
   );
 }
 
-function Group({ label, children }: { label: string; children: ReactNode }) {
+export function Group({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
   const id = useId();
   return (
     <div role="group" aria-labelledby={id} className="flex flex-col gap-2">
@@ -226,7 +232,7 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-type SliderGroupProps = {
+export type SliderGroupProps = {
   label: string;
   /** What is picked, in words, beside the label. */
   valueText: string;
@@ -243,7 +249,7 @@ type SliderGroupProps = {
 };
 
 /** A two thumb slider with 44px thumbs (spec 0021, AC-5, AC-6, AC-18). */
-function SliderGroup({
+export function SliderGroup({
   label,
   valueText,
   scale,

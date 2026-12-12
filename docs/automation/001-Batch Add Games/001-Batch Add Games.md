@@ -88,12 +88,22 @@ The prompt the workbench builds (the game list at the end is filled in from your
 You help me add board games to my community board game shelf. Do two jobs for the games listed at the end.
 
 JOB 1: Find the real box cover
-For each game, search the web (Google Images, BoardGameGeek, the publisher's site, or a shop) for the real front of the box.
+For each game, check these 4 websites in this order. As soon as one of them has the game with a good box image, stop: use that one image and do not search the rest. I need exactly 1 image per game.
+1. Zatu: https://zatu.com/products (search for the game on this page and open its product page; use its box image).
+2. Board Game Rules: https://board-game-rules.com/boardgames (search for the game and open its page; use its box image).
+3. Meeples: https://meeples.com.my/store/item_list.php?mode=v (a Malaysian shop with many Chinese and Taiwan editions). Find the game with a web search for "site:meeples.com.my <game name>" (try the Chinese name too) or the shop's search at https://meeples.com.my/store/advance_search.php, then open its page (https://meeples.com.my/store/item_details.php?iid=<id>). Use the full size box image, https://meeples.com.my/image_items/<id>_1.jpg, not the small m_ or tn_ copies.
+4. Boardgamecafe: https://boardgamecafe.biz/ (a Malaysian shop). Find the game with a web search for "site:boardgamecafe.biz <game name>" or the shop's search at https://boardgamecafe.biz/shopsearch.asp, then open its page (https://boardgamecafe.biz/products/<id>-<name>/). Use the full size box front, the file ending in _BoxFront.jpg (or .png), not the small copy ending in TB or Tb.
+- If the name I gave is Chinese, or the game is a Chinese edition (for example 黄牌（中国版）), check Meeples first, then the others in order. The same stop rule applies.
+- Only if none of the 4 websites has the game: web search (the publisher's site, a shop, or BoardGameGeek) for one image.
 - It must be the published box art, front side only. Not fan art, not an AI image, not a photo of the game on a table, not a different game with a similar name.
 - Prefer the edition whose title matches the name I gave (for example the Chinese edition if the name is Chinese).
-- Show each image in the chat so I can copy it. Under it give the page you found it on and the direct image link.
+- Never make an image. Do not use image generation, and do not draw, recreate, redraw, upscale, enhance, crop, recolour, translate, add text to, or clean up any picture. A picture that is not the original file from the website is useless to me, even if it looks right.
+- Show each image exactly as the website hosts it, straight from its direct image link. No screenshot, no collage, no re-saved or processed copy.
+- Under each image give the page you found it on (zatu, board-game-rules, meeples, boardgamecafe, or the fallback source) and the direct image link (the image file itself, usually ending in .jpg, .png, or .webp), so I can open the original myself.
+- If you cannot show the original image in the chat, give only the two links and write "Image not shown". Never show a made or edited stand-in.
 - Label each image with the game's No, for example "No 1: Snow White x Eleven Dwarfs".
 - If you cannot find a real box image you are sure of, say so. Do not show a guess.
+- End Job 1 with the line "No image here was generated or edited by AI." only if that is true. If it is not, say which images were and remove them.
 
 JOB 2: Write the game details as JSON
 One JSON code block holding an array with one object per game, in the same order, with exactly these keys:
@@ -162,7 +172,7 @@ Game mechanics:
 If you do not know a game, do not guess. Keep its object with the name, null details, and empty tag lists, and list it under Questions.
 
 Give me, in this order:
-1. The cover images (Job 1).
+1. The cover images (Job 1): exactly one per game, each the untouched original from its website.
 2. The JSON code block (Job 2), with nothing else inside the code block.
 3. A short table of each game and the tags you chose, with one line of reasoning for any weak fit.
 4. Questions, for games you are unsure about.
