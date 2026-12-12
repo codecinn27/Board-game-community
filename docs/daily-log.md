@@ -5,6 +5,8 @@ One high level sentence per feature built each day, newest first. Written from t
 ## 2026-12-12
 
 - Add a game I own: the manual Add form now offers game feel, theme, and mechanics, saved with the new game (spec 0013).
+- User location: redesigned spec 0019 (states or country from one searchable picker, a gate on member pages and the Own button, no GPS or town field) and saved the three screen design; not built yet.
+- Batch update games: designed spec 0023, a key protected Postman API that overwrites sent details, tags, and covers on games picked by id and sends changed games back to To review, plus a details endpoint for the ChatGPT prompt; not built yet.
 - Admin tools: built a super admin Delete button on the Review page (rows and editor) that removes a game and moves its cover to the recycle bin (spec 0013, browser checked at both sizes; the real database push is still to do), and a shelf style search on Review by name, players, and mechanics over the whole list (browser check written, not yet run).
 
 ## 2026-12-11

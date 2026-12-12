@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>User location: 3 screens</title>
+<!-- Standalone copy of the claude.ai canvas https://claude.ai/artifact/24qVzBhS42iNGedJCpVmYt (spec 0019). Every phone works: tap through it. -->
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#efe7da;color:#2e2620;font:15px/1.5 Geist,system-ui,sans-serif}
+.wrap{max-width:1840px;margin:0 auto;padding:32px 16px 64px}
+h1.page{margin:0 0 6px;font-size:32px}
+.lede{margin:0 0 28px;color:#6f6355;max-width:80ch}
+.board{display:flex;flex-wrap:wrap;gap:40px 32px;align-items:flex-start;justify-content:center}
+.opt{display:flex;flex-direction:column;gap:10px;width:390px}
+.opt h2{margin:0;font-size:18px}
+.phone{position:relative;width:390px;border:6px solid #2b2520;border-radius:32px;overflow-y:auto;scrollbar-width:none}
+.scene{background:linear-gradient(180deg,#fdf3df 0%,#f8e3bd 58%,#f1d3a4 100%);font-family:"Baloo 2",system-ui,sans-serif;color:#2b1f18}
+.plainbg{background:#fefaf1;color:#2e2620;font-family:Geist,system-ui,sans-serif}
+.clouds{position:absolute;left:0;right:0;bottom:0;height:110px;pointer-events:none}
+.clouds i{position:absolute;border-radius:50%;background:#fffdf8}
+.col{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100%}
+.top{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 20px;font-family:Geist,system-ui,sans-serif}
+.top b{font-size:18px}
+.top button,.top a{min-height:44px;padding:0 12px;border:0;background:none;font:inherit;font-size:15px;font-weight:500;color:#2b1f18;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.grow{flex-grow:1}
+.stack{padding:0 16px 56px;display:flex;flex-direction:column;gap:20px}
+.head{text-align:center;display:flex;flex-direction:column;gap:6px}
+.head h3{margin:0;font-size:36px;font-weight:800;line-height:1.1}
+.head p{margin:0 auto;max-width:330px;font-size:16px;line-height:1.4;color:#5c4636}
+.card{background:#fff;border-radius:32px;padding:24px 20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 24px 48px -20px rgba(120,72,30,.35)}
+.field{position:relative}
+.field svg{position:absolute;left:14px;top:16px}
+.field input{width:100%;height:52px;padding:0 14px 0 44px;border-radius:12px;border:1px solid #8f8174;background:#faf5ec;font:inherit;font-size:16px;color:#2b1f18}
+.hint{margin:0;font-size:14px;line-height:1.35;color:#6b5a4c}
+.err{margin:0;font-size:14px;color:#9b1c2e}
+.go{height:56px;border-radius:999px;border:0;background:#b44a20;color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;height:52px;border-radius:999px;background:#fff;border:1px solid #8f8174;font:inherit;font-size:16px;font-weight:600;color:#2b1f18;cursor:pointer;text-decoration:none}
+.link{min-height:44px;border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:#a3421b;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.center{text-align:center}
+.alert{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#fdeceb;color:#9b1c2e;font-size:15px;line-height:1.35}
+.ok{padding:10px 12px;border-radius:12px;background:#eef4e8;color:#2f5a26;font-size:15px;line-height:1.35;margin:0}
+.found{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px;border-radius:16px;background:#faf5ec;text-align:center}
+.found b{font-size:22px;line-height:1.2}
+.turn{display:flex;align-items:center;gap:12px;height:64px;padding:0 14px;border-radius:8px;border:1px solid #d8cbbb;background:#faf5ec;font-family:Geist,system-ui,sans-serif;font-size:14px;color:#6b5a4c}
+.turn span{width:24px;height:24px;border-radius:4px;border:2px solid #8f8174;background:#fff}
+.or{display:flex;align-items:center;gap:12px;font-size:14px;color:#6b5a4c}.or span{flex-grow:1;height:1px;background:#e3d8c6}
+.me{padding:28px 24px 32px;display:flex;flex-direction:column;gap:24px}
+.me h3{margin:0;font-size:30px;line-height:1.15}
+.muted{margin:0;font-size:14px;color:#6f6355;line-height:1.45}
+.pl label{font-size:14px;font-weight:600}
+.pl input{height:44px;padding:0 12px;border-radius:10px;border:1px solid #8f8174;background:#fff;font:inherit;font-size:16px;color:#2e2620;width:100%}
+.pbtn{height:44px;border-radius:10px;border:0;background:#b44a20;color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer;width:100%}
+.obtn{height:44px;border-radius:10px;border:1px solid #8f8174;background:#fff;color:#2e2620;font:inherit;font-size:15px;font-weight:600;cursor:pointer;width:100%}
+.rule{padding-top:22px;border-top:1px solid #ddd3c4}
+.tabs{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);height:64px;border-top:1px solid #ddd3c4;background:#fefaf1}
+.tabs a{display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;color:#6f6355;text-decoration:none}
+.tabs a[aria-current]{font-weight:700;color:#b44a20}
+/* the shared picker */
+.lp{position:relative;width:100%}
+.lp-label{font-size:14px;font-weight:600;margin-bottom:6px;color:#2e2620}
+.lp-trig{width:100%;display:flex;align-items:center;gap:10px;padding:0 12px 0 14px;border:1px solid #8f8174;cursor:pointer;font:inherit;text-align:left}
+.lp.scene .lp-trig{height:52px;border-radius:12px;background:#faf5ec}
+.lp.plain .lp-trig{height:44px;border-radius:10px;background:#fff}
+.lp.bad .lp-trig{border:2px solid #b3261e}
+.lp-trig span{flex-grow:1;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lp-trig .ph{color:#6b5a4c}
+.lp-trig .chev{transition:transform .15s}.lp.open .chev{transform:rotate(180deg)}
+.lp-pop{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;background:#fff;border:1px solid #e3d8c6;border-radius:16px;box-shadow:0 18px 40px -16px rgba(80,50,20,.45);padding:8px}
+.lp-pop .s{position:relative}.lp-pop .s svg{position:absolute;left:12px;top:13px}
+.lp-pop input{width:100%;height:44px;padding:0 12px 0 38px;border-radius:10px;border:1px solid #8f8174;background:#faf5ec;font:inherit;font-size:16px;color:#2b1f18}
+.lp-list{max-height:240px;overflow-y:auto;margin-top:4px}
+.lp-g{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6b5a4c;padding:10px 10px 4px}
+.lp-o{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:none;color:#2b1f18;font:inherit;font-size:16px;font-weight:500;text-align:left;cursor:pointer}
+.lp-o:hover{background:#faf5ec}
+.lp-o[aria-selected="true"]{background:#fbe6d8;color:#8a3414;font-weight:700}
+.lp-none{margin:0;padding:16px 10px;font-size:15px;color:#6b5a4c;text-align:center}
+:is(button,input,a):focus-visible{outline:3px solid #a3421b;outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="page">User location: 3 screens</h1>
+  <p class="lede">One searchable picker: Malaysia's 13 states, its 3 federal territories, then every other country. Search also finds KL, Pulau Pinang, Malacca and n9. A Malaysian pick shows as "Penang, Malaysia", anything else as the country. On screen 1, tap Home or Shelf on the location step to see the hard gate.</p>
+  <label style="display:inline-flex;gap:8px;align-items:center;margin-bottom:24px;font-weight:600"><input type="checkbox" id="ro"> Screen 2: show a read only (disabled) member</label>
+  <div class="board">
+    <div class="opt"><h2>1 · Google sign up, then location</h2><div class="phone scene" id="s1" style="height:844px"></div></div>
+    <div class="opt"><h2>2 · Profile: change your location</h2><div class="phone plainbg" id="s2" style="height:1080px"></div></div>
+    <div class="opt"><h2>3 · Email sign up with location</h2><div class="phone scene" id="s3" style="height:1280px"></div></div>
+    <div class="opt" style="width:360px"><h2>Shared location picker</h2><div id="s4" style="height:440px;font-family:'Baloo 2',system-ui,sans-serif"></div></div>
+  </div>
+</div>
+<script>
+const STATES=["Johor","Kedah","Kelantan","Melaka","Negeri Sembilan","Pahang","Penang","Perak","Perlis","Sabah","Sarawak","Selangor","Terengganu"];
+const TERRITORIES=["Kuala Lumpur","Labuan","Putrajaya"];
+const ALIAS={"Penang":"pulau pinang","Melaka":"malacca","Kuala Lumpur":"kl","Negeri Sembilan":"n9"};
+const COUNTRIES=["Afghanistan","Albania","Algeria","Andorra","Angola","Argentina","Armenia","Australia","Austria","Azerbaijan","Bahamas","Bahrain","Bangladesh","Barbados","Belarus","Belgium","Belize","Benin","Bhutan","Bolivia","Bosnia and Herzegovina","Botswana","Brazil","Brunei","Bulgaria","Burkina Faso","Burundi","Cambodia","Cameroon","Canada","Cape Verde","Central African Republic","Chad","Chile","China","Colombia","Comoros","Congo","Costa Rica","Croatia","Cuba","Cyprus","Czechia","Denmark","Djibouti","Dominica","Dominican Republic","Ecuador","Egypt","El Salvador","Estonia","Eswatini","Ethiopia","Fiji","Finland","France","Gabon","Gambia","Georgia","Germany","Ghana","Greece","Grenada","Guatemala","Guinea","Guyana","Haiti","Honduras","Hong Kong","Hungary","Iceland","India","Indonesia","Iran","Iraq","Ireland","Israel","Italy","Jamaica","Japan","Jordan","Kazakhstan","Kenya","Kiribati","Kuwait","Kyrgyzstan","Laos","Latvia","Lebanon","Lesotho","Liberia","Libya","Liechtenstein","Lithuania","Luxembourg","Macao","Madagascar","Malawi","Maldives","Mali","Malta","Mauritania","Mauritius","Mexico","Moldova","Monaco","Mongolia","Montenegro","Morocco","Mozambique","Myanmar","Namibia","Nepal","Netherlands","New Zealand","Nicaragua","Niger","Nigeria","North Korea","North Macedonia","Norway","Oman","Pakistan","Palestine","Panama","Papua New Guinea","Paraguay","Peru","Philippines","Poland","Portugal","Qatar","Romania","Russia","Rwanda","Samoa","San Marino","Saudi Arabia","Senegal","Serbia","Seychelles","Sierra Leone","Singapore","Slovakia","Slovenia","Solomon Islands","Somalia","South Africa","South Korea","South Sudan","Spain","Sri Lanka","Sudan","Suriname","Sweden","Switzerland","Syria","Taiwan","Tajikistan","Tanzania","Thailand","Timor-Leste","Togo","Tonga","Trinidad and Tobago","Tunisia","Turkey","Turkmenistan","Tuvalu","Uganda","Ukraine","United Arab Emirates","United Kingdom","United States","Uruguay","Uzbekistan","Vanuatu","Vatican City","Venezuela","Vietnam","Yemen","Zambia","Zimbabwe"];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const label=v=>v.startsWith("my:")?v.slice(3)+", Malaysia":v.startsWith("c:")?v.slice(2):"";
+const I={
+ pin:(c="#b44a20",s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>`,
+ chev:`<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6b5a4c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`,
+ search:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b5a4c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
+ check:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a3414" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`,
+ alert:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;margin-top:2px"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>`,
+ g:(s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`,
+ user:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b44a20" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+ at:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b44a20" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>`,
+ mail:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b44a20" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>`,
+ lock:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b44a20" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`
+};
+const clouds=`<div class="clouds" aria-hidden="true"><i style="left:-30px;bottom:-40px;width:170px;height:130px"></i><i style="left:100px;bottom:-50px;width:200px;height:140px"></i><i style="right:-40px;bottom:-36px;width:180px;height:130px"></i></div>`;
+
+/* The picker: one per screen, re-rendered in place. p = {look, value, invalid, label, open, query, onPick} */
+function picker(host,p,redraw,focus=false){
+ const q=(p.query||"").trim().toLowerCase();
+ const mk=(key,name,extra)=>({key,name,hay:(name+" "+(extra||"")).toLowerCase()});
+ const groups=[
+  ["Malaysia · states",STATES.map(n=>mk("my:"+n,n,"malaysia "+(ALIAS[n]||"")))],
+  ["Malaysia · federal territories",TERRITORIES.map(n=>mk("my:"+n,n,"malaysia "+(ALIAS[n]||"")))],
+  ["Other countries",COUNTRIES.map(n=>mk("c:"+n,n,""))]
+ ].map(([t,items])=>[t,items.filter(i=>!q||i.hay.includes(q))]).filter(([,items])=>items.length);
+ const shown=label(p.value)||"Choose your state or country";
+ host.innerHTML=`<div class="lp ${p.look}${p.invalid?" bad":""}${p.open?" open":""}">
+  ${p.look==="plain"?`<div class="lp-label">${esc(p.label||"Where you live")}</div>`:""}
+  <button type="button" class="lp-trig" aria-haspopup="listbox" aria-expanded="${!!p.open}" aria-label="Location: ${esc(shown)}">${I.pin()}<span class="${p.value?"":"ph"}">${esc(shown)}</span>${I.chev}</button>
+  ${p.open?`<div class="lp-pop"><div class="s">${I.search}<input type="search" placeholder="Search a state or country" aria-label="Search a state or country" autocomplete="off" value="${esc(p.query||"")}"></div>
+   <div class="lp-list" role="listbox" aria-label="Places">${groups.map(([t,items])=>`<div role="group" aria-label="${esc(t)}"><div class="lp-g">${esc(t)}</div>${items.map(i=>`<button type="button" class="lp-o" role="option" data-key="${esc(i.key)}" aria-selected="${i.key===p.value}"><span>${esc(i.name)}</span>${i.key===p.value?I.check:""}</button>`).join("")}</div>`).join("")}
+   ${groups.length?"":`<p class="lp-none">No place matches “${esc(p.query)}”. Check the spelling, or search for your country.</p>`}</div></div>`:""}
+ </div>`;
+ host.querySelector(".lp-trig").onclick=()=>{p.open=!p.open;p.query="";picker(host,p,redraw,true)};
+ const input=host.querySelector(".lp-pop input");
+ if(input){if(focus){input.focus();input.setSelectionRange(input.value.length,input.value.length)}input.oninput=e=>{p.query=e.target.value;picker(host,p,redraw,true)}}
+ host.querySelectorAll(".lp-o").forEach(b=>b.onclick=()=>{p.open=false;p.query="";p.onPick(b.dataset.key);redraw()});
+}
+
+/* Screen 1: Google, then the hard gated location step */
+const A={step:"join",value:"",invalid:false,bounced:false,open:false};
+function drawA(){
+ const el=document.getElementById("s1");
+ const head=(t,d)=>`<div class="head"><h3>${t}</h3><p>${d}</p></div>`;
+ let body="";
+ if(A.step==="join")body=head("Join with Google","Your invite code worked. Tap the Google button to finish joining.")+`<div class="card"><button type="button" class="gbtn" data-a="google">${I.g()} Continue with Google</button><p class="hint center">If Google does not work, use your email instead.</p><button type="button" class="link" style="font-size:14px">Use email and password instead</button><p class="hint center" style="font-size:15px">Already a member? <b style="color:#a3421b;text-decoration:underline">Sign in</b></p></div>`;
+ if(A.step==="where")body=head("Where are you?","One last step. Members see it, so they know who is nearby to borrow a game from.")+`<div class="card"><p class="hint" style="display:flex;align-items:center;gap:8px">${I.g(16)} Signed in as you@gmail.com</p>${A.bounced?`<div class="alert" role="alert">${I.alert}<span>Choose your location first. Every page brings you back here until you do.</span></div>`:""}<div style="display:flex;flex-direction:column;gap:6px"><div id="p1"></div>${A.invalid?`<p class="err">Choose where you live to finish joining.</p>`:`<p class="hint">Your state, or your country if you live outside Malaysia.</p>`}</div><button type="button" class="go" data-a="finish">Finish joining</button><p class="hint center">Only signed in members see it. You can change it any time on your profile.</p><button type="button" class="link" data-a="out">Sign out</button></div>`;
+ if(A.step==="done")body=head("You're in!","Welcome to Game Shelf.")+`<div class="card"><div class="found">${I.pin("#b44a20",26)}<b>${esc(label(A.value))}</b><span class="hint">Your location</span></div><button type="button" class="go">Start browsing</button><button type="button" class="link" data-a="out">Try this flow again</button></div>`;
+ el.innerHTML=clouds+`<div class="col" style="min-height:832px"><div class="top"><b>Game Shelf</b><nav aria-label="Main navigation"><button type="button" data-a="leave">Home</button><button type="button" data-a="leave">Shelf</button></nav></div><div class="grow"></div><div class="stack">${body}</div></div>`;
+ const host=el.querySelector("#p1");
+ if(host)picker(host,{look:"scene",get value(){return A.value},get invalid(){return A.invalid},get open(){return A.open},set open(v){A.open=v},query:"",onPick:k=>{A.value=k;A.invalid=false;A.bounced=false}},drawA);
+}
+document.getElementById("s1").addEventListener("click",e=>{
+ const a=e.target.closest("[data-a]")?.dataset.a;if(!a)return;
+ if(a==="google")A.step="where";
+ if(a==="leave"&&A.step==="where")A.bounced=true;
+ if(a==="finish"){if(A.value)A.step="done";else A.invalid=true}
+ if(a==="out")Object.assign(A,{step:"join",value:"",invalid:false,bounced:false,open:false});
+ drawA();
+});
+
+/* Screen 2: /me */
+const B={saved:"my:Penang",draft:"my:Penang",ok:false,open:false};
+function drawB(){
+ const ro=document.getElementById("ro").checked;
+ const el=document.getElementById("s2");
+ el.innerHTML=`<div style="display:flex;flex-direction:column;min-height:1068px"><div class="top" style="border-bottom:1px solid #ddd3c4;padding:0 24px"><b>Game Shelf</b></div>
+ <main class="me" style="flex-grow:1"><h3>Me</h3>
+ ${ro?`<p role="status" style="margin:0;padding:8px 12px;border-radius:10px;border:1px solid #ddd3c4;background:#f4ece0;font-size:14px;line-height:1.4">Your account is read only. You can browse, but you cannot add or change anything. Ask the group admin if this looks wrong.</p>`:""}
+ <dl style="margin:0;display:flex;flex-direction:column;gap:4px"><dt class="muted">Email</dt><dd style="margin:0">you@gmail.com</dd></dl>
+ <p class="muted">Other members see your display name, not your username.</p>
+ <div class="pl" style="display:flex;flex-direction:column;gap:6px"><label for="dn">Display name</label><input id="dn" value="Mei Ling"><p class="muted">1 to 40 characters. Other members see this name.</p><button type="button" class="pbtn" style="margin-top:6px">Save</button></div>
+ <section class="rule" style="display:flex;flex-direction:column;gap:10px"><h4 style="margin:0;font-size:18px;font-weight:600">Location</h4><p class="muted">Members see it beside the games you own, so they know who is nearby. Visitors never see it.</p>
+ ${ro?`<p style="margin:0;display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600">${I.pin("#b44a20",18)} ${esc(label(B.saved))}</p>`:`${B.ok?`<p role="status" style="margin:0;font-size:14px;font-weight:600;color:#b44a20">Saved.</p>`:""}<div id="p2"></div><button type="button" class="pbtn" data-a="save">Save location</button>`}
+ </section>
+ <p class="muted rule">You sign in with Google, so there is no password or username here.</p>
+ <a href="#" style="display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:500;color:#b44a20">Read the privacy note</a>
+ <button type="button" class="obtn">Sign out</button></main>
+ <nav class="tabs" aria-label="Main navigation"><a href="#">Home</a><a href="#">Shelf</a><a href="#" aria-current="page">Me</a></nav></div>`;
+ const host=el.querySelector("#p2");
+ if(host)picker(host,{look:"plain",label:"Where you live",get value(){return B.draft},invalid:false,get open(){return B.open},set open(v){B.open=v},query:"",onPick:k=>{B.draft=k;B.ok=false}},drawB);
+}
+document.getElementById("s2").addEventListener("click",e=>{if(e.target.closest("[data-a]")?.dataset.a==="save"){B.saved=B.draft;B.ok=true;drawB()}});
+document.getElementById("ro").onchange=drawB;
+
+/* Screen 3: email register */
+const C={value:"",invalid:false,created:false,open:false};
+function drawC(){
+ const el=document.getElementById("s3");
+ const f=(icon,ph,type,hint)=>`<div style="display:flex;flex-direction:column;gap:6px"><div class="field">${icon}<input type="${type}" aria-label="${ph}" placeholder="${ph}"></div>${hint?`<p class="hint">${hint}</p>`:""}</div>`;
+ el.innerHTML=clouds+`<div class="col" style="min-height:1268px"><div class="top"><b>Game Shelf</b><nav aria-label="Main navigation"><a href="#">Home</a><a href="#">Shelf</a></nav></div><div class="grow"></div><div class="stack">
+ <div class="head"><h3>Create your account</h3><p>Enter a display name for other members to see and a username to sign in with.</p></div>
+ <form class="card" onsubmit="return false">
+ ${C.created?`<p class="ok" role="status">Account created, with your location set to ${esc(label(C.value))}.</p>`:""}
+ ${f(I.user,"Display name","text","1 to 40 characters. Other members see this name.")}
+ ${f(I.at,"Username","text","3 to 20 letters, numbers, _ or -. You sign in with it. Other members cannot see it.")}
+ <div style="display:flex;flex-direction:column;gap:6px"><div id="p3"></div>${C.invalid?`<p class="err" role="alert">Choose where you live.</p>`:`<p class="hint">Your state, or your country if you live outside Malaysia. Only members see it.</p>`}</div>
+ ${f(I.mail,"Email","email","")}
+ ${f(I.lock,"Password","password","At least 8 characters.")}
+ ${f(I.lock,"Confirm password","password","")}
+ <div class="turn"><span aria-hidden="true"></span>Human check (Turnstile) stays here</div>
+ <button type="button" class="go" data-a="submit">Create account</button>
+ <p class="hint center" style="padding:0 8px;line-height:1.4">By creating an account you agree to the <a href="#" style="color:#a3421b;font-weight:600">terms of service</a> and the <a href="#" style="color:#a3421b;font-weight:600">privacy note</a>.</p>
+ <div class="or"><span></span>or<span></span></div>
+ <button type="button" class="gbtn">${I.g()} Continue with Google</button>
+ <p class="hint center" style="font-size:15px">Already a member? <a href="#" style="color:#a3421b;font-weight:700">Sign in</a></p>
+ </form></div></div>`;
+ picker(el.querySelector("#p3"),{look:"scene",get value(){return C.value},get invalid(){return C.invalid},get open(){return C.open},set open(v){C.open=v},query:"",onPick:k=>{C.value=k;C.invalid=false;C.created=false}},drawC);
+}
+document.getElementById("s3").addEventListener("click",e=>{if(e.target.closest("[data-a]")?.dataset.a==="submit"){if(C.value){C.created=true}else{C.invalid=true;C.created=false}drawC()}});
+
+/* Board 4: the picker alone, open */
+const D={value:"",open:true};
+function drawD(){picker(document.getElementById("s4"),{look:"scene",get value(){return D.value},invalid:false,get open(){return D.open},set open(v){D.open=v},query:"",onPick:k=>{D.value=k}},drawD)}
+
+drawA();drawB();drawC();drawD();
+</script>
+</body>
+</html>
