@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { signUpWithEmail } from "@/app/[locale]/sign-in/actions";
+import { LocationPicker } from "@/components/location/location-picker";
 import { FieldGroup } from "@/components/ui/field";
 import { Link } from "@/i18n/navigation";
 import { DISPLAY_NAME_MAX, USERNAME_MAX } from "@/lib/auth/validation";
@@ -41,6 +42,12 @@ export function RegisterForm({ siteKey, next }: RegisterFormProps) {
           maxLength={USERNAME_MAX}
           defaultValue={state.values?.username}
           error={state.fields?.username}
+        />
+        <LocationPicker
+          look="scene"
+          defaultCountry={state.values?.locationCountry}
+          defaultState={state.values?.locationState}
+          error={state.fields?.location}
         />
         <AuthField
           name="email"

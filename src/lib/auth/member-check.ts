@@ -1,6 +1,7 @@
 import "server-only";
 
 import { type createClient } from "@/lib/supabase/server";
+import { needsLocation } from "@/lib/location/rules";
 import { isAdminRole } from "./roles";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -8,7 +9,13 @@ type Client = Awaited<ReturnType<typeof createClient>>;
 export type MemberCheck =
   | { status: "guest" }
   | { status: "readOnly"; id: string }
-  | { status: "active"; id: string; displayName: string | null };
+  | {
+      status: "active";
+      id: string;
+      displayName: string | null;
+      /** No location yet: member writes are turned away (spec 0019, AC-6). */
+      locationNeeded: boolean;
+    };
 
 export type AdminCheck =
   | { status: "guest" }
@@ -71,9 +78,17 @@ export async function checkMember(supabase: Client): Promise<MemberCheck> {
   if (!id) return { status: "guest" };
   const { data: profile } = await supabase
     .from("profiles")
-    .select("status, display_name")
+    .select("status, display_name, location_country")
     .eq("id", id)
     .maybeSingle();
   if (profile?.status === "disabled") return { status: "readOnly", id };
-  return { status: "active", id, displayName: profile?.display_name ?? null };
+  return {
+    status: "active",
+    id,
+    displayName: profile?.display_name ?? null,
+    // A missing profile is not turned away: only a real, empty one is.
+    locationNeeded: profile
+      ? needsLocation(profile.status, profile.location_country)
+      : false,
+  };
 }

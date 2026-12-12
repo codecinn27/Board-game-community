@@ -237,7 +237,9 @@
       "passwordShort": "Use at least 8 characters.",
       "passwordMismatch": "The two passwords do not match.",
       "usernameInvalid": "Use 3 to 20 letters, numbers, _ or -. No spaces or @.",
-      "usernameTaken": "That username is taken. Try another."
+      "usernameTaken": "That username is taken. Try another.",
+      "locationRequired": "Choose where you live.",
+      "locationInvalid": "Choose a place from the list."
     },
     "errors": {
       "credentials": "The username, email or password is wrong.",
@@ -333,6 +335,62 @@
       "hint": "If Google does not work, use your email instead."
     }
   },
+  "location": {
+    "states": {
+      "johor": "Johor",
+      "kedah": "Kedah",
+      "kelantan": "Kelantan",
+      "melaka": "Melaka",
+      "negeri-sembilan": "Negeri Sembilan",
+      "pahang": "Pahang",
+      "penang": "Penang",
+      "perak": "Perak",
+      "perlis": "Perlis",
+      "sabah": "Sabah",
+      "sarawak": "Sarawak",
+      "selangor": "Selangor",
+      "terengganu": "Terengganu",
+      "kuala-lumpur": "Kuala Lumpur",
+      "labuan": "Labuan",
+      "putrajaya": "Putrajaya"
+    },
+    "picker": {
+      "label": "Where you live",
+      "inMalaysia": "I live in Malaysia",
+      "placeholderState": "Choose your state",
+      "placeholderCountry": "Choose your country",
+      "searchCountry": "Search a country",
+      "listStates": "States and federal territories",
+      "listCountries": "Countries",
+      "groupStates": "Malaysia · states",
+      "groupTerritories": "Malaysia · federal territories",
+      "none": "No country matches “{query}”. Check the spelling.",
+      "hintState": "Your state or federal territory.",
+      "hintCountry": "Search for your country.",
+      "hintStateMembers": "Your state or federal territory. Only members see it.",
+      "hintCountryMembers": "Search for your country. Only members see it."
+    },
+    "step": {
+      "title": "Where are you?",
+      "heading": "Where are you?",
+      "subheading": "One last step. Members see it, so they know who is nearby to borrow a game from.",
+      "signedInAs": "Signed in as {email}",
+      "submit": "Finish joining",
+      "pending": "Saving",
+      "note": "Only signed in members see it. You can change it any time on your profile.",
+      "signOut": "Sign out"
+    },
+    "me": {
+      "heading": "Location",
+      "note": "Members see it beside the games you own, so they know who is nearby. Visitors never see it.",
+      "save": "Save location",
+      "saving": "Saving",
+      "saved": "Saved."
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again."
+    }
+  },
   "privacy": {
     "meta": {
       "title": "Privacy",
@@ -345,7 +403,8 @@
       "email": "Your email address, used to sign you in and to send you a password reset link.",
       "name": "Your display name. Other members see it next to the games you own and the notes you write.",
       "activity": "The games you add, and the ratings and comments you write.",
-      "adminSees": "The group's main admin (the super admin) can see members' email addresses, to choose who is an admin."
+      "adminSees": "The group's main admin (the super admin) can see members' email addresses, to choose who is an admin.",
+      "location": "Where you live: a Malaysian state or territory, or your country. Only signed in members see it, beside the games you own."
     },
     "handlersHeading": "Who handles it",
     "handlers": {
@@ -356,7 +415,7 @@
       "google": "Google signs you in if you choose its button. We receive your name and email address from it."
     },
     "choicesHeading": "Your choices",
-    "choices": "You can change your display name any time on the Me page. To delete your account, ask the group admin.",
+    "choices": "You can change your display name and where you live any time on the Me page. To delete your account, ask the group admin.",
     "report": "If you report an issue, it goes to the admin by WhatsApp or email, outside this app. The app does not send or store it.",
     "back": "Back to home",
     "terms": "Read the terms of service"

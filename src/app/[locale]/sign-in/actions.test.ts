@@ -21,8 +21,17 @@ const auth = {
   signUp: vi.fn(),
   setSession: vi.fn(),
 };
+// The profile read that decides where a member lands after sign in (spec 0019).
+const landingRead = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ auth }),
+  createClient: async () => ({
+    auth,
+    from: () => ({
+      select: () => ({
+        eq: () => ({ maybeSingle: async () => landingRead() }),
+      }),
+    }),
+  }),
 }));
 
 // The client that saves nothing, used for the Google token exchange.
@@ -85,6 +94,10 @@ vi.mock("@/i18n/navigation", () => ({
 beforeEach(() => {
   vi.clearAllMocks();
   cookieJar.clear();
+  landingRead.mockResolvedValue({
+    data: { status: "active", location_country: "MY" },
+    error: null,
+  });
   getInviteSetting.mockResolvedValue({
     state: "code",
     code: "right-code-123",
@@ -116,6 +129,8 @@ const register = {
   email: "mei@example.com",
   password: "long-enough-1",
   confirm: "long-enough-1",
+  locationCountry: "MY",
+  locationState: "penang",
   turnstileToken: "tok",
   next: "/shelf",
 };
@@ -222,6 +237,10 @@ describe("signUpWithEmail", () => {
     };
     expect(call.options.data.full_name).toBe("Mei");
     expect(call.options.data.username).toBe("Mei_1");
+    expect(call.options.data).toMatchObject({
+      location_country: "MY",
+      location_state: "penang",
+    });
     expect(call.options.captchaToken).toBe("tok");
     expect(cookieStore.delete).toHaveBeenCalledWith("invite_pass");
   });
@@ -304,6 +323,54 @@ describe("signUpWithEmail", () => {
     expect(auth.signUp).not.toHaveBeenCalled();
   });
 
+  it("sends a foreign country with no state", async () => {
+    cookieJar.set("invite_pass", await validPass());
+    auth.signUp.mockResolvedValue({
+      data: { session: { access_token: "t" }, user: { id: "u1" } },
+      error: null,
+    });
+    const { signUpWithEmail } = await import("./actions");
+    await expect(
+      signUpWithEmail(
+        {},
+        form({ ...register, locationCountry: "SG", locationState: "" }),
+      ),
+    ).rejects.toThrow("REDIRECT");
+    const call = auth.signUp.mock.calls[0]?.[0] as {
+      options: { data: Record<string, string> };
+    };
+    expect(call.options.data).toMatchObject({
+      location_country: "SG",
+      location_state: "",
+    });
+  });
+
+  it("refuses a missing location, keeps the other values, and signs nobody up (AC-3)", async () => {
+    cookieJar.set("invite_pass", await validPass());
+    const { signUpWithEmail } = await import("./actions");
+    const result = await signUpWithEmail(
+      {},
+      form({ ...register, locationCountry: "", locationState: "" }),
+    );
+    expect(result.fields).toEqual({ location: "locationRequired" });
+    expect(result.values).toMatchObject({
+      displayName: "Mei",
+      email: "mei@example.com",
+    });
+    expect(auth.signUp).not.toHaveBeenCalled();
+  });
+
+  it("refuses a state that is not in Malaysia", async () => {
+    cookieJar.set("invite_pass", await validPass());
+    const { signUpWithEmail } = await import("./actions");
+    const result = await signUpWithEmail(
+      {},
+      form({ ...register, locationCountry: "SG", locationState: "penang" }),
+    );
+    expect(result.fields).toEqual({ location: "locationInvalid" });
+    expect(auth.signUp).not.toHaveBeenCalled();
+  });
+
   it("refuses passwords that do not match", async () => {
     cookieJar.set("invite_pass", await validPass());
     const { signUpWithEmail } = await import("./actions");
@@ -364,6 +431,35 @@ describe("signInWithEmail", () => {
 
   it("returns to a safe next", async () => {
     auth.signInWithPassword.mockResolvedValue({ error: null });
+    const { signInWithEmail } = await import("./actions");
+    await expect(
+      signInWithEmail({}, form({ ...credentials, next: "/shelf" })),
+    ).rejects.toThrow('"href":"/shelf"');
+  });
+
+  it("sends a member with no location to the step, keeping next (AC-4)", async () => {
+    auth.signInWithPassword.mockResolvedValue({
+      data: { user: { id: "u1" } },
+      error: null,
+    });
+    landingRead.mockResolvedValue({
+      data: { status: "active", location_country: null },
+      error: null,
+    });
+    const { signInWithEmail } = await import("./actions");
+    await expect(
+      signInWithEmail({}, form({ ...credentials, next: "/shelf" })),
+    ).rejects.toThrow(
+      'REDIRECT {"href":{"pathname":"/location","query":{"next":"/shelf"}},"locale":"en"}',
+    );
+  });
+
+  it("goes straight to next when the profile cannot be read (AC-13)", async () => {
+    auth.signInWithPassword.mockResolvedValue({
+      data: { user: { id: "u1" } },
+      error: null,
+    });
+    landingRead.mockRejectedValue(new Error("down"));
     const { signInWithEmail } = await import("./actions");
     await expect(
       signInWithEmail({}, form({ ...credentials, next: "/shelf" })),
@@ -490,6 +586,17 @@ describe("signInWithGoogle", () => {
     profileUpdate.mockReturnValue({ error: null });
     profileRead.mockReturnValue({ data: { display_name: "Mei Tan" } });
     found(account());
+  });
+
+  it("sends a Google member with no location to the step (AC-4)", async () => {
+    found(account({ app_metadata: { invited: true } }));
+    landingRead.mockResolvedValue({
+      data: { status: "active", location_country: null },
+      error: null,
+    });
+    await expect(run()).rejects.toThrow(
+      'REDIRECT {"href":{"pathname":"/location","query":{"next":"/shelf"}},"locale":"en"}',
+    );
   });
 
   it("refuses without a nonce cookie or a credential", async () => {

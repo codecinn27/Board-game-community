@@ -160,6 +160,25 @@ describe("prefetch", () => {
   });
 });
 
+describe("clearing", () => {
+  // covers: spec 0019 AC-10
+  it("forgets every fetched sheet, so a changed viewer asks the server again", async () => {
+    actions.loadGameSheet.mockResolvedValue({
+      status: "ready",
+      data: data(1),
+    });
+    await store.prefetchSheet(1, "en");
+    await store.prefetchSheet(2, "zh");
+    expect(actions.loadGameSheet).toHaveBeenCalledTimes(2);
+
+    store.clearSheetCache();
+    await store.prefetchSheet(1, "en");
+    await store.prefetchSheet(2, "zh");
+
+    expect(actions.loadGameSheet).toHaveBeenCalledTimes(4);
+  });
+});
+
 describe("closing", () => {
   beforeEach(() => {
     actions.loadGameSheet.mockReturnValue(new Promise(() => {}));

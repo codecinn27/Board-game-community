@@ -38,6 +38,9 @@ export function authRedirect(
 ): string | null {
   const clean = path.length > 1 ? path.replace(/\/+$/, "") : path;
   if (clean === "/me" && !session.signedIn) return "/sign-in?next=/me";
+  if (clean === "/location" && !session.signedIn) {
+    return "/sign-in?next=/location";
+  }
   if (clean === "/games/new" && !session.signedIn) {
     return "/sign-in?next=/games/new";
   }
@@ -52,4 +55,19 @@ export function authRedirect(
     if (!session.viaEmailLink) return "/";
   }
   return null;
+}
+
+/**
+ * Pages that need a location before a member may use them (spec 0019, AC-5):
+ * `/me`, `/games/new`, `/admin` and everything under `/admin/`. `path` has no
+ * language prefix; a trailing slash is ignored.
+ */
+export function locationGatedPath(path: string): boolean {
+  const clean = path.length > 1 ? path.replace(/\/+$/, "") : path;
+  return (
+    clean === "/me" ||
+    clean === "/games/new" ||
+    clean === "/admin" ||
+    clean.startsWith("/admin/")
+  );
 }

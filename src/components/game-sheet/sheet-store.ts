@@ -90,6 +90,16 @@ export function prefetchSheet(
   return request;
 }
 
+/**
+ * Forget every fetched sheet (sign in or sign out, spec 0019, AC-10): a sheet
+ * fetched by a member can hold owners' locations, one fetched by a visitor
+ * cannot, and neither may outlive a change of who is signed in.
+ */
+export function clearSheetCache() {
+  results.clear();
+  inflight.clear();
+}
+
 /** Forget a game's fetched sheet in every language (an owner changed). */
 export function invalidateSheet(id: number) {
   const suffix = `:${id}`;

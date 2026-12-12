@@ -2,6 +2,7 @@
 
 import { hasLocale } from "@/i18n/routing";
 import { getGameDetail } from "@/lib/games/detail";
+import { getMemberLocations } from "@/lib/location/members";
 import { buildSheetData, type SheetData } from "./sheet-data";
 
 export type SheetResult =
@@ -23,9 +24,19 @@ export async function loadGameSheet(
     if (!hasLocale(locale)) return { status: "notfound" };
     const game = await getGameDetail(String(id), locale);
     if (game === null) return { status: "notfound" };
+    // Locations are read for this viewer only, never from the cached game read.
+    const locations = await getMemberLocations(
+      game.owners.map((owner) => owner.memberId),
+      locale,
+    );
     return {
       status: "ready",
-      data: await buildSheetData(game, locale, `/${locale}/games/${game.id}`),
+      data: await buildSheetData(
+        game,
+        locale,
+        `/${locale}/games/${game.id}`,
+        locations,
+      ),
     };
   } catch (error) {
     console.error("loadGameSheet failed", error);

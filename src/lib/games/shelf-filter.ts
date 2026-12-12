@@ -50,6 +50,8 @@ export type FilterOwner = {
   memberId: string;
   name: string;
   gameCount: number;
+  /** "Penang, Malaysia": only for a signed in viewer (spec 0019, AC-9). */
+  location?: string | null;
 };
 
 export type Picks = {

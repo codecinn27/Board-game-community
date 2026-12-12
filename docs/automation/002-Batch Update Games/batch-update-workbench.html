@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batch update games: workbench</title>
+<style>
+  :root {
+    --bg: #f7f4ee; --card: #fffdf9; --ink: #2a2622; --muted: #6f675e; --line: #e3dcd0;
+    --accent: #b5532f; --accent-ink: #fff; --ok: #2f7d4f; --warn: #a86a00; --bad: #b3261e;
+    --code: #f1ece3; --radius: 12px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1b1917; --card: #24211e; --ink: #eee8df; --muted: #a69d92; --line: #3a352f;
+      --accent: #e07a52; --accent-ink: #1b1917; --ok: #6cc28f; --warn: #e0a640; --bad: #f08a80; --code: #2c2824; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.5; font-size: 15px; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 20px 80px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 0 0 8px; display: flex; gap: 10px; align-items: center; }
+  p { margin: 6px 0; }
+  .lead { color: var(--muted); margin-bottom: 18px; }
+  .num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--accent); color: var(--accent-ink); font-size: 14px; flex: none; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 18px 18px 20px; margin: 16px 0; }
+  textarea { width: 100%; font: 13px/1.45 ui-monospace, Consolas, monospace; color: var(--ink);
+    background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 10px; min-height: 120px; resize: vertical; }
+  button { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  code { font: 12.5px ui-monospace, Consolas, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code); padding: 10px; border-radius: 8px; overflow: auto; font-size: 12.5px; max-height: 260px; white-space: pre-wrap; word-break: break-all; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 10px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--bg); }
+  .card.active { outline: 2px solid var(--accent); }
+  .card h4 { margin: 0 0 2px; font-size: 14px; }
+  .drop { margin-top: 8px; aspect-ratio: 1; border: 2px dashed var(--line); border-radius: 8px; display: grid;
+    place-items: center; text-align: center; font-size: 12.5px; color: var(--muted); cursor: pointer; overflow: hidden; }
+  .drop.over { border-color: var(--accent); }
+  .drop img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; vertical-align: middle; border: 1px solid var(--line); }
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+    padding: 8px 16px; border-radius: 999px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Batch update games: workbench</h1>
+  <p class="lead">Postman (details) → ChatGPT (fixes) → this page (checks, covers, bodies) → Postman (update). Everything stays in your browser. Guide: <code>002-Batch Update Games.md</code>.</p>
+
+  <section id="s1">
+    <h2><span class="num">1</span> Current details → ChatGPT prompt</h2>
+    <p>In Postman run <b>3. Game details</b>, copy the JSON line the Console prints (<code>{"games":[...]}</code> or just the array), and paste it here.</p>
+    <textarea id="details" placeholder='[{"game_id":1,"name":"Wingspan", ...}]'></textarea>
+    <div class="row"><span id="detailsInfo" class="muted"></span></div>
+    <div class="row"><button class="primary" id="copyPrompt" disabled>Copy ChatGPT prompt</button>
+      <span class="muted">Paste it into chatgpt.com with Search on. ChatGPT answers with one JSON block.</span></div>
+  </section>
+
+  <section id="s2">
+    <h2><span class="num">2</span> ChatGPT's JSON → checks</h2>
+    <textarea id="answer" placeholder="Paste ChatGPT's whole answer, or just the JSON block."></textarea>
+    <div class="row"><span id="answerInfo" class="muted"></span></div>
+    <div id="checks"></div>
+  </section>
+
+  <section id="s3">
+    <h2><span class="num">3</span> Covers (optional)</h2>
+    <p>Only for games whose cover you want to replace. Click a tile, then <kbd>Ctrl+V</kbd> an image, or drop or choose a file. It is shrunk to WebP (about 80 KB, never over 150 KB) with a tint. A game with no cover here keeps its current cover.</p>
+    <div class="row"><button id="pick">Choose files…</button><input type="file" id="files" accept="image/*" multiple hidden>
+      <span class="muted">Choosing several files fills the tiles in order from the selected one.</span></div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section id="s4">
+    <h2><span class="num">4</span> Postman bodies</h2>
+    <p>Paste one body into Postman request <b>4. Batch update games</b>. Send with <code>dry_run</code> = true first, then false. The environment decides dry run or real.</p>
+    <div class="row"><button class="primary" id="build" disabled>Build bodies</button><span id="buildInfo" class="muted"></span></div>
+    <div id="bodies"></div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const MAX_PER_BODY = 10, MAX_BODY_BYTES = 3_500_000;
+const COVER_WIDTH = 600, COVER_MIN_WIDTH = 360, COVER_TARGET = 80 * 1024, COVER_HARD_CAP = 150 * 1024;
+
+const LISTS = {
+  feels: [["party-games","Party Games"],["competitive","Competitive"],["strategy","Strategy"],["abstract-strategy","Abstract Strategy"],["cooperative","Cooperative"]],
+  themes: [["fantasy","Fantasy"],["science-fiction","Science Fiction"],["horror","Horror"],["mythology","Mythology"],["historical","Historical"],["adventure","Adventure"],["animals","Animals"],["nature","Nature"],["medieval","Medieval"],["exploration","Exploration"]],
+  mechanics: [["trading","Trading","Swap goods or make deals with other players."],["resource-management","Resource Management","Spend and save limited resources wisely."],["engine-building","Engine Building","Build a setup that helps you generate passive resources."],["combo-building","Combo Building","Chain cards or actions so they boost each other."],["area-control","Area Control","Compete to hold more of the board than the others."],["social-deduction","Social Deduction","Work out who is hiding their role from talk and behavior."],["bluffing","Bluffing","Mislead others about what you hold or plan."],["guessing","Guessing","Guess a hidden answer, word, or number."],["storytelling","Storytelling","Tell stories or give clues based on pictures and prompts."],["memory","Memory","Remember what was shown or played earlier."],["speed-and-reflexes","Speed & Reflexes","Act fast; the quickest hands or eyes win."],["set-collection","Set Collection","Collect things that form a valuable combination."],["deck-building","Deck Building","Gradually build and improve your personal deck of cards."],["worker-placement","Worker Placement","Place your workers on spaces to perform actions."],["drafting","Drafting","Choose cards or items from a shared selection."],["push-your-luck","Push Your Luck","Keep going for a bigger reward, but risk losing it all."],["voting","Voting","Players vote to decide the outcome."],["dice-rolling","Dice Rolling","Roll dice to decide what happens."],["bidding","Bidding","Offer a price or value to win something."],["route-building","Route Building","Connect places by building routes."]],
+};
+const SLUGS = Object.fromEntries(Object.entries(LISTS).map(([k, v]) => [k, new Set(v.map(x => x[0]))]));
+const KEYS = ["name","name_zh","description","description_zh","players_min","players_max","play_time_min","play_time_max","feels","themes","mechanics"];
+const state = { details: [], fixes: [], covers: new Map(), active: null };
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1800); }
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast("Copied"); }
+  catch { const a = document.createElement("textarea"); a.value = text; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); toast("Copied"); }
+}
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// Finds the JSON array in pasted text: a whole JSON value, or the first ``` block, or the first [ ... ].
+function extractArray(text) {
+  const t = text.trim();
+  const tries = [t];
+  const fence = /```(?:json)?\s*([\s\S]*?)```/i.exec(t); if (fence) tries.push(fence[1]);
+  const a = t.indexOf("["), b = t.lastIndexOf("]"); if (a >= 0 && b > a) tries.push(t.slice(a, b + 1));
+  for (const c of tries) {
+    try { const v = JSON.parse(c); if (Array.isArray(v)) return v; if (v && Array.isArray(v.games)) return v.games; } catch {}
+  }
+  return null;
+}
+
+// ---- step 1 ----
+function onDetails() {
+  const list = extractArray($("details").value);
+  state.details = list ? list.filter(g => g && Number.isInteger(g.game_id)) : [];
+  $("detailsInfo").innerHTML = state.details.length
+    ? `<span class="ok">${state.details.length} game(s) read.</span>`
+    : ($("details").value.trim() ? '<span class="bad">No games found in that text.</span>' : "");
+  $("copyPrompt").disabled = state.details.length === 0;
+}
+function promptText() {
+  const lines = state.details.map(g => JSON.stringify({ game_id: g.game_id, name: g.name, name_zh: g.name_zh, description: g.description, description_zh: g.description_zh,
+    players_min: g.players_min, players_max: g.players_max, play_time_min: g.play_time_min, play_time_max: g.play_time_max,
+    feels: g.feels, themes: g.themes, mechanics: g.mechanics, bgg_id: g.bgg_id ?? null }));
+  const list = (items, hint) => items.map(i => `- ${i[0]}: ${i[1]}${hint && i[2] ? ` (${i[2]})` : ""}`).join("\n");
+  return `You help me fix the details of board games already on my community board game shelf. For each game I give you its id and what is saved now. Fill the gaps and fix clear mistakes, then give me one JSON block.
+
+Rules for the JSON:
+- One JSON code block holding an array with one object per game, in the same order. Each object has "game_id" (the id I gave, a whole number) plus ONLY the keys you want to change.
+- Leave a key out when the saved value is already right, or when you do not know it. A missing key keeps the saved value.
+- Never send null or "" unless you really want to clear a value. Do not send null to mean "I don't know": leave the key out.
+- Keys you may send: "name_zh", "description", "description_zh", "players_min", "players_max", "play_time_min", "play_time_max", "feels", "themes", "mechanics". Send "name" only when the saved English name is clearly misspelled or wrong.
+- name_zh: the official Chinese name, or a short natural Simplified Chinese translation.
+- description: 2 to 3 plain sentences in English: what players do and why it is fun. No marketing words. Send it only when it is empty or wrong.
+- description_zh: the same description in Simplified Chinese.
+- Numbers: whole numbers only. Players 1 to 99, play time in minutes 1 to 1440, min no bigger than max. Use what the box, the publisher, or boardgamegeek.com says (bgg_id is the number in boardgamegeek.com/boardgame/<id>).
+- feels, themes, and mechanics replace the WHOLE group. When you send one, send the full list for that group, including tags the game already has that are still right. [] clears the group.
+- Tags: pick only from the fixed lists below, using the slug exactly as written. Never invent a slug.
+- Each game gets exactly 1 feel, 0 to 2 themes (none if no theme fits), and 2 to 4 mechanics.
+- If you do not know a game, do not guess: leave it out of the JSON and list it under Questions.
+
+Game feel:
+${list(LISTS.feels)}
+
+Game theme:
+${list(LISTS.themes)}
+
+Game mechanics:
+${list(LISTS.mechanics, true)}
+
+Games (one JSON object per line, what is saved now):
+${lines.join("\n")}
+
+Give me, in this order:
+1. The JSON code block, with nothing else inside it.
+2. A short table of each game and what you changed, with one line of reasoning for any weak fit.
+3. Questions, for games you are unsure about.`;
+}
+$("details").addEventListener("input", onDetails);
+$("copyPrompt").addEventListener("click", () => copyText(promptText()));
+
+// ---- step 2 ----
+function checkFix(g) {
+  const errors = [], warns = [];
+  const saved = state.details.find(d => d.game_id === g.game_id);
+  if (!Number.isInteger(g.game_id) || g.game_id < 1) errors.push("game_id is missing or not a whole number");
+  else if (state.details.length && !saved) warns.push("game_id is not in the pasted details");
+  const keys = KEYS.filter(k => Object.prototype.hasOwnProperty.call(g, k));
+  const extra = Object.keys(g).filter(k => k !== "game_id" && !KEYS.includes(k));
+  if (extra.length) warns.push("ignored keys: " + extra.join(", "));
+  if (!keys.length) warns.push("nothing to change");
+  for (const k of ["players_min","players_max","play_time_min","play_time_max"]) {
+    if (!(k in g) || g[k] === null || g[k] === "") continue;
+    const v = Number(g[k]); const max = k.startsWith("players") ? 99 : 1440;
+    if (!Number.isInteger(v) || v < 1 || v > max) errors.push(`${k} must be a whole number 1 to ${max}`);
+  }
+  const merged = k => (k in g && g[k] !== null && g[k] !== "") ? Number(g[k]) : (k in g ? null : (saved ? saved[k] : null));
+  for (const [a, b] of [["players_min","players_max"],["play_time_min","play_time_max"]]) {
+    const x = merged(a), y = merged(b); if (x != null && y != null && x > y) errors.push(`${a} is bigger than ${b}`);
+  }
+  if ("name" in g && (typeof g.name !== "string" || !g.name.trim())) errors.push("name is blank");
+  if ("name_zh" in g && g.name_zh !== null && typeof g.name_zh !== "string") errors.push("name_zh must be text");
+  if ("description" in g && typeof g.description === "string" && g.description.length > 4000) errors.push("description is over 4000 characters");
+  if ("description_zh" in g && typeof g.description_zh === "string" && g.description_zh.length > 4000) errors.push("description_zh is over 4000 characters");
+  for (const k of ["feels","themes","mechanics"]) {
+    if (!(k in g) || g[k] === null) continue;
+    if (!Array.isArray(g[k]) || g[k].some(s => typeof s !== "string")) { errors.push(`${k} must be a list of slugs`); continue; }
+    const bad = g[k].filter(s => !SLUGS[k].has(s.trim().toLowerCase()));
+    if (bad.length) warns.push(`unknown ${k}: ${bad.join(", ")}`);
+    if (g[k].length && bad.length === g[k].length) warns.push(`${k}: no known slug, the saved group stays`);
+  }
+  if (Array.isArray(g.feels) && g.feels.length !== 1) warns.push("feels should hold exactly 1");
+  if (Array.isArray(g.themes) && g.themes.length > 2) warns.push("themes should hold at most 2");
+  if (Array.isArray(g.mechanics) && (g.mechanics.length < 2 || g.mechanics.length > 4)) warns.push("mechanics should hold 2 to 4");
+  return { errors, warns, keys, name: (saved && saved.name) || g.name || "" };
+}
+function onAnswer() {
+  const list = extractArray($("answer").value);
+  state.fixes = list ? list.filter(g => g && typeof g === "object" && !Array.isArray(g)) : [];
+  const seen = new Set();
+  state.checked = state.fixes.map(g => { const c = checkFix(g); if (seen.has(g.game_id)) c.errors.push("game_id appears twice"); seen.add(g.game_id); return c; });
+  const bad = state.checked.filter(c => c.errors.length).length;
+  $("answerInfo").innerHTML = state.fixes.length
+    ? `<span class="${bad ? "bad" : "ok"}">${state.fixes.length} game(s) read, ${bad} with errors.</span>`
+    : ($("answer").value.trim() ? '<span class="bad">No JSON array found in that text.</span>' : "");
+  $("checks").innerHTML = state.fixes.length ? `<table><tr><th>game_id</th><th>Name</th><th>Changes</th><th>Problems</th></tr>${
+    state.fixes.map((g, i) => { const c = state.checked[i];
+      return `<tr><td>${esc(g.game_id)}</td><td>${esc(c.name)}</td><td>${esc(c.keys.join(", "))}</td><td>${
+        c.errors.map(e => `<div class="bad">${esc(e)}</div>`).join("")}${c.warns.map(e => `<div class="warn">${esc(e)}</div>`).join("")}</td></tr>`; }).join("")}</table>` : "";
+  renderCards(); $("build").disabled = !state.fixes.length || bad > 0;
+}
+$("answer").addEventListener("input", onAnswer);
+
+// ---- step 3: covers ----
+function loadImage(blob) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("This file is not an image the browser can read.")); };
+    img.src = url;
+  });
+}
+const toBlob = (canvas, type, q) => new Promise(r => canvas.toBlob(r, type, q));
+const toDataUrl = blob => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+let outputType = null;
+async function coverType() {
+  if (outputType) return outputType;
+  const probe = document.createElement("canvas"); probe.width = probe.height = 2;
+  const blob = await toBlob(probe, "image/webp", 0.8);
+  outputType = blob && blob.type === "image/webp" ? "image/webp" : "image/jpeg";
+  return outputType;
+}
+async function shrink(file) {
+  const img = await loadImage(file), type = await coverType();
+  const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+  let width = Math.min(COVER_WIDTH, img.naturalWidth), blob = null, fallback = null;
+  while (width >= COVER_MIN_WIDTH) {
+    const height = Math.round(img.naturalHeight * width / img.naturalWidth);
+    canvas.width = width; canvas.height = height;
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, width, height);
+    ctx.imageSmoothingQuality = "high"; ctx.drawImage(img, 0, 0, width, height);
+    for (const q of [0.8, 0.75, 0.7, 0.64, 0.58, 0.52]) {
+      const b = await toBlob(canvas, type, q); if (!b) continue;
+      if (!fallback && b.size <= COVER_HARD_CAP) fallback = { blob: b, width, height };
+      if (b.size <= COVER_TARGET) { blob = b; break; }
+    }
+    if (blob) break;
+    width = Math.round(width * 0.85);
+  }
+  if (!blob && fallback) {
+    blob = fallback.blob; canvas.width = fallback.width; canvas.height = fallback.height;
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, fallback.width, fallback.height); ctx.drawImage(img, 0, 0, fallback.width, fallback.height);
+  }
+  if (!blob) throw new Error("Could not get this image under 150 KB.");
+  const s = document.createElement("canvas"); s.width = s.height = 24;
+  const sc = s.getContext("2d"); sc.drawImage(canvas, 0, 0, 24, 24);
+  const px = sc.getImageData(0, 0, 24, 24).data; let r = 0, g = 0, b = 0;
+  for (let i = 0; i < px.length; i += 4) { r += px[i]; g += px[i + 1]; b += px[i + 2]; }
+  const n = px.length / 4, hex = v => Math.round(v / n).toString(16).padStart(2, "0");
+  return { dataUrl: await toDataUrl(blob), bytes: blob.size, format: blob.type === "image/webp" ? "WebP" : "JPEG", tint: `#${hex(r)}${hex(g)}${hex(b)}` };
+}
+async function setCover(id, file) {
+  const drop = document.querySelector(`.card[data-id="${id}"] .drop`); if (drop) drop.textContent = "Shrinking…";
+  try { state.covers.set(id, await shrink(file)); } catch (e) { toast(e.message); }
+  renderCards();
+}
+function coverGames() { return state.fixes.map((g, i) => ({ id: g.game_id, name: state.checked[i].name })).filter(x => Number.isInteger(x.id)); }
+function renderCards() {
+  const games = coverGames();
+  $("cards").innerHTML = games.map(g => { const c = state.covers.get(g.id);
+    return `<div class="card${state.active === g.id ? " active" : ""}" data-id="${g.id}"><h4>${esc(g.id)} · ${esc(g.name)}</h4>
+      <div class="drop">${c ? `<img src="${c.dataUrl}" alt="">` : "Click, then paste or drop an image"}</div>
+      <div class="meta"><span>${c ? `${c.format} ${Math.round(c.bytes / 1024)} KB <span class="swatch" style="background:${c.tint}"></span>` : "keeps its cover"}</span>${c ? '<button data-clear="1">Remove</button>' : ""}</div></div>`; }).join("");
+  document.querySelectorAll(".card").forEach(card => {
+    const id = Number(card.dataset.id), drop = card.querySelector(".drop");
+    card.addEventListener("click", () => { state.active = id; document.querySelectorAll(".card").forEach(c => c.classList.toggle("active", c === card)); });
+    drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+    drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+    drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) setCover(id, f); });
+    const clear = card.querySelector("[data-clear]"); if (clear) clear.addEventListener("click", e => { e.stopPropagation(); state.covers.delete(id); renderCards(); });
+  });
+}
+document.addEventListener("paste", e => {
+  if (state.active === null || e.target.tagName === "TEXTAREA") return;
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/"));
+  if (item) { e.preventDefault(); setCover(state.active, item.getAsFile()); }
+});
+$("pick").addEventListener("click", () => $("files").click());
+$("files").addEventListener("change", () => {
+  const games = coverGames(); let start = Math.max(0, games.findIndex(g => g.id === state.active));
+  [...$("files").files].forEach((f, i) => { const g = games[start + i]; if (g) setCover(g.id, f); });
+  $("files").value = "";
+});
+
+// ---- step 4: bodies ----
+function gameBody(g) {
+  const out = { game_id: g.game_id };
+  for (const k of KEYS) if (Object.prototype.hasOwnProperty.call(g, k)) out[k] = g[k];
+  const c = state.covers.get(g.game_id);
+  if (c) { out.cover_base64 = c.dataUrl.replace(/^data:image\/[a-z]+;base64,/, ""); out.cover_tint = c.tint; }
+  return out;
+}
+function build() {
+  const bodies = []; let cur = [], size = 0;
+  for (const g of state.fixes) {
+    const text = JSON.stringify(gameBody(g));
+    if (cur.length && (cur.length >= MAX_PER_BODY || size + text.length > MAX_BODY_BYTES)) { bodies.push(cur); cur = []; size = 0; }
+    cur.push(text); size += text.length;
+  }
+  if (cur.length) bodies.push(cur);
+  $("buildInfo").textContent = `${state.fixes.length} game(s) in ${bodies.length} body(ies).`;
+  $("bodies").innerHTML = "";
+  bodies.forEach((items, i) => {
+    const text = `{\n  "dry_run": {{dry_run}},\n  "games": [\n    ${items.join(",\n    ")}\n  ]\n}`;
+    const wrap = document.createElement("div");
+    const head = document.createElement("div"); head.className = "row";
+    const btn = document.createElement("button"); btn.className = "primary"; btn.textContent = `Copy body ${i + 1} of ${bodies.length}`;
+    btn.addEventListener("click", () => copyText(text));
+    const info = document.createElement("span"); info.className = "muted"; info.textContent = `${items.length} game(s), ${Math.round(text.length / 1024)} KB`;
+    head.append(btn, info);
+    const pre = document.createElement("pre"); pre.textContent = text.length > 4000 ? text.slice(0, 4000) + "\n… (cut here, the copy button has the whole body)" : text;
+    wrap.append(head, pre); $("bodies").append(wrap);
+  });
+}
+$("build").addEventListener("click", build);
+</script>
+</body>
+</html>

@@ -353,14 +353,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_path": string | null,"created_at": string,"display_name": string,"id": string,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["member_status"],"username": string
+                    "avatar_path": string | null,"created_at": string,"display_name": string,"id": string,"location_country": string | null,"location_state": string | null,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["member_status"],"username": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"created_at"?: string,"display_name": string,"id": string,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["member_status"],"username": string
+                    "avatar_path"?: string | null,"created_at"?: string,"display_name": string,"id": string,"location_country"?: string | null,"location_state"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["member_status"],"username": string
                   }
                   Update: {
-                    "avatar_path"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["member_status"],"username"?: string
+                    "avatar_path"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"location_country"?: string | null,"location_state"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["member_status"],"username"?: string
                   }
                   Relationships: [
                     
@@ -512,6 +512,9 @@ isOneToOne: false
                            },
 "batch_add_game":
 { Args: { "p_cover_path": string,"p_cover_tint": string,"p_description": string,"p_description_zh": string,"p_dry_run": boolean,"p_email": string,"p_feels": (string)[],"p_mechanics": (string)[],"p_member_id": string,"p_name": string,"p_name_zh": string,"p_play_time_max": number,"p_play_time_min": number,"p_players_max": number,"p_players_min": number,"p_themes": (string)[] }; Returns: Json
+                           },
+"batch_update_game":
+{ Args: { "p_cover_path": string,"p_cover_tint": string,"p_dry_run": boolean,"p_fields": Json,"p_game_id": number }; Returns: Json
                            },
 "batch_member":
 { Args: { "p_email": string }; Returns: string

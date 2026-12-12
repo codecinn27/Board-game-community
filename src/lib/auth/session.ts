@@ -1,12 +1,27 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, type NextResponse } from "next/server";
 import { requireEnv } from "@/lib/supabase/env";
+import { type Database } from "@/lib/supabase/database.types";
 import { GUEST, sessionFromClaims, type Session } from "./guards";
 
 /** Supabase stores the session in cookies that start with `sb-`. */
 function hasSessionCookie(request: NextRequest): boolean {
   return request.cookies.getAll().some(({ name }) => name.startsWith("sb-"));
 }
+
+/** The cookie client the proxy builds for a signed in request. */
+export type ProxyClient = ReturnType<typeof createServerClient<Database>>;
+
+/** What the proxy learns about a request: who it is, and a client to ask more. */
+export type SessionResult = {
+  session: Session;
+  /** The verified subject of the token, or null for a visitor. */
+  userId: string | null;
+  /** The cookie client that holds the session; null for a visitor. */
+  supabase: ProxyClient | null;
+};
+
+const VISITOR: SessionResult = { session: GUEST, userId: null, supabase: null };
 
 /**
  * Refreshes the member's session when its token has expired and writes the new
@@ -16,10 +31,10 @@ function hasSessionCookie(request: NextRequest): boolean {
 export async function updateSession(
   request: NextRequest,
   response: NextResponse,
-): Promise<Session> {
-  if (!hasSessionCookie(request)) return GUEST;
+): Promise<SessionResult> {
+  if (!hasSessionCookie(request)) return VISITOR;
 
-  const supabase = createServerClient(
+  const supabase = createServerClient<Database>(
     requireEnv(
       process.env.NEXT_PUBLIC_SUPABASE_URL,
       "NEXT_PUBLIC_SUPABASE_URL",
@@ -46,5 +61,11 @@ export async function updateSession(
   );
 
   const { data } = await supabase.auth.getClaims();
-  return sessionFromClaims(data?.claims);
+  const session = sessionFromClaims(data?.claims);
+  const sub = data?.claims?.sub;
+  return {
+    session,
+    userId: session.signedIn && typeof sub === "string" ? sub : null,
+    supabase,
+  };
 }

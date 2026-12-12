@@ -4,6 +4,7 @@ import { checkAdmin, checkSuperAdmin } from "@/lib/auth/member-check";
 import { field } from "@/lib/auth/validation";
 import { revalidateGames } from "@/lib/games/cache";
 import { COVER_MAX_BYTES, coverKind, isTint } from "@/lib/games/cover-image";
+import { trashCover } from "@/lib/games/cover-trash";
 import { logFailure, type DebugInfo } from "@/lib/games/debug";
 import {
   validateEditGame,
@@ -108,36 +109,6 @@ async function findClash(
   const chinese = await supabase.rpc("search_games", { q: nameZh });
   const sameChinese = chinese.data?.find((r) => r.id !== gameId && r.exact_zh);
   return sameChinese ? { id: sameChinese.id, name: sameChinese.name } : null;
-}
-
-/**
- * Moves a replaced or removed cover to the private `covers-trash` bucket and
- * records it (AC-22). The row goes in first, so a file in the bin always has a
- * row for the purge to find. A failure here never undoes the save: the old file
- * just stays in `covers`, a harmless orphan.
- */
-async function trashCover(path: string, gameId: number, adminId: string) {
-  try {
-    const admin = createAdminClient();
-    const { data: row, error } = await admin
-      .from("cover_trash")
-      .insert({ path, game_id: gameId, trashed_by: adminId })
-      .select("id")
-      .single();
-    if (error) {
-      logFailure("database", "insert cover_trash", error);
-      return;
-    }
-    const { error: moveError } = await admin.storage
-      .from("covers")
-      .move(path, path, { destinationBucket: "covers-trash" });
-    if (moveError) {
-      logFailure("database", "move cover to covers-trash", moveError);
-      await admin.from("cover_trash").delete().eq("id", row.id);
-    }
-  } catch (error) {
-    logFailure("backend", "trashCover unexpected", error);
-  }
 }
 
 /**
@@ -306,7 +277,12 @@ export async function saveGame(data: FormData): Promise<SaveGameResult> {
       revalidateGames();
       // The save stands whatever happens to the old file (AC-22).
       if (current.cover_path !== null && current.cover_path !== coverPath) {
-        await trashCover(current.cover_path, gameId, admin.id);
+        await trashCover(
+          createAdminClient(),
+          current.cover_path,
+          gameId,
+          admin.id,
+        );
       }
       return { status: "ok" };
     }
@@ -383,7 +359,7 @@ export async function deleteGame(gameId: number): Promise<DeleteGameResult> {
         // Unsure whether another game uses it: leave the file where it is.
         logFailure("database", "count games sharing a cover", countError);
       } else if (count === 0) {
-        await trashCover(path, gameId, caller.id);
+        await trashCover(createAdminClient(), path, gameId, caller.id);
       }
     }
     return { status: "ok" };

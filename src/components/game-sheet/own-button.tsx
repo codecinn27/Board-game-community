@@ -75,7 +75,13 @@ export function OwnButton({ gameId, variant, labels }: OwnButtonProps) {
       const result = await action(gameId);
       if (result.status === "guest") setPhase("guest");
       else if (result.status === "readOnly") setPhase("readOnly");
-      else if (result.status === "error" || result.status === "notFound") {
+      else if (result.status === "location") {
+        // No location yet: ask for it, then come back to this game. A full
+        // navigation, so an open modal and its history entry are dropped too.
+        const next = encodeURIComponent(`/games/${gameId}`);
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- deliberate: a router push would leave the modal open
+        window.location.assign(`/${locale}/location?next=${next}`);
+      } else if (result.status === "error" || result.status === "notFound") {
         setFailed(true);
       } else {
         after(result);

@@ -50,6 +50,9 @@ test.beforeAll(async ({}, testInfo) => {
       user_metadata: {
         username: account.username,
         full_name: account.username,
+        // A member with no location would be sent to the step (spec 0019).
+        location_country: "MY",
+        location_state: "penang",
       },
     });
     if (error) throw error;

@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getShelfData, type ShelfData } from "@/lib/games/shelf";
+import { getMemberLocations } from "@/lib/location/members";
 import {
   knownValues,
   parsePicks,
@@ -22,7 +23,20 @@ export async function ShelfLoader({ searchParams }: ShelfLoaderProps) {
   const params = await searchParams;
   let data: ShelfData | null = null;
   try {
-    data = await getShelfData(await getLocale());
+    const locale = await getLocale();
+    const shelf = await getShelfData(locale);
+    // A signed in viewer sees where each owner lives; the cached read has none.
+    const locations = await getMemberLocations(
+      shelf.owners.map((owner) => owner.memberId),
+      locale,
+    );
+    data = {
+      ...shelf,
+      owners: shelf.owners.map((owner) => ({
+        ...owner,
+        location: locations[owner.memberId] ?? null,
+      })),
+    };
   } catch {
     // Leave `data` null: the error block below handles it.
   }

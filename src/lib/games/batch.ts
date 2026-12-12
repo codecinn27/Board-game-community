@@ -31,7 +31,8 @@ export type BatchFieldError =
   | "descriptionZhLong"
   | "notWholeNumber"
   | "notString"
-  | "tooManyCategories";
+  | "tooManyCategories"
+  | "gameIdRequired";
 
 /** Field errors keyed by the request's snake_case field name. */
 export type BatchFieldErrors = Partial<Record<string, BatchFieldError>>;
@@ -102,17 +103,17 @@ export function contentLengthTooLarge(header: string | null): boolean {
   return Number.isFinite(value) && value > BATCH_MAX_BYTES;
 }
 
-function byteLength(text: string): number {
+export function byteLength(text: string): number {
   // Every UTF-16 unit is at most 3 bytes, so short text skips the encode.
   if (text.length * 3 <= BATCH_MAX_BYTES) return text.length;
   return new TextEncoder().encode(text).byteLength;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function length(text: string): number {
+export function length(text: string): number {
   return Array.from(text).length;
 }
 
@@ -146,7 +147,7 @@ function numberField(value: unknown): string | "bad" {
 }
 
 /** Slugs trimmed, lowercased, deduped; blank ones dropped. */
-function slugList(value: unknown): string[] | "bad" | "tooMany" {
+export function slugList(value: unknown): string[] | "bad" | "tooMany" {
   if (value === undefined || value === null) return [];
   if (!Array.isArray(value)) return "bad";
   if (value.length > CATEGORY_MAX) return "tooMany";

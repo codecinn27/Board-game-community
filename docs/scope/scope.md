@@ -30,6 +30,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 28 | BGG Top 200 | Next: Discover top games | in-progress |
 | 29 | User location | Next: Who is nearby | in-progress |
 | 30 | Batch add games (n8n API) | Next: Add many at once | in-progress |
+| 32 | Batch update games (Postman API) | Next: Fix many at once | in-progress |
 | 31 | Report an issue | Next: Hear from members | done |
 | 10 | Online game lookup | Slice 3 | planned |
 | 11 | Paste a link to auto fill | Slice 3 | planned |
@@ -292,14 +293,14 @@ Spec [0018](../specs/0018-bgg-top-200.md)
 ## Next: Who is nearby
 
 ### 29. User location · in-progress
-Members give their location when they join: area and state in Malaysia, or just the country elsewhere. A "Use my location" button can fill it in, signed in users see it beside game owners, and nobody else does. Searching by location comes later, with feature 14.
-**Done when:** a new member cannot register by email without a location, a Google member is asked at sign in, members can change it on their profile, signed in users see owners' locations, and visitors never receive them.
+Members give where they live: tick "I live in Malaysia" for a short list of its 13 states and 3 federal territories, or untick it and search for their country. Until they pick, member pages and "I own this" send them to a "Where are you?" step. Signed in users see it beside game owners, and nobody else does. Searching by location comes later, with feature 14.
+**Done when:** a new member cannot register by email without a location, a member without one is sent to the step from member pages and the Own button, members can change it on their profile, signed in users see owners' locations, and visitors never receive them.
 - [x] Design it (spec): `/architect user location`
-- [ ] Build it: `/develop user location`
-  - [ ] Database and profile edit: columns, rules, privacy grants, location logic, `/me` (AC-1, 5, 7, 11, 14)
-  - [ ] Joining: register fields, the "Where are you?" step, sign in redirect (AC-2 to 4)
-  - [ ] Suggestions and "Use my location" from the checked area list (AC-6, 8, 9)
-  - [ ] Owner lists, privacy page, both languages and browser checks (AC-10 to 13)
+- [x] Build it: `/develop user location`
+  - [x] Database, place rules and the picker on `/me`: columns, grants, trigger, `src/lib/location/`, Location section (AC-1, 2, 7, 8, 11)
+  - [x] Joining: register field, the "Where are you?" step, sign in landing (AC-3, 4, 13)
+  - [x] The gate: proxy check on member pages, Own actions (AC-5, 6, 13)
+  - [x] Owner locations in the sheet and owner filter, privacy page, browser checks (AC-9, 10, 12)
 Spec [0019](../specs/0019-user-location.md)
 
 ## Next: Add many at once
@@ -315,6 +316,19 @@ Members list game names in a Google Form; n8n has an AI agent fill the details a
   - [ ] Review page: "Via form" label, "(no account)" email, edit history (AC-7, 14)
   - [ ] BGG link and credit: `bgg_id` in the batch (database, parser, runner), link on fill, "Powered by BGG" on BGG linked game sheets, guide's BGG steps (AC-6, 7, 12, 17 to 19)
 Spec [0020](../specs/0020-batch-add-games/index.md) · code in `src/lib/games/batch*.ts`, `src/app/api/v1/`, `supabase/migrations/20261203090000_batch_add_games.sql`
+
+## Next: Fix many at once
+
+### 32. Batch update games (Postman API) · in-progress
+You pull the current details of games with gaps, ChatGPT writes the fixes, and Postman sends up to 10 games per request to a key protected update API that matches each game by id. Only the keys you send change (text, numbers, feel, theme and mechanic tags, and the cover), and every game that really changed goes back to To review.
+**Done when:** Postman can pull game details with the batch key, send an update batch and get a result per game, sent values overwrite while left out ones stay, unknown slugs warn without wiping a group, a replaced cover's old file goes to the recycle bin, changed games land on To review with a history row, unchanged games stay reviewed, dry run saves nothing, and the guide holds the ChatGPT prompt and the update workbench.
+- [x] Design it (spec): `/architect batch update games`
+- [x] Build it: `/develop batch update games`
+  - [x] Database: `batch_update_game` with pgTAP file 17 (AC-5, 6, 9 to 11, 14)
+  - [x] Update API thread: route, parser, runner with cover upload and recycle bin, dry run, cache, logs (AC-1 to 4, 6 to 9, 12 to 16)
+  - [x] Details endpoint with the `ids` and `missing` filters (AC-1, 17)
+  - [x] Local end to end check, then the guide, ChatGPT prompt, update workbench, and Postman requests (AC-11, 12, 18, 19)
+Spec [0023](../specs/0023-batch-update-games/index.md) · code in `src/lib/games/batch-update*.ts`, `src/lib/games/details-export.ts`, `src/lib/games/cover-trash.ts`, `src/app/api/v1/games/`, `supabase/migrations/20261213100000_batch_update_game.sql`, `docs/automation/002-Batch Update Games/`
 
 ## Next: Hear from members
 
@@ -428,6 +442,8 @@ Out of scope for the current build pass, kept so the plan stays honest.
 - **Malay language**: a third language · needs a decision
 - **Usage analytics**: see how often the site is used · needs a decision
 - **E2E and database tests in CI**: a GitHub Actions job running `supabase start`, pgTAP, and Playwright with `E2E_REGISTER=1` · from spec 0011
+- **Edit history view**: show `game_edits` (before and after) on the Review page, maybe with an `edited_via` label · from spec 0023
+- **Paging for game details**: add paging to `GET /api/v1/games/details` if the shelf passes a few thousand games · from spec 0023
 - **Rating filters**: filter the shelf by time to learn, luck, strategy, and recommendation · waits for the rating form (feature 12), from spec 0021
 
 ## Legend

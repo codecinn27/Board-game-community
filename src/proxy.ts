@@ -4,6 +4,7 @@ import { routing } from "@/i18n/routing";
 import { authRedirect } from "@/lib/auth/guards";
 import { updateSession } from "@/lib/auth/session";
 import { gameExists } from "@/lib/games/detail";
+import { locationGate } from "@/lib/location/gate";
 
 const handleIntl = createMiddleware(routing);
 
@@ -36,12 +37,21 @@ export default async function proxy(request: NextRequest) {
 
   // The session refresh runs on this response (spec 0001, spec 0010). It reads
   // the cookie only when one exists, so a visitor costs nothing.
-  const session = await updateSession(request, response);
+  const { session, userId, supabase } = await updateSession(request, response);
   const parts = LOCALE_PATH.exec(request.nextUrl.pathname);
+  const path = parts?.[2] ?? "/";
+  // A member with no location is sent to the "Where are you?" step first, for
+  // the few pages that need one (spec 0019).
   const target =
     parts === null
       ? null
-      : authRedirect(parts[2] ?? "/", request.nextUrl.searchParams, session);
+      : (authRedirect(path, request.nextUrl.searchParams, session) ??
+        (await locationGate({
+          method: request.method,
+          path,
+          userId,
+          client: supabase,
+        })));
   if (parts === null || target === null) return response;
 
   const [targetPath = "/", query] = target.split("?");

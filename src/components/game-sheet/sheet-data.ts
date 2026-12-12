@@ -33,7 +33,14 @@ export type SheetData = {
     /** "Since " and "" around the date, so the date can be a `LocalTime`. */
     sinceBefore: string;
     sinceAfter: string;
-    rows: { memberId: string; initial: string; name: string; since: string }[];
+    rows: {
+      memberId: string;
+      initial: string;
+      name: string;
+      since: string;
+      /** "Penang, Malaysia": only for a signed in viewer (spec 0019, AC-9). */
+      location: string | null;
+    }[];
   };
   dock: {
     own: string;
@@ -54,6 +61,8 @@ export async function buildSheetData(
   game: GameDetail,
   locale?: Locale,
   sharePath?: string,
+  /** Member id to location text, for a signed in viewer; absent for a visitor. */
+  locations: Record<string, string> = {},
 ): Promise<SheetData> {
   const [t, tStats, tOwners, tChoices, format, lang] = await Promise.all([
     sheetT("game", locale),
@@ -148,6 +157,7 @@ export async function buildSheetData(
         initial: coverInitial(owner.displayName),
         name: owner.displayName,
         since: owner.since,
+        location: locations[owner.memberId] ?? null,
       })),
     },
     dock: {
