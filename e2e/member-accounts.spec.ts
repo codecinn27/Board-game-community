@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import en from "../messages/en.json";
 import zh from "../messages/zh.json";
 import { deleteUserByEmail } from "./support/admin";
+import { pickPlace } from "./support/location";
 import { deleteMail, waitForMail } from "./support/mailpit";
 
 // Spec 0010, AC-1, 2, 8, 11, 12, 14. The register
@@ -140,7 +141,8 @@ for (const [locale, heading, link] of [
       await expect(
         page.getByRole("heading", { level: 1, name: heading }),
       ).toBeVisible();
-      await expect(page.locator("main li")).toHaveCount(9);
+      // Five things we store (location added, spec 0019) and five handlers.
+      await expect(page.locator("main li")).toHaveCount(10);
       await noSidewaysScroll(page);
       expect(link.length).toBeGreaterThan(0);
     });
@@ -183,6 +185,7 @@ test.describe("email registration", () => {
 
       await page.getByLabel(t.auth.fields.displayName).fill(name);
       await page.getByLabel(t.auth.fields.username).fill(username);
+      await pickPlace(page, t, t.location.states.penang);
       await page.getByLabel(t.auth.fields.email).fill(email);
       await page
         .getByLabel(t.auth.fields.password, { exact: true })
@@ -221,6 +224,10 @@ test.describe("email registration", () => {
         name,
         { timeout: 20_000 },
       );
+      // The place picked on the form was saved with the account (spec 0019, AC-3).
+      await expect(
+        page.getByRole("button", { name: t.location.picker.label }),
+      ).toContainText(t.location.states.penang);
     });
   }
 });

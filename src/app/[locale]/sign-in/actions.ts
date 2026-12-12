@@ -34,6 +34,8 @@ import {
 } from "@/lib/auth/validation";
 import { VIA_GOOGLE } from "@/lib/auth/via-google";
 import { sendWelcomeEmail } from "@/lib/email/send-welcome";
+import { signInDestination } from "@/lib/location/landing";
+import { checkLocation } from "@/lib/location/validate";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getInviteSetting } from "@/lib/supabase/community";
 import { requireEnv } from "@/lib/supabase/env";
@@ -79,14 +81,20 @@ export async function signInWithEmail(
 
   const supabase = await createClient();
   // Supabase checks the Turnstile token itself (a token works only once).
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data: signedIn, error } = await supabase.auth.signInWithPassword({
     email,
     password,
     options: { captchaToken: token },
   });
   if (error) return { error: authErrorKey(error), values };
 
-  return goTo(locale, nextOf(data));
+  // A member with no location meets the "Where are you?" step first (spec 0019).
+  const destination = await signInDestination(
+    supabase,
+    signedIn?.user?.id,
+    nextOf(data),
+  );
+  return goTo(locale, destination.pathname, destination.query);
 }
 
 export async function verifyInvite(
@@ -139,10 +147,16 @@ export async function signUpWithEmail(
   const password = field(data, "password");
   const confirm = field(data, "confirm");
   const token = field(data, "turnstileToken");
+  const location = checkLocation(
+    field(data, "locationCountry"),
+    field(data, "locationState"),
+  );
   const values = {
     displayName: name.value,
     username: username.value,
     email: email.value,
+    locationCountry: field(data, "locationCountry"),
+    locationState: field(data, "locationState"),
   };
 
   const cookieStore = await cookies();
@@ -159,10 +173,13 @@ export async function signUpWithEmail(
   if (name.error) fields.displayName = name.error;
   if (username.error) fields.username = username.error;
   if (email.error) fields.email = email.error;
+  if (location.error) fields.location = location.error;
   const passwordError = checkPassword(password);
   if (passwordError) fields.password = passwordError;
   else if (password !== confirm) fields.confirm = "passwordMismatch";
-  if (Object.keys(fields).length > 0) return { fields, values };
+  if (Object.keys(fields).length > 0 || location.error) {
+    return { fields, values };
+  }
 
   if (await isUsernameTaken(username.value))
     return { fields: { username: "usernameTaken" }, values };
@@ -172,9 +189,14 @@ export async function signUpWithEmail(
     email: email.value,
     password,
     options: {
-      // The sign up trigger reads both: the public display name and the
-      // private username used to sign in.
-      data: { full_name: name.value, username: username.value },
+      // The sign up trigger reads these: the public display name, the private
+      // username used to sign in, and the location (checked again there).
+      data: {
+        full_name: name.value,
+        username: username.value,
+        location_country: location.value.country,
+        location_state: location.value.state ?? "",
+      },
       captchaToken: token,
     },
   });
@@ -349,6 +371,9 @@ export async function signInWithGoogle(
   });
   if (saveError) return { error: "generic" };
 
+  // A Google member, new or returning, with no location meets the step first.
+  const destination = await signInDestination(supabase, account.id, next);
+
   const { id: userId, email } = account;
   if (isNew && email) {
     const fallback = googleDisplayName(account.user_metadata);
@@ -363,5 +388,5 @@ export async function signInWithGoogle(
       }),
     );
   }
-  return goTo(locale, next);
+  return goTo(locale, destination.pathname, destination.query);
 }

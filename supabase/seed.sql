@@ -46,6 +46,17 @@ where u.email like '%@example.com';
 -- The sign up trigger made the profiles. Plain SQL passes the guard triggers.
 update public.profiles set role = 'admin' where id = '00000000-0000-4000-8000-000000000001';
 
+-- Locations (spec 0019). Lin has none on purpose: sign in as Lin to meet the
+-- "Where are you?" step and the gate on member pages.
+update public.profiles set location_country = 'MY', location_state = 'penang'
+  where id = '00000000-0000-4000-8000-000000000001';
+update public.profiles set location_country = 'MY', location_state = 'kuala-lumpur'
+  where id = '00000000-0000-4000-8000-000000000002';
+update public.profiles set location_country = 'MY', location_state = 'selangor'
+  where id = '00000000-0000-4000-8000-000000000003';
+update public.profiles set location_country = 'SG'
+  where id = '00000000-0000-4000-8000-000000000004';
+
 -- Games: explicit ids so tests and links stay stable, then the id counter moves past them.
 -- A null cover_tint (Just One, 三国杀) gives the neutral sheet tint. Ticket to Ride has no adder.
 insert into public.games (id, name, cover_tint, players_min, players_max, play_time_min, play_time_max, description, created_at, added_by)

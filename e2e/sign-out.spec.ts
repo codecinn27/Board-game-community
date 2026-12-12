@@ -25,7 +25,12 @@ test("signing out shows the shelf until home appears (AC-16)", async ({
     email,
     password,
     email_confirm: true,
-    user_metadata: { full_name: "Mei E2E" },
+    user_metadata: {
+      full_name: "Mei E2E",
+      // A member with no location would be sent to the step (spec 0019).
+      location_country: "MY",
+      location_state: "penang",
+    },
   });
   if (error) throw error;
   made.push(email);

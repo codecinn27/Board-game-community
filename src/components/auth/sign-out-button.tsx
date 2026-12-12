@@ -1,7 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useEffect } from "react";
 import { useFormStatus } from "react-dom";
+import { clearSheetCache } from "@/components/game-sheet/sheet-store";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +32,11 @@ const STAGGER_SECONDS = 0.12;
 export function SignOutButton() {
   const t = useTranslations("auth.me");
   const { pending } = useFormStatus();
+
+  // Whatever the member's sheets showed, such as owners' locations, goes too.
+  useEffect(() => {
+    if (pending) clearSheetCache();
+  }, [pending]);
 
   return (
     <>

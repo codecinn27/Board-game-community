@@ -134,7 +134,14 @@ export function OwnerFilter({
                     isOn && "font-semibold",
                   )}
                 >
-                  <span className="min-w-0 flex-1 truncate">{owner.name}</span>
+                  <span className="flex min-w-0 flex-1 flex-col py-1">
+                    <span className="truncate">{owner.name}</span>
+                    {owner.location ? (
+                      <span className="truncate text-[13px] font-normal text-muted-foreground">
+                        {owner.location}
+                      </span>
+                    ) : null}
+                  </span>
                   <span className="text-[13px] font-normal text-muted-foreground">
                     {t("ownerGames", { count: owner.gameCount })}
                   </span>

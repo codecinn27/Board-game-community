@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { authRedirect, GUEST, sessionFromClaims, type Session } from "./guards";
+import {
+  authRedirect,
+  GUEST,
+  locationGatedPath,
+  sessionFromClaims,
+  type Session,
+} from "./guards";
 
 const member: Session = { signedIn: true, viaEmailLink: false };
 const recovery: Session = { signedIn: true, viaEmailLink: true };
@@ -23,9 +29,45 @@ describe("sessionFromClaims", () => {
   });
 });
 
+describe("locationGatedPath", () => {
+  it.each([
+    "/me",
+    "/me/",
+    "/games/new",
+    "/admin",
+    "/admin/",
+    "/admin/review",
+    "/admin/community/",
+  ])("gates %s", (path) => {
+    expect(locationGatedPath(path)).toBe(true);
+  });
+
+  it.each([
+    "/",
+    "/shelf",
+    "/games/12",
+    "/location",
+    "/privacy",
+    "/terms",
+    "/sign-in",
+    "/administrator",
+    "/me-too",
+    "/games/news",
+  ])("leaves %s open", (path) => {
+    expect(locationGatedPath(path)).toBe(false);
+  });
+});
+
 describe("authRedirect", () => {
   it("sends a guest on /me to sign in, keeping the way back", () => {
     expect(authRedirect("/me", none, GUEST)).toBe("/sign-in?next=/me");
+  });
+
+  it("sends a guest on /location to sign in", () => {
+    expect(authRedirect("/location", none, GUEST)).toBe(
+      "/sign-in?next=/location",
+    );
+    expect(authRedirect("/location", none, member)).toBeNull();
   });
 
   it("sends a guest on /games/new to sign in, keeping the way back", () => {

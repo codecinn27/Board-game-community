@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { getMessages, getTranslations } from "next-intl/server";
+import { SheetCacheReset } from "@/components/game-sheet/sheet-cache-reset";
 import { IntlClientProvider } from "@/i18n/intl-client-provider";
 import { Link } from "@/i18n/navigation";
 import { hasInvitePass } from "@/lib/auth/invite-cookie";
@@ -88,7 +89,10 @@ export async function SignInContent({
 
   return (
     <AuthCard title={copy.title} subtitle={copy.subtitle}>
-      <IntlClientProvider messages={{ auth: messages.auth }}>
+      <SheetCacheReset />
+      <IntlClientProvider
+        messages={{ auth: messages.auth, location: messages.location }}
+      >
         <div className="flex flex-col gap-5">
           {noticeKey ? <Notice message={t(`errors.${noticeKey}`)} /> : null}
           {!register ? (

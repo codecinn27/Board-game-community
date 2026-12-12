@@ -15,6 +15,8 @@ type GameSheetProps = {
   locale?: Locale;
   /** The title's heading level: 1 on its own page, 3 inside `/design`. */
   headingLevel?: 1 | 3;
+  /** Member id to location text, for a signed in viewer only (spec 0019). */
+  locations?: Record<string, string>;
 };
 
 /**
@@ -28,8 +30,9 @@ export async function GameSheet({
   sharePath,
   locale,
   headingLevel,
+  locations,
 }: GameSheetProps) {
-  const data = await buildSheetData(game, locale, sharePath);
+  const data = await buildSheetData(game, locale, sharePath, locations);
   return (
     <SheetView
       data={data}

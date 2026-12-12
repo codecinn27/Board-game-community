@@ -11,6 +11,8 @@ export type OwnResult =
   | { status: "notOwned" }
   | { status: "guest" }
   | { status: "readOnly" }
+  /** The member has no location yet (spec 0019, AC-6). */
+  | { status: "location" }
   | { status: "notFound" }
   | { status: "error" };
 
@@ -44,6 +46,7 @@ export async function markOwned(gameId: number): Promise<OwnResult> {
     const member = await checkMember(supabase);
     if (member.status === "guest") return { status: "guest" };
     if (member.status === "readOnly") return { status: "readOnly" };
+    if (member.locationNeeded) return { status: "location" };
     // `member_id` defaults to the caller; the policy checks it again.
     const { error } = await supabase
       .from("game_owners")
@@ -69,6 +72,7 @@ export async function unmarkOwned(gameId: number): Promise<OwnResult> {
     const member = await checkMember(supabase);
     if (member.status === "guest") return { status: "guest" };
     if (member.status === "readOnly") return { status: "readOnly" };
+    if (member.locationNeeded) return { status: "location" };
     const { error } = await supabase
       .from("game_owners")
       .delete()

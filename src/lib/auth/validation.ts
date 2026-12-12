@@ -12,7 +12,9 @@ export type FieldCode =
   | "usernameTaken"
   | "emailInvalid"
   | "passwordShort"
-  | "passwordMismatch";
+  | "passwordMismatch"
+  | "locationRequired"
+  | "locationInvalid";
 
 export function checkDisplayName(raw: string): {
   value: string;

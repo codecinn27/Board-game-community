@@ -1,7 +1,7 @@
 # 0019. User location: a state or a country for every member
 
 **Date**: 2026-12-02
-**Status**: Proposed
+**Status**: In Progress
 
 ## Update: 2026-12-12
 
@@ -10,6 +10,7 @@
 - The step is now a hard gate for member pages (`/me`, `/games/new`, `/admin/*`) and the "I own this" button. The proxy reads the profile on those requests only; no token hook (changed after the cross check). Home, shelf and game pages stay open.
 - Owner lists show "Penang, Malaysia" or the country name. Chinese pages show Chinese names, and search matches both languages.
 - The real project has no location columns, so the migration is a plain add (old AC-14 dropped). No SQL prefill for existing members: the gate asks each one.
+- Picker changed after the first build, from a user review of the screens: a tick "I live in Malaysia" (ticked to start) sits above the field. Ticked, it opens a short list of the 16 Malaysian places with no search box. Unticked, it opens a country search with Malaysia removed. Changing the tick clears the pick. On desktop the card sits at the top center so the list opens into free space. Mock: the [User location v2 artifact](https://claude.ai/artifact/4jGT8wuktmg4N1913FQsth).
 - Cross check fixes: one shared `needsLocation` rule, one `landingAfterSignIn` helper, exact gated paths (GET only), owner row shape, sheet cache clearing, `/location` failure handling, and the rollout note.
 
 ## Summary
@@ -34,7 +35,7 @@ The home page, shelf and game sheet are read once and cached for everyone (spec 
 
 **Acceptance criteria**:
 - **AC-1**: A location is one of two shapes. In Malaysia: country `MY` and one of 16 state keys. Elsewhere: a two letter country code and no state. Both empty is allowed only for an account that has not picked yet. The database refuses any other mix, an unknown state key, and a country that is not two capital letters; the app also refuses a code that is not in its country list.
-- **AC-2**: One picker is used everywhere. It opens a list with a search box and three groups: "Malaysia · states" (13), "Malaysia · federal territories" (Kuala Lumpur, Labuan, Putrajaya), then "Other countries" (every country in the list except Malaysia, A to Z in the page language). Typing filters all groups, ignoring capitals, and matches the name in the page language, the English name, and the aliases KL, Pulau Pinang, Malacca and N9. No match shows a translated "No place matches" line. It works by keyboard (arrows, Enter, Escape), every row is at least 44px tall, and nothing scrolls sideways at 360px.
+- **AC-2**: One picker is used everywhere. A tick "I live in Malaysia" starts ticked. Ticked, the field opens a list of two groups with no search box: "Malaysia · states" (13) and "Malaysia · federal territories" (Kuala Lumpur, Labuan, Putrajaya). Unticked, it opens a search box over every other country (Malaysia left out, A to Z in the page language); typing filters ignoring capitals and matches the name in the page language and the English name. Changing the tick clears the pick, so a state never goes with another country. No match shows a translated "No country matches" line. The placeholder and hint say state or country to match the tick. It works by keyboard (arrows, Enter, Escape), every row is at least 44px tall, and nothing scrolls sideways at 360px.
 - **AC-3**: The email create account form shows the picker after Username, with a hint. Without a location no account is made, the picker shows the error "Choose where you live." with a red border, and the other typed values and the picked place (if any) are kept. A valid location is saved on the new profile.
 - **AC-4**: After a successful sign in (Google or email), an active member with no location lands on `/{locale}/location` ("Where are you?") before `next`. After saving they land on `next`. A member who has a location, and a disabled member, go straight to `next`. A new Google member always meets this step.
 - **AC-5**: While an active member has no location, loading `/me`, `/games/new`, `/admin` or any page under `/admin/` sends them to `/{locale}/location?next=<that path>`. Home, shelf, game pages, privacy, terms and the step itself stay open. The step offers Sign out and has no way to skip.
@@ -157,7 +158,7 @@ Grants follow the explicit column lists in `20261109090000_username.sql`: add `s
 |---|---|---|
 | Picker | state choices, names | `states.ts` keys; names from `location.states.*` messages |
 | Picker | country choices, names | `countries.ts` codes minus `MY`; `Intl.DisplayNames` for the page locale, A to Z with `Intl.Collator(locale)` |
-| Picker search | what a query matches | page language name, English name, aliases from `states.ts` |
+| Picker search | what a query matches | page language name, English name, countries only (states are a plain list); the aliases in `states.ts` are kept but the picker no longer uses them |
 | Sign up | saved location | form fields, validated in the action, then `options.data`, then the trigger |
 | Sign in | whether to ask | `landingAfterSignIn`: `profiles.status` and `location_country` through `needsLocation` |
 | Proxy | gated paths | `locationGatedPath`; method from the request |

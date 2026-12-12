@@ -293,14 +293,14 @@ Spec [0018](../specs/0018-bgg-top-200.md)
 ## Next: Who is nearby
 
 ### 29. User location · in-progress
-Members give where they live from one searchable list: one of Malaysia's 13 states or 3 federal territories, or their country elsewhere. Until they pick, member pages and "I own this" send them to a "Where are you?" step. Signed in users see it beside game owners, and nobody else does. Searching by location comes later, with feature 14.
+Members give where they live: tick "I live in Malaysia" for a short list of its 13 states and 3 federal territories, or untick it and search for their country. Until they pick, member pages and "I own this" send them to a "Where are you?" step. Signed in users see it beside game owners, and nobody else does. Searching by location comes later, with feature 14.
 **Done when:** a new member cannot register by email without a location, a member without one is sent to the step from member pages and the Own button, members can change it on their profile, signed in users see owners' locations, and visitors never receive them.
 - [x] Design it (spec): `/architect user location`
-- [ ] Build it: `/develop user location`
-  - [ ] Database, place rules and the picker on `/me`: columns, grants, trigger, `src/lib/location/`, Location section (AC-1, 2, 7, 8, 11)
-  - [ ] Joining: register field, the "Where are you?" step, sign in landing (AC-3, 4, 13)
-  - [ ] The gate: proxy check on member pages, Own actions (AC-5, 6, 13)
-  - [ ] Owner locations in the sheet and owner filter, privacy page, browser checks (AC-9, 10, 12)
+- [x] Build it: `/develop user location`
+  - [x] Database, place rules and the picker on `/me`: columns, grants, trigger, `src/lib/location/`, Location section (AC-1, 2, 7, 8, 11)
+  - [x] Joining: register field, the "Where are you?" step, sign in landing (AC-3, 4, 13)
+  - [x] The gate: proxy check on member pages, Own actions (AC-5, 6, 13)
+  - [x] Owner locations in the sheet and owner filter, privacy page, browser checks (AC-9, 10, 12)
 Spec [0019](../specs/0019-user-location.md)
 
 ## Next: Add many at once

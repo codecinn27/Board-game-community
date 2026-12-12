@@ -153,7 +153,7 @@ export function SheetView({
                 {data.owners.rows.map((owner) => (
                   <li
                     key={owner.memberId}
-                    className="flex min-h-14 items-center gap-3 py-2"
+                    className="flex min-h-16 items-center gap-3 py-2"
                   >
                     <span
                       aria-hidden
@@ -161,8 +161,13 @@ export function SheetView({
                     >
                       {owner.initial}
                     </span>
-                    <span className="min-w-0 flex-1 truncate font-medium">
-                      {owner.name}
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate font-medium">{owner.name}</span>
+                      {owner.location ? (
+                        <span className="truncate text-sm text-(--sheet-ink-muted)">
+                          {owner.location}
+                        </span>
+                      ) : null}
                     </span>
                     <span className="text-sm whitespace-nowrap text-(--sheet-ink-muted)">
                       {data.owners.sinceBefore}
