@@ -220,6 +220,7 @@ describe("getHomeData", () => {
     use(emptyTables());
     expect(await getHomeData("en")).toEqual({
       gameCount: 0,
+      ownedGameCount: 0,
       memberCount: 0,
       newest: [],
       topRated: [],

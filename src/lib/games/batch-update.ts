@@ -12,6 +12,7 @@ import {
   decodeCover,
   isRecord,
   length,
+  positiveInt,
   slugList,
   type BatchCover,
   type BatchFieldErrors,
@@ -250,6 +251,15 @@ export function parseUpdateGame(raw: unknown, index: number): ParsedUpdateGame {
     else groups[key] = list;
   }
 
+  // BGG numbers: blank or null clears.
+  const bgg: UpdateFields = {};
+  for (const key of ["bgg_id", "bgg_rank"] as const) {
+    if (!has(input, key)) continue;
+    const value = positiveInt(input[key]);
+    if (value === "bad") fields[key] = "notWholeNumber";
+    else bgg[key] = value;
+  }
+
   const coverValue = input.cover_base64;
   let coverText = "";
   if (!isBlank(coverValue)) {
@@ -304,6 +314,8 @@ export function parseUpdateGame(raw: unknown, index: number): ParsedUpdateGame {
     const list = groups[key];
     if (list !== undefined) out[key] = list;
   }
+
+  Object.assign(out, bgg);
 
   // The tint counts only with a new cover.
   let coverTint: string | null = null;

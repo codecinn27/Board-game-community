@@ -31,6 +31,7 @@ export type UpdateErrorCode =
   | "not_found"
   | "name_taken"
   | "name_zh_taken"
+  | "bgg_id_taken"
   | "upload_failed"
   | "save_failed";
 
@@ -124,6 +125,7 @@ const FAILED_CODES: UpdateErrorCode[] = [
   "not_found",
   "name_taken",
   "name_zh_taken",
+  "bgg_id_taken",
 ];
 
 async function runGame(

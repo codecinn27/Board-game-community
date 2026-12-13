@@ -25,6 +25,8 @@ export type TopGame = {
 
 export type HomeData = {
   gameCount: number;
+  /** Games with at least one owner; a shared game counts once. */
+  ownedGameCount: number;
   memberCount: number;
   newest: HomeGame[];
   topRated: TopGame[];
@@ -94,6 +96,7 @@ export function buildHomeData(
 
   return {
     gameCount: games.length,
+    ownedGameCount: ownerCounts.size,
     memberCount: countMembers(owners),
     newest: pickNewest(games, HOME_NEWEST_LIMIT).map((g) => ({
       id: g.id,

@@ -19,14 +19,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const { gameCount, memberCount, newest, topRated } = await getHomeData(
-    await getLocale(),
-  );
+  const { gameCount, ownedGameCount, memberCount, newest, topRated } =
+    await getHomeData(await getLocale());
 
   return (
     <div className="flex flex-col gap-6 lg:gap-12">
       <HomeHero
         gameCount={gameCount}
+        ownedGameCount={ownedGameCount}
         memberCount={memberCount}
         mosaic={newest}
       />

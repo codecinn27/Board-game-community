@@ -57,7 +57,7 @@
     },
     "hero": {
       "label": "{count, plural, one {game on the shelf} other {games on the shelf}}",
-      "members": "{count, plural, one {Owned by # member.} other {Owned by # members.}}",
+      "members": "{games, plural, one {# game} other {# games}} owned by {members, plural, one {# member} other {# members}}.",
       "tagline": "Check here before you buy.",
       "empty": "No games on the shelf yet",
       "browse": "Browse the shelf"

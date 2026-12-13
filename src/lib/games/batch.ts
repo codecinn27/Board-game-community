@@ -23,6 +23,8 @@ export const EMAIL_MAX = 254;
 export const NAME_ZH_MAX = 200;
 export const DESCRIPTION_ZH_MAX = 4000;
 export const CATEGORY_MAX = 30;
+/** The largest value of a Postgres `integer` column. */
+const INTEGER_MAX = 2_147_483_647;
 
 export type BatchFieldError =
   | NewGameErrorCode
@@ -54,6 +56,8 @@ export type BatchGame = {
   mechanics: string[];
   cover: BatchCover | null;
   coverTint: string | null;
+  bggId: number | null;
+  bggRank: number | null;
   /** True when a tint was sent in a form other than `#rrggbb`. */
   tintIgnored: boolean;
 };
@@ -144,6 +148,20 @@ function numberField(value: unknown): string | "bad" {
     return String(value);
   }
   return "bad";
+}
+
+/**
+ * A `bgg_id` or `bgg_rank`: a whole number from 1, as a number or digits.
+ * Missing, null, or blank is null.
+ */
+export function positiveInt(value: unknown): number | null | "bad" {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "number" && typeof value !== "string") return "bad";
+  const text = String(value).trim();
+  if (text === "") return null;
+  if (!/^[0-9]+$/.test(text)) return "bad";
+  const number = Number(text);
+  return number >= 1 && number <= INTEGER_MAX ? number : "bad";
 }
 
 /** Slugs trimmed, lowercased, deduped; blank ones dropped. */
@@ -249,6 +267,11 @@ export function parseBatchGame(raw: unknown, index: number): ParsedGame {
     else lists[key] = list;
   }
 
+  const bggId = positiveInt(input.bgg_id);
+  if (bggId === "bad") fields.bgg_id = "notWholeNumber";
+  const bggRank = positiveInt(input.bgg_rank);
+  if (bggRank === "bad") fields.bgg_rank = "notWholeNumber";
+
   const coverText = textField(input.cover_base64);
   if (coverText === "bad") fields.cover_base64 = "notString";
 
@@ -291,6 +314,8 @@ export function parseBatchGame(raw: unknown, index: number): ParsedGame {
       mechanics: lists.mechanics,
       cover,
       coverTint,
+      bggId: bggId === "bad" ? null : bggId,
+      bggRank: bggRank === "bad" ? null : bggRank,
       tintIgnored,
     },
   };

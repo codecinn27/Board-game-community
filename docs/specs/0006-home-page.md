@@ -3,6 +3,11 @@
 **Date**: 2026-11-01
 **Status**: Accepted
 
+## Update: 2026-12-13
+
+- The hero's member line now says how many games have an owner ("91 games owned by 5 members."), because games can sit on the shelf with no owner. The big count is still every game.
+- `HomeData` gains `ownedGameCount` (AC-1, value sourcing).
+
 ## Update: 2026-12-10
 
 - Cover images above the fold now load eagerly, to clear the Largest Contentful Paint warning from Next.js (AC-13).
@@ -30,7 +35,7 @@ Moving the shelf off `/` also changes the shell: the nav config (`src/lib/app-sh
 - As a visitor, I want one clear way into the full shelf, so I can look for a specific game.
 
 **Acceptance criteria**:
-- **AC-1**: `/en` and `/zh` render the home page. The hero's `h1` is the big game count plus its label ("12 games on the shelf"). Under it, the member line ("Owned by 4 members.") and the tagline ("Check here before you buy."), then a "Browse the shelf" button that links to `/shelf` in the same language. Copies are not shown. With the dummy data the numbers are 12 games and 4 members.
+- **AC-1**: `/en` and `/zh` render the home page. The hero's `h1` is the big game count plus its label ("12 games on the shelf"). Under it, the member line ("12 games owned by 4 members.", counting only games with at least one owner, a shared game once) and the tagline ("Check here before you buy."), then a "Browse the shelf" button that links to `/shelf` in the same language. Copies are not shown. With the dummy data the numbers are 12 games and 4 members.
 - **AC-2**: "Just added" lists the newest games by `created_at` (newest first, ties by `id` descending), up to 6. Below `md` (768px) it shows the first 5 in a row that scrolls sideways inside itself; from `md` up it shows all 6 in one row. With fewer games it shows what exists. Each item shows the cover tile, the name, and "added by name · when", where "when" is a `LocalTime` of `created_at`; when `added_by` is null or has no profile, only the time shows. A "See all" link goes to `/shelf`.
 - **AC-3**: "Top rated" shows at most 5 games that have `rating_count >= 2` and a non null `avg_recommendation`, ordered by `avg_recommendation` descending, then `rating_count` descending, then `name` by plain code point order (the same in every language). Each shows its rank (1 to 5), cover tile, name, owner count ("1 owner", "2 owners", pluralized in both languages), and the average with exactly one decimal (8.0, not 8) and a star; screen readers hear "8.6 out of 10". Below `md` it is a ruled list; from `md` up it is a row of 5 cards with the rank on the cover. When no game qualifies, the whole section is hidden. With the dummy data the order is SETI, Ark Nova, Cascadia, Wingspan, Magical Athlete.
 - **AC-4**: Every game in "Just added" and "Top rated" is one whole link (tile, name, and its text lines) to `/games/{id}` in the current language, through `Link` from `@/i18n/navigation`. Until feature 9 ships, that path shows the translated 404.
@@ -148,7 +153,7 @@ Profiles: Mei, Sara, Jun, Arif. This gives 12 games, 4 members, newest 6 = 三�
 ```ts
 type HomeGame = { id: number; name: string; coverTint: string | null; addedAt: string; addedByName: string | null };
 type TopGame = { id: number; name: string; coverTint: string | null; ownerCount: number; avgRecommendation: number; rank: number };
-type HomeData = { gameCount: number; memberCount: number; newest: HomeGame[]; topRated: TopGame[] };
+type HomeData = { gameCount: number; ownedGameCount: number; memberCount: number; newest: HomeGame[]; topRated: TopGame[] };
 
 export const HOME_NEWEST_LIMIT = 6;
 export const HOME_TOP_LIMIT = 5;
@@ -172,7 +177,7 @@ export function countMembers(owners: { member_id: string }[]): number; // distin
 |---|---|---|
 | `home.meta.description` | See every board game our group owns, and who owns it, before you buy. | 看看我们群组拥有的所有桌游和主人，买之前先查一查。 |
 | `home.hero.label` | `{count, plural, one {game on the shelf} other {games on the shelf}}` | `{count, plural, other {款游戏在架上}}` |
-| `home.hero.members` | `{count, plural, one {Owned by # member.} other {Owned by # members.}}` | `{count, plural, other {由 # 位成员拥有。}}` |
+| `home.hero.members` | `{games, plural, one {# game} other {# games}} owned by {members, plural, one {# member} other {# members}}.` | `{members, plural, other {# 位成员}}共拥有 {games, plural, other {# 款游戏}}。` |
 | `home.hero.tagline` | Check here before you buy. | 买之前先来这里看看。 |
 | `home.hero.empty` | No games on the shelf yet | 架上还没有游戏 |
 | `home.hero.browse` | Browse the shelf | 浏览游戏架 |
@@ -219,6 +224,7 @@ Composition rules: the big count is `format.number(gameCount)` in its own span, 
 | Action | Value produced / displayed | Source |
 |---|---|---|
 | Hero | game count | `games.length` in `buildHomeData`, shown with `format.number` |
+| Hero | owned game count | distinct `game_id` in the owner links, so unowned games are left out |
 | Hero | member count | `countMembers(owners)` (distinct `member_id`) |
 | Hero | empty state, member line shown | `gameCount === 0`; `memberCount === 0` |
 | Just added | which games, order | `pickNewest(games, 6)`: `created_at` desc, `id` desc |

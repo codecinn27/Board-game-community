@@ -25,10 +25,13 @@ const mosaic: HomeGame[] = Array.from({ length: 6 }, (_, i) => ({
 
 async function hero(props: {
   gameCount: number;
+  ownedGameCount?: number;
   memberCount: number;
   mosaic?: HomeGame[];
 }) {
-  return render(await HomeHero({ mosaic, ...props }));
+  return render(
+    await HomeHero({ mosaic, ownedGameCount: props.gameCount, ...props }),
+  );
 }
 
 function h1Of(html: string): string {
@@ -42,10 +45,14 @@ describe("HomeHero", () => {
 
   // covers: AC-1
   it("shows the count and label in the h1, then members and tagline", async () => {
-    const html = await hero({ gameCount: 12, memberCount: 4 });
+    const html = await hero({
+      gameCount: 12,
+      ownedGameCount: 9,
+      memberCount: 4,
+    });
 
     expect(h1Of(html)).toBe("12 games on the shelf");
-    expect(textOf(html)).toContain("Owned by 4 members.");
+    expect(textOf(html)).toContain("9 games owned by 4 members.");
     expect(textOf(html)).toContain("Check here before you buy.");
   });
 
@@ -54,7 +61,7 @@ describe("HomeHero", () => {
     const html = await hero({ gameCount: 1, memberCount: 1 });
 
     expect(h1Of(html)).toBe("1 game on the shelf");
-    expect(textOf(html)).toContain("Owned by 1 member.");
+    expect(textOf(html)).toContain("1 game owned by 1 member.");
   });
 
   // covers: AC-1
@@ -88,7 +95,7 @@ describe("HomeHero", () => {
     const html = await hero({ gameCount: 12, memberCount: 4 });
 
     expect(h1Of(html)).toBe("12 款游戏在架上");
-    expect(textOf(html)).toContain("由 4 位成员拥有。");
+    expect(textOf(html)).toContain("4 位成员共拥有 12 款游戏。");
     expect(textOf(html)).toContain("买之前先来这里看看。");
   });
 
@@ -113,7 +120,7 @@ describe("HomeHero with no games", () => {
     const html = await hero({ gameCount: 0, memberCount: 0, mosaic: [] });
 
     expect(h1Of(html)).toBe("No games on the shelf yet");
-    expect(textOf(html)).not.toContain("Owned by");
+    expect(textOf(html)).not.toContain("owned by");
     expect(textOf(html)).not.toContain("Check here before you buy.");
     expect(html).not.toContain("mosaic");
   });
@@ -144,7 +151,7 @@ describe("HomeHero with games but no owning members", () => {
     const html = await hero({ gameCount: 3, memberCount: 0 });
 
     expect(h1Of(html)).toBe("3 games on the shelf");
-    expect(textOf(html)).not.toContain("Owned by");
+    expect(textOf(html)).not.toContain("owned by");
     expect(textOf(html)).toContain("Check here before you buy.");
   });
 });

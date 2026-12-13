@@ -57,7 +57,7 @@
     },
     "hero": {
       "label": "{count, plural, other {款游戏在架上}}",
-      "members": "{count, plural, other {由 # 位成员拥有。}}",
+      "members": "{members, plural, other {# 位成员}}共拥有 {games, plural, other {# 款游戏}}。",
       "tagline": "买之前先来这里看看。",
       "empty": "架上还没有游戏",
       "browse": "浏览游戏架"

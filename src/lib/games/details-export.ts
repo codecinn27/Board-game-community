@@ -54,6 +54,8 @@ export type DetailsRow = {
   reviewed_at: string | null;
   source_provider: string | null;
   source_id: string | null;
+  bgg_id: number | null;
+  bgg_rank: number | null;
   game_feels: Embedded<"feels">[] | null;
   game_themes: Embedded<"themes">[] | null;
   game_mechanics: Embedded<"mechanics">[] | null;
@@ -75,6 +77,7 @@ export type GameDetails = {
   has_cover: boolean;
   reviewed: boolean;
   bgg_id: number | null;
+  bgg_rank: number | null;
 };
 
 /** Slugs of one group in the list's position order. */
@@ -113,7 +116,10 @@ export function shapeDetails(row: DetailsRow): GameDetails {
     mechanics: slugs(row.game_mechanics, "mechanics"),
     has_cover: row.cover_path !== null,
     reviewed: row.reviewed_at !== null,
-    bgg_id: linked && row.source_id !== null ? Number(row.source_id) : null,
+    bgg_id:
+      row.bgg_id ??
+      (linked && row.source_id !== null ? Number(row.source_id) : null),
+    bgg_rank: row.bgg_rank,
   };
 }
 

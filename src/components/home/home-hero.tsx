@@ -8,6 +8,7 @@ import { CoverTile } from "@/components/games/cover-tile";
 
 type HomeHeroProps = {
   gameCount: number;
+  ownedGameCount: number;
   memberCount: number;
   /** The newest games, for the decorative mosaic from `lg`. */
   mosaic: HomeGame[];
@@ -15,6 +16,7 @@ type HomeHeroProps = {
 
 export async function HomeHero({
   gameCount,
+  ownedGameCount,
   memberCount,
   mosaic,
 }: HomeHeroProps) {
@@ -48,7 +50,12 @@ export async function HomeHero({
             {hasGames ? (
               <div className="flex flex-col gap-1">
                 {memberCount > 0 ? (
-                  <p>{t("members", { count: memberCount })}</p>
+                  <p>
+                    {t("members", {
+                      games: ownedGameCount,
+                      members: memberCount,
+                    })}
+                  </p>
                 ) : null}
                 <p className="text-secondary-foreground/80">{t("tagline")}</p>
               </div>
