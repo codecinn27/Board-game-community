@@ -2,13 +2,13 @@ import { Clock, Dices } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { type ReactNode } from "react";
 import { formatRange } from "@/lib/games/range";
-import { type TopGame } from "@/lib/games/top-200-shared";
+import { type TopGame } from "@/lib/games/top-1000-shared";
 
 type Fact = { icon: ReactNode; text: string; label?: string };
 
 /** The players and time lines, in the shelf's range format; unknown ranges are left out. */
 export function useTopFacts(game: TopGame): Fact[] {
-  const t = useTranslations("top200.row");
+  const t = useTranslations("top1000.row");
   const format = useFormatter();
 
   function fact(

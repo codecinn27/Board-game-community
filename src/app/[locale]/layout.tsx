@@ -71,9 +71,9 @@ export default async function RootLayout({
               error: messages.shelf.error,
             },
             home: { error: messages.home.error },
-            top200: {
-              heading: messages.top200.heading,
-              error: messages.top200.error,
+            top1000: {
+              heading: messages.top1000.heading,
+              error: messages.top1000.error,
             },
           }}
         >

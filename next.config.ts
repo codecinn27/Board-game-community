@@ -26,6 +26,17 @@ const nextConfig: NextConfig = {
         ]
       : [],
   },
+  // The page was /top-200 before it grew to 1000 games; old links still land.
+  async redirects() {
+    return [
+      { source: "/top-200", destination: "/top-1000", permanent: true },
+      {
+        source: "/:locale/top-200",
+        destination: "/:locale/top-1000",
+        permanent: true,
+      },
+    ];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   cacheLife: {

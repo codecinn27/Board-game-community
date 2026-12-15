@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Spec 0024, AC-7: the Server Action refuses bad input before any read.
 
 const mocks = vi.hoisted(() => ({ read: vi.fn() }));
-vi.mock("@/lib/games/top-200", async (importOriginal) => ({
+vi.mock("@/lib/games/top-1000", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getTopGamesBlock: mocks.read,
 }));
@@ -24,7 +24,7 @@ describe("loadTopGames", () => {
     expect(mocks.read).toHaveBeenCalledWith(50);
   });
 
-  it.each([25, 50.5, Number.NaN, 200, -50, "50"])(
+  it.each([25, 50.5, Number.NaN, 1000, -50, "50"])(
     "refuses offset %s without a read",
     async (offset) => {
       expect(await loadTopGames("en", offset as number)).toEqual({ ok: false });

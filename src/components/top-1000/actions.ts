@@ -1,13 +1,13 @@
 "use server";
 
 import { hasLocale } from "@/i18n/routing";
-import { buildTopBlock, getTopGamesBlock } from "@/lib/games/top-200";
-import { isTopOffset, type TopBlock } from "@/lib/games/top-200-shared";
+import { buildTopBlock, getTopGamesBlock } from "@/lib/games/top-1000";
+import { isTopOffset, type TopBlock } from "@/lib/games/top-1000-shared";
 
 export type TopResult = { ok: true; block: TopBlock } | { ok: false };
 
 /**
- * One block of the Top 200 list (spec 0024, AC-7). A Server Action has no
+ * One block of the Top 1000 list (spec 0024, AC-7). A Server Action has no
  * route, so the language comes in as an argument. A bad language or offset is
  * refused before any read.
  */

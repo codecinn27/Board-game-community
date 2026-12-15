@@ -11,11 +11,11 @@
       "review": "审核",
       "signIn": "登录",
       "me": "我的",
-      "top200": "前 200 名"
+      "top1000": "前 1000 名"
     },
     "nav": {
       "label": "主导航",
-      "more": "前 200 名和审核"
+      "more": "前 1000 名和审核"
     },
     "report": {
       "label": "反馈问题",
@@ -782,15 +782,15 @@
       }
     }
   },
-  "top200": {
+  "top1000": {
     "meta": {
-      "title": "前 200 名",
+      "title": "前 1000 名",
       "description": "书架上已有的 BoardGameGeek 高排名游戏，无论是否有人拥有。"
     },
-    "heading": "前 200 名",
+    "heading": "前 1000 名",
     "intro": "书架上 BoardGameGeek 排名最高的游戏，按排名排列，无论是否有人拥有。",
     "layout": {
-      "label": "前 200 名布局",
+      "label": "前 1000 名布局",
       "list": "列表",
       "grid": "网格"
     },
@@ -807,17 +807,16 @@
       "minutesRangeLabel": "{min} 到 {max} 分钟"
     },
     "loading": "正在加载游戏",
-    "loadMore": "加载更多",
     "retry": "重试",
     "moreError": "无法加载更多游戏。",
     "end": "这就是书架上所有有排名的游戏。",
     "empty": {
       "title": "还没有排名游戏",
-      "body": "BoardGameGeek 排名 1 到 200 的游戏，一旦放上书架就会显示在这里。",
+      "body": "BoardGameGeek 排名 1 到 1000 的游戏，一旦放上书架就会显示在这里。",
       "shelf": "前往书架"
     },
     "error": {
-      "title": "无法加载前 200 名",
+      "title": "无法加载前 1000 名",
       "body": "我们这边出了点问题，请稍后再试。",
       "retry": "重试"
     },
