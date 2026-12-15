@@ -3,6 +3,10 @@
 **Date**: 2026-11-19
 **Status**: Accepted
 
+## Update: 2026-12-15
+
+- Amendment (Take photo): on a phone or tablet, the cover field on `/games/new` offers "Take photo", which opens the device camera (the back one), beside "Choose file" for the gallery. Desktops show only "Choose file" (AC-46, AC-47, build steps 33 and 34).
+
 ## Update: 2026-12-12
 
 - Amendment (tags on the Add form): the manual form at `/games/new` gets three optional groups, game feel, game theme, and game mechanics, saved with the new game (AC-26 to AC-31, build steps 17 to 22).
@@ -94,6 +98,10 @@ Reasoning and options: see [rationale.md](rationale.md).
 - **AC-43**: Under the search box, each pick is a chip with an × that removes it at once ("Remove {label}"), followed by "Clear all" (also shown when only text is searched). While a search or filter is active, a status line reads "N games match". When nothing matches, the shelf's empty state shows "No games match", "Try fewer filters or a shorter name. Only this list is searched.", and a "Clear all" button.
 - **AC-44**: While the list reloads it dims and is marked busy, and the text in the box is never replaced by a slower answer to an earlier search. Editing, "Looks right", "Mark as not reviewed", and Delete work on a filtered list as before, and the search and filters stay after they refresh the page.
 - **AC-45**: Every new text exists in English and Chinese, and the search, chips, and panel fit at 360 px with no sideways page scroll. The AI tagging prompt is unchanged: it still lists every game to review, whatever is searched.
+
+**Acceptance criteria, take photo (amendment 2026-12-15)**:
+- **AC-46**: On a device whose main pointer is touch (`(pointer: coarse)`), the cover field on `/games/new` shows two buttons: "Take photo" (`Camera` icon, primary style) first, then "Choose file" (`ImagePlus` icon). "Take photo" opens a second hidden file input with `accept="image/*"` and `capture="environment"`, so the phone opens its own camera app on the back camera; "Choose file" opens the existing input without `capture`, so the phone offers its gallery. On a fine pointer (a desktop or laptop) "Take photo" is hidden by CSS and only "Choose file" shows. Both buttons are at least 44px tall, are turned off while the form is busy or a picture is being shrunk, and keep the field's label, hint, and error wiring (the field's `label` still points at the "Choose file" input).
+- **AC-47**: A photo taken with the camera goes through the same browser pipeline and checks as a chosen file (AC-7, AC-8): shrunk to at most 600px wide, WebP or JPEG under 150 KB, tint saved, the same messages on failure, and "Remove" clears it. Cancelling the camera changes nothing. The two button labels exist in English and Chinese, and the field fits at 360px with no sideways page scroll.
 
 ## Decision
 
@@ -538,6 +546,8 @@ Search on Review (amendment 2026-12-12), still Tracer Bullet: the pure rules fir
 30. [x] `getReviewQueue(tab, shown, picks)`: the small columns read and `.in("id", ids)`; the loader reads the choice lists on both tabs and parses the picks. Satisfies **AC-40**
 31. [x] `ReviewFilters` and `ReviewFilterPanel`, the shelf's `Group`, `SliderGroup`, and `filterSheet` shared; tab links and Show more keep the picks; `review.filter` messages in English and Chinese. Satisfies **AC-39**, **AC-41**, **AC-42**, **AC-43**, **AC-44**, **AC-45**
 32. [ ] Browser check `e2e/review-search.spec.ts` against the local stack at 360 px and 1280 px (written, not yet run: the running dev server points at the real project). Satisfies **AC-39** to **AC-43**, **AC-45**
+33. [x] (2026-12-15) `cover-picker.tsx`: replace the visible native file input with the two buttons over two hidden inputs (gallery and `capture="environment"`), both feeding the existing `pick`; show "Take photo" only under `(pointer: coarse)`; add the `addGame.cover.takePhoto` and `chooseFile` messages in both languages, satisfies **AC-46**, **AC-47**
+34. [x] (2026-12-15, the Vitest check passes; the Playwright check is written but needs the local stack to run) Tests: a Vitest render check that both inputs exist with the right `accept` and `capture`, and that a file from either reaches the pipeline; a Playwright check at 360px (touch emulation shows both buttons) and 1280px (only "Choose file"), satisfies **AC-46**, **AC-47**
 
 ## Consequences
 

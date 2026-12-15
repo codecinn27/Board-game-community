@@ -1,5 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
+import { shownRank } from "./bgg-rank";
 import { GAMES_TAG } from "./cache";
 import {
   fetchGameChoices,
@@ -40,6 +41,8 @@ export type GameDetail = {
   /** File name in the `covers` bucket, or null for the tint tile. */
   coverPath: string | null;
   avgRecommendation: number | null;
+  /** BGG rank 1 to 1000, else null (spec 0008, AC-23). */
+  bggRank: number | null;
   ratingCount: number;
   ownerCount: number;
   owners: GameOwner[];
@@ -97,6 +100,7 @@ export function buildGameDetail(
     coverTint: game.cover_tint,
     coverPath: game.cover_path,
     avgRecommendation: game.avg_recommendation,
+    bggRank: shownRank(game.bgg_rank),
     ratingCount: game.rating_count,
     ownerCount: rows.length,
     owners: rows,

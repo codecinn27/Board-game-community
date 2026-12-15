@@ -71,6 +71,10 @@ export default async function RootLayout({
               error: messages.shelf.error,
             },
             home: { error: messages.home.error },
+            top200: {
+              heading: messages.top200.heading,
+              error: messages.top200.error,
+            },
           }}
         >
           <AppShell>{children}</AppShell>

@@ -23,7 +23,9 @@ export type BatchErrorCode =
   | "save_failed";
 
 export type BatchWarning =
-  { code: "tint_ignored" } | { code: "unknown_categories"; slugs: string[] };
+  | { code: "tint_ignored" }
+  | { code: "bgg_id_kept" }
+  | { code: "unknown_categories"; slugs: string[] };
 
 export type BatchResult = {
   index: number;
@@ -32,6 +34,8 @@ export type BatchResult = {
   game_id?: number;
   existing_game_id?: number;
   cover_filled?: boolean;
+  /** An existing game got its `bgg_id` or `bgg_rank` filled. */
+  bgg_filled?: boolean;
   error?: BatchErrorCode;
   fields?: BatchFieldErrors;
   warnings: BatchWarning[];
@@ -56,6 +60,8 @@ type SqlAnswer = {
   game_id?: number;
   existing_game_id?: number;
   cover_filled?: boolean;
+  bgg_filled?: boolean;
+  bgg_id_kept?: boolean;
   error?: string;
   unknown_categories?: string[];
 };
@@ -107,6 +113,8 @@ function readAnswer(data: unknown): SqlAnswer | null {
     answer.cover_filled = row.cover_filled;
   }
   if (typeof row.error === "string") answer.error = row.error;
+  if (typeof row.bgg_filled === "boolean") answer.bgg_filled = row.bgg_filled;
+  if (row.bgg_id_kept === true) answer.bgg_id_kept = true;
   if (Array.isArray(row.unknown_categories)) {
     answer.unknown_categories = row.unknown_categories.filter(
       (slug): slug is string => typeof slug === "string",
@@ -213,6 +221,7 @@ export async function uploadCover(
 /** The dry run's memory of what earlier games in this batch would have created. */
 type Memory = {
   names: Map<string, { hasCover: boolean }>;
+  bggIds: Map<number, { hasCover: boolean }>;
   namesZh: Set<string>;
 };
 
@@ -262,7 +271,9 @@ async function runGame(
   const norm = normalizeName(game.name);
   const normZh = game.nameZh === null ? null : normalizeName(game.nameZh);
   if (context.dryRun) {
-    const earlier = memory.names.get(norm);
+    const earlier =
+      (game.bggId === null ? undefined : memory.bggIds.get(game.bggId)) ??
+      memory.names.get(norm);
     if (earlier) {
       const coverFilled = game.cover !== null && !earlier.hasCover;
       if (coverFilled) earlier.hasCover = true;
@@ -314,6 +325,8 @@ async function runGame(
       p_cover_path: orNull(path),
       p_cover_tint: orNull(game.coverTint),
       p_dry_run: context.dryRun,
+      p_bgg_id: orNull(game.bggId),
+      p_bgg_rank: orNull(game.bggRank),
     });
     if (answer.error) {
       await dropUpload();
@@ -351,7 +364,9 @@ async function runGame(
     if (normZh !== null && memory.namesZh.has(normZh)) {
       return failed("name_zh_taken");
     }
-    memory.names.set(norm, { hasCover: game.cover !== null });
+    const created = { hasCover: game.cover !== null };
+    memory.names.set(norm, created);
+    if (game.bggId !== null) memory.bggIds.set(game.bggId, created);
     if (normZh !== null) memory.namesZh.add(normZh);
   }
 
@@ -361,6 +376,7 @@ async function runGame(
     return { result, changed: !context.dryRun };
   }
 
+  if (answer.bgg_id_kept) warnings.push({ code: "bgg_id_kept" });
   const coverFilled = answer.cover_filled === true;
   if (!coverFilled) await dropUpload();
   const result: BatchResult = {
@@ -368,6 +384,7 @@ async function runGame(
     status: answer.status,
     cover_filled: coverFilled,
   };
+  if (answer.bgg_filled !== undefined) result.bgg_filled = answer.bgg_filled;
   if (answer.game_id !== undefined) result.game_id = answer.game_id;
   return {
     result,
@@ -396,7 +413,11 @@ export async function addGamesBatch(
     email: request.email,
     dryRun: request.dryRun,
   };
-  const memory: Memory = { names: new Map(), namesZh: new Set() };
+  const memory: Memory = {
+    names: new Map(),
+    bggIds: new Map(),
+    namesZh: new Set(),
+  };
   const results: BatchResult[] = [];
   let changed = false;
 

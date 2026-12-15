@@ -5,10 +5,10 @@ import { isAdminRole, type Role } from "@/lib/auth/roles";
 
 export type Viewer = "guest" | "member" | "admin";
 
-export type NavKey = "home" | "shelf" | "review" | "signIn" | "me";
+export type NavKey = "home" | "shelf" | "top200" | "review" | "signIn" | "me";
 
 export type NavIcon =
-  "House" | "LibraryBig" | "ShieldCheck" | "LogIn" | "CircleUser";
+  "House" | "LibraryBig" | "Trophy" | "ShieldCheck" | "LogIn" | "CircleUser";
 
 export type NavItem = {
   key: NavKey;
@@ -20,8 +20,9 @@ export type NavItem = {
   enabled: boolean;
 };
 
-// Order matters: guest is home, shelf, signIn; member is home, shelf, me; an
-// admin also gets review, between shelf and me. Tabs are places to go, not
+// Order matters: guest is home, shelf, top 200, signIn; member is home, shelf,
+// top 200, me; an admin also gets review, between top 200 and me (the bar shows
+// those two as one menu cell, see `navCells`). Tabs are places to go, not
 // actions: Add is a button on the shelf page (spec 0017).
 export const navItems: readonly NavItem[] = [
   {
@@ -39,6 +40,15 @@ export const navItems: readonly NavItem[] = [
     href: "/shelf",
     icon: "LibraryBig",
     labelKey: "shelf",
+    audience: "all",
+    enabled: true,
+  },
+  {
+    // Feature 28 (BGG Top 200, spec 0024).
+    key: "top200",
+    href: "/top-200",
+    icon: "Trophy",
+    labelKey: "top200",
     audience: "all",
     enabled: true,
   },
@@ -84,6 +94,45 @@ export function visibleTabs(
         // An admin is a member with extra tabs.
         (item.audience === "member" && viewer === "admin")),
   );
+}
+
+/** One place in the bar: a plain link, or a small menu of links. */
+export type NavCell =
+  { kind: "link"; item: NavItem } | { kind: "menu"; items: NavItem[] };
+
+/** The two pages an admin reaches through one menu cell (spec 0024, AC-1). */
+const MENU_KEYS: readonly NavKey[] = ["top200", "review"];
+
+/**
+ * What the bar and the header draw. Everyone gets plain link cells, except an
+ * active admin: Top 200 and Review become one menu cell, in Top 200's place, so
+ * the phone bar keeps 4 cells.
+ */
+export function navCells(
+  viewer: Viewer,
+  items: readonly NavItem[] = navItems,
+): NavCell[] {
+  const tabs = visibleTabs(viewer, items);
+  const grouped = tabs.filter((item) => MENU_KEYS.includes(item.key));
+  const asMenu = viewer === "admin" && grouped.length === MENU_KEYS.length;
+  const cells: NavCell[] = [];
+  for (const item of tabs) {
+    if (!asMenu || !MENU_KEYS.includes(item.key)) {
+      cells.push({ kind: "link", item });
+    } else if (item.key === MENU_KEYS[0]) {
+      cells.push({ kind: "menu", items: grouped });
+    }
+  }
+  return cells;
+}
+
+/** The menu item that matches this page; Top 200 when none does (AC-2). */
+export function menuCurrent(
+  items: readonly NavItem[],
+  pathname: string,
+): { item: NavItem | undefined; active: boolean } {
+  const match = items.find((item) => isActiveTab(pathname, item.href));
+  return { item: match ?? items[0], active: match !== undefined };
 }
 
 /** The tab set for a signed in or signed out viewer. Disabled admins are members. */

@@ -158,3 +158,54 @@ test("owning and un-owning on the sheet, with Undo (AC-9, AC-11)", async ({
     .maybeSingle();
   expect(still?.id).toBe(data.id);
 });
+
+// Spec 0013, AC-46 and AC-47: Take photo beside Choose file on touch devices.
+const cover = add.form.cover;
+// A 1 pixel PNG, enough for the browser pipeline to read.
+const PIXEL = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+test.describe("cover field on a touch device", () => {
+  test.use({ hasTouch: true });
+
+  test("shows Take photo first, and a photo goes through the pipeline (AC-46, AC-47)", async ({
+    page,
+  }) => {
+    await signIn(page);
+    await page.goto("/en/games/new");
+    const takePhoto = page.getByRole("button", { name: cover.takePhoto });
+    const chooseFile = page.getByRole("button", { name: cover.chooseFile });
+    await expect(takePhoto).toBeVisible();
+    await expect(chooseFile).toBeVisible();
+    expect((await takePhoto.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    expect((await chooseFile.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await noSidewaysScroll(page);
+
+    await page.locator("input[type=file][capture=environment]").setInputFiles({
+      name: "photo.png",
+      mimeType: "image/png",
+      buffer: PIXEL,
+    });
+    await expect(page.getByAltText(cover.previewAlt)).toBeVisible();
+    await page.getByRole("button", { name: cover.remove }).click();
+    await expect(page.getByAltText(cover.previewAlt)).toHaveCount(0);
+  });
+});
+
+test.describe("cover field with a mouse", () => {
+  test.use({ hasTouch: false });
+
+  test("shows only Choose file (AC-46)", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/en/games/new");
+    await expect(
+      page.getByRole("button", { name: cover.chooseFile }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: cover.takePhoto }),
+    ).toBeHidden();
+    await noSidewaysScroll(page);
+  });
+});

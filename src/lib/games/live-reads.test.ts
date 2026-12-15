@@ -165,6 +165,7 @@ describe("getShelfData", () => {
       coverPath: null,
       ownerCount: 4,
       avgRecommendation: 8,
+      bggRank: null,
       playersMin: 1,
       playersMax: 5,
       playTimeMin: 40,
@@ -220,6 +221,7 @@ describe("getHomeData", () => {
     use(emptyTables());
     expect(await getHomeData("en")).toEqual({
       gameCount: 0,
+      ownedGameCount: 0,
       memberCount: 0,
       newest: [],
       topRated: [],

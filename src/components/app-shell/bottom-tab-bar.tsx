@@ -1,11 +1,12 @@
 import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
 import { NavLink } from "./nav-link";
-import { type ShellTab } from "./shell-tabs";
+import { NavMenu } from "./nav-menu";
+import { type ShellCell } from "./shell-tabs";
 
 type BottomTabBarProps = {
   /** Already filtered by the 2 tab rule; empty renders nothing. */
-  tabs: ShellTab[];
+  tabs: ShellCell[];
   /**
    * `fixed` (default) pins it to the bottom on phones and hides it from `md`.
    * `static` shows it inline at every width, for the `/design` preview.
@@ -33,14 +34,26 @@ export async function BottomTabBar({
     >
       <ul className="mx-auto flex h-16 max-w-xl items-stretch gap-1 px-2">
         {tabs.map((tab) => (
-          <li key={tab.key} className="flex flex-1">
-            <NavLink
-              href={tab.href}
-              icon={tab.icon}
-              label={tab.label}
-              variant="tab"
-              pathname={pathname}
-            />
+          <li
+            key={tab.kind === "link" ? tab.key : "menu"}
+            className="flex flex-1"
+          >
+            {tab.kind === "link" ? (
+              <NavLink
+                href={tab.href}
+                icon={tab.icon}
+                label={tab.label}
+                variant="tab"
+                pathname={pathname}
+              />
+            ) : (
+              <NavMenu
+                label={tab.label}
+                items={tab.items}
+                variant="tab"
+                pathname={pathname}
+              />
+            )}
           </li>
         ))}
       </ul>

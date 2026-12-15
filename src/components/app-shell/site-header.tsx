@@ -6,12 +6,13 @@ import { reportContact, type ReportContact } from "@/lib/report/contact";
 import { cn } from "@/lib/utils";
 import { LanguageMenu, type LanguageOption } from "./language-menu";
 import { NavLink } from "./nav-link";
+import { NavMenu } from "./nav-menu";
 import { ReportMenu } from "./report-menu";
-import { type ShellTab } from "./shell-tabs";
+import { type ShellCell } from "./shell-tabs";
 
 type SiteHeaderProps = {
   /** Already filtered by the 2 tab rule; empty hides the inline links. */
-  tabs: ShellTab[];
+  tabs: ShellCell[];
   /** `static` drops the sticky positioning, for the `/design` preview. */
   position?: "sticky" | "static";
   /** Overrides the real path, for the `/design` preview. */
@@ -64,14 +65,23 @@ export async function SiteHeader({
             <nav aria-label={t("nav.label")} className="hidden md:block">
               <ul className="flex items-center gap-1">
                 {tabs.map((tab) => (
-                  <li key={tab.key}>
-                    <NavLink
-                      href={tab.href}
-                      icon={tab.icon}
-                      label={tab.label}
-                      variant="inline"
-                      pathname={pathname}
-                    />
+                  <li key={tab.kind === "link" ? tab.key : "menu"}>
+                    {tab.kind === "link" ? (
+                      <NavLink
+                        href={tab.href}
+                        icon={tab.icon}
+                        label={tab.label}
+                        variant="inline"
+                        pathname={pathname}
+                      />
+                    ) : (
+                      <NavMenu
+                        label={tab.label}
+                        items={tab.items}
+                        variant="inline"
+                        pathname={pathname}
+                      />
+                    )}
                   </li>
                 ))}
               </ul>

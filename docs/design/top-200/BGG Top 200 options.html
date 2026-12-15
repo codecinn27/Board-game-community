@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BGG Top 200 options</title>
+<meta name="claude:search" content="An option board for a board game shelf app: where a BoardGameGeek rank shows on shelf cards and on the game sheet, how a Top 200 ranked list page looks on a phone, and a Take photo button on the add game form. Each choice shows phone mock ups side by side in a warm terracotta and cream style.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fefaf1;--ink:#2b1f18;--mute:#6b5a4c;--card:#fffdf8;--sec:#f5efe4;--line:#ddd3c4;--pri:#b44a20;--on:#fff;--soft:#f6e3d6}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px;font-weight:800}
+h2{font-size:clamp(24px,3.4vw,34px);line-height:1.1;margin:0 0 6px;font-weight:700}
+h3{font-size:17px;margin:0;font-weight:600}
+p{margin:0;max-width:68ch}
+.lead{color:var(--mute);font-size:17px}
+.top{background:var(--pri);color:var(--on)}
+.top .lead{color:#fbe6da}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.links a{color:var(--on);border:1px solid #fff6;border-radius:999px;padding:10px 16px;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.links a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+section+section{border-top:1px solid var(--line)}
+.alt{background:var(--sec)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:20px;margin-top:24px;align-items:start}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.opt.rec{border:2px solid var(--pri)}
+.tag{display:inline-block;font-size:13px;font-weight:600;background:var(--soft);color:var(--pri);border-radius:999px;padding:2px 10px;margin-left:6px;vertical-align:2px}
+.note{font-size:14px;color:var(--mute)}
+.phone{background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:14px;max-width:360px;width:100%;margin:0 auto}
+.lab{font-size:13px;color:var(--mute);margin:4px 0 8px}
+/* shelf cards */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cardg{display:flex;flex-direction:column;gap:6px}
+.cov{position:relative;aspect-ratio:3/4;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:34px;overflow:hidden}
+.cov small{position:absolute;bottom:8px;right:10px;font-size:12px;font-weight:500;opacity:.8}
+.badge{position:absolute;top:8px;left:8px;background:#1d1611e6;color:#fff;font-size:13px;font-weight:700;border-radius:999px;padding:2px 9px;font-variant-numeric:tabular-nums}
+.nm{font-weight:600;line-height:1.3;font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.facts{display:flex;flex-direction:column;gap:1px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.facts span,.f{display:inline-flex;align-items:center;gap:5px}
+.facts b{color:var(--pri);font-weight:600}
+svg.i{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.listrow{display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.listrow .cov{aspect-ratio:1;border-radius:10px;font-size:22px;grid-row:span 2}
+.listrow .badge{top:4px;left:4px;font-size:11px;padding:0 6px}
+.listrow .facts{flex-direction:row;flex-wrap:wrap;gap:0 12px}
+/* sheet */
+.sheet{background:var(--card);border-radius:22px 22px 0 0;border:1px solid var(--line);overflow:hidden;max-width:360px;margin:0 auto;width:100%}
+.sheet .hero{height:150px;display:grid;place-items:center;color:#fff;font-size:48px;font-weight:800}
+.sheet .body{padding:16px;display:flex;flex-direction:column;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;font-variant-numeric:tabular-nums;background:var(--bg)}
+.chip.bgg{background:var(--soft);border-color:#e8c3ad;color:#8a3412;font-weight:600}
+.zh{font-size:14px;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;padding:0 16px;font:600 15px Geist,system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btn.p{background:var(--pri);border-color:var(--pri);color:#fff}
+/* top 200 */
+.trow{display:grid;grid-template-columns:34px 56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.rk{font-size:18px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.trow .cov{aspect-ratio:1;border-radius:10px;font-size:20px}
+.own{font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;background:#e3efdc;color:#2f5b22;white-space:nowrap}
+.tl .nm{font-size:15px;-webkit-line-clamp:1}
+.tl .zh2{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl .facts{flex-direction:row;gap:0 10px}
+.skel{height:56px;border-radius:10px;background:linear-gradient(90deg,#efe6d8,#f7f0e5,#efe6d8);margin:10px 0}
+.more{width:100%;margin-top:12px}
+.credit{font-size:13px;color:var(--mute);text-align:center;margin-top:12px}
+.ph-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.ph-head h3{font-size:22px;font-weight:800}
+.tabbar{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);margin:12px -14px -14px;background:var(--card);border-radius:0 0 22px 22px}
+.tabbar span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute);padding:8px 0 10px;position:relative}
+.tabbar span.on{color:var(--pri);font-weight:600}
+.tabbar svg.i{width:20px;height:20px}
+.menu{position:absolute;bottom:58px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #4a2c1a26;width:150px;padding:6px;display:flex;flex-direction:column}
+.menu i{font-style:normal;display:flex;align-items:center;gap:8px;padding:10px;border-radius:8px;font-size:14px;color:var(--ink)}
+.menu i.on{background:var(--soft);color:var(--pri);font-weight:600}
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+/* camera */
+.field{display:flex;flex-direction:column;gap:8px}
+.field label{font-weight:600}
+.pick{display:flex;gap:12px;align-items:center}
+.thumb{width:84px;height:84px;border-radius:12px;border:1px solid var(--line);background:var(--sec);display:grid;place-items:center;color:var(--mute);flex:none}
+.thumb svg.i{width:24px;height:24px}
+.bstack{display:flex;flex-direction:column;gap:8px}
+.desk{max-width:520px;margin:0 auto;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px}
+.decide{display:grid;gap:10px;margin-top:20px}
+.decide div{display:flex;gap:10px;align-items:baseline}
+.decide b{flex:none;width:9.5em}
+@media(max-width:600px){.decide div{flex-direction:column;gap:0}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div class="wrap">
+    <h1>BGG rank and Top 200: pick a look</h1>
+    <p class="lead">Four choices before the build. Each shows a phone mock with real games and ranks from your shelf. The recommended option has a solid border. Covers show as tint tiles, because the real images live in Supabase.</p>
+    <nav class="links" aria-label="Sections">
+      <a href="#shelf-rank">1. Shelf card rank</a>
+      <a href="#sheet-rank">2. Game sheet chip</a>
+      <a href="#top-200">3. Top 200 page</a>
+      <a href="#camera">4. Take photo</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="band" id="shelf-rank">
+  <div class="wrap">
+    <h2>1. Where the rank sits on a shelf card</h2>
+    <p class="lead">Shown only when the game has a <code>bgg_rank</code>. Any rank shows, from #1 to the thousands. Each option shows the grid layout, then the list layout.</p>
+    <div class="opts" id="shelfOpts"></div>
+  </div>
+</section>
+
+<section class="band alt" id="sheet-rank">
+  <div class="wrap">
+    <h2>2. A rank chip on the game sheet</h2>
+    <p class="lead">The sheet opens from home, the shelf and Top 200, so a chip there shows the rank everywhere. It sits next to the owners and rating chips, and is hidden when there's no rank.</p>
+    <div class="opts" id="sheetOpts"></div>
+  </div>
+</section>
+
+<section class="band" id="top-200">
+  <div class="wrap">
+    <h2>3. The Top 200 page</h2>
+    <p class="lead">Games from your <code>games</code> table with a rank from 1 to 200, in rank order, 50 at a time. The next 50 load as you near the end, and the Load more button also works as a retry. A tap opens the normal game sheet, which already has I own this. The rank shown is BGG's number, so a game you haven't added leaves a gap (36, then 38).</p>
+    <div class="opts" id="topOpts"></div>
+    <div class="decide">
+      <div><b>Phone tab bar</b><span>Guests: Home, Shelf, Top 200, Sign in. Members: Home, Shelf, Top 200, Me. Admins: Top 200 and Review share the third cell, with a small menu (shown in the last mock).</span></div>
+      <div><b>Coming back</b><span>Rows you loaded and your scroll position are kept for the visit, so the Back button returns you to the same row.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="camera">
+  <div class="wrap">
+    <h2>4. Take photo on Add a game</h2>
+    <p class="lead">Already decided: a Take photo button beside Choose file. It opens the phone's own camera (the back one) and returns the picture to the form, where it is shrunk under 150 KB as today. Desktop browsers can't do this, so they show only Choose file.</p>
+    <div class="opts" id="camOpts"></div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const G=[
+ {r:1,n:"Brass: Birmingham",z:"工业革命：伯明翰",p:"2–4",t:"60–120",c:"#959491",o:0},
+ {r:2,n:"Ark Nova",z:"方舟动物园",p:"1–4",t:"90–150",c:"#88cb9d",o:3},
+ {r:3,n:"Pandemic Legacy: Season 1",z:"瘟疫危机：承传 第一季",p:"2–4",t:"60",c:"#774437",o:0},
+ {r:4,n:"Gloomhaven",z:"幽港迷城",p:"1–4",t:"60–120",c:"#7c3f28",o:1},
+ {r:5,n:"Dune: Imperium – Uprising",z:"沙丘：帝国 - 起义",p:"1–6",t:"60–120",c:"#756b59",o:2},
+ {r:6,n:"Dune: Imperium",z:"沙丘：帝国",p:"1–4",t:"60–120",c:"#5f4e41",o:0},
+ {r:9,n:"Terraforming Mars",z:"殖民火星",p:"1–5",t:"120",c:"#ad7b59",o:2},
+ {r:null,n:"Uno",z:"优诺",p:"2–10",t:"30",c:"#c0392b",o:4}
+];
+const I={
+ dice:'<svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/></svg>',
+ clock:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ users:'<svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.5 3.6 5.2"/></svg>',
+ star:'<svg class="i" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
+ trophy:'<svg class="i" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/></svg>',
+ home:'<svg class="i" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9H3z"/></svg>',
+ shelf:'<svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="4" height="18"/><rect x="10" y="3" width="4" height="18"/><path d="m16 4 4 1-3 16-4-1"/></svg>',
+ me:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
+ shield:'<svg class="i" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>',
+ cam:'<svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+ img:'<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>',
+ chev:'<svg class="i" viewBox="0 0 24 24" style="width:12px;height:12px"><path d="m6 15 6-6 6 6"/></svg>'
+};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ini=n=>esc(Array.from(n)[0].toUpperCase());
+const own=g=>g.o?`<span class="f">${I.users}${g.o} owner${g.o>1?"s":""}</span>`:"";
+
+const card=(g,mode)=>{
+ const b=(mode!=="line"&&g.r)?`<span class="badge">#${g.r}</span>`:"";
+ const l=(mode!=="badge"&&g.r)?`<span>${I.trophy}<b>BGG #${g.r}</b></span>`:"";
+ return `<div class="cardg"><div class="cov" style="background:${g.c}">${b}${ini(g.n)}</div><div class="nm">${esc(g.n)}</div><div class="facts"><span>${I.dice}${g.p} players</span><span>${I.clock}${g.t} min</span>${l}</div></div>`;
+};
+const row=(g,mode)=>{
+ const b=(mode!=="line"&&g.r)?`<span class="badge">#${g.r}</span>`:"";
+ const l=(mode!=="badge"&&g.r)?`<span>${I.trophy}<b>BGG #${g.r}</b></span>`:"";
+ return `<div class="listrow"><div class="cov" style="background:${g.c}">${b}${ini(g.n)}</div><div class="nm" style="-webkit-line-clamp:1;align-self:end">${esc(g.n)}</div><div class="facts" style="align-self:start"><span>${I.dice}${g.p}</span><span>${I.clock}${g.t} min</span>${l}</div></div>`;
+};
+const shelfSet=[G[0],G[1],G[3],G[7]];
+const shelf=[
+ {k:"badge",t:"A. A badge on the cover",rec:1,d:"Shows in all four layouts, even covers only. The facts below stay as they are. Uno has no rank, so no badge."},
+ {k:"line",t:"B. A fact line under the facts",d:"Reads like the other facts. But the covers layout hides all facts and compact keeps only players, so the rank disappears there."},
+ {k:"both",t:"C. Both",d:"Hard to miss, but the rank shows twice on the same card."}
+];
+document.getElementById("shelfOpts").innerHTML=shelf.map(o=>`<article class="opt${o.rec?" rec":""}"><h3>${o.t}${o.rec?'<span class="tag">Recommended</span>':""}</h3><p class="note">${o.d}</p><div class="phone"><div class="lab">Grid</div><div class="grid">${shelfSet.map(g=>card(g,o.k)).join("")}</div><div class="lab" style="margin-top:14px">List</div>${shelfSet.slice(1).map(g=>row(g,o.k)).join("")}</div></article>`).join("");
+
+const sheet=(withChip)=>{
+ const g=G[1];
+ return `<div class="sheet"><div class="hero" style="background:${g.c}">${ini(g.n)}</div><div class="body"><h3 style="font-size:22px;font-weight:800">${esc(g.n)}</h3><div class="zh">${esc(g.z)}</div><div class="chips">${withChip?`<span class="chip bgg">${I.trophy}BGG #2</span>`:""}<span class="chip">${I.users}3</span><span class="chip">${I.star}8.4</span></div><div class="facts" style="flex-direction:row;gap:14px"><span>${I.dice}1–4 players</span><span>${I.clock}90–150 min</span></div><button class="btn p" type="button">I own this</button></div></div>`;
+};
+document.getElementById("sheetOpts").innerHTML=
+ `<article class="opt rec"><h3>Yes, a BGG #N chip<span class="tag">Recommended</span></h3><p class="note">First chip, in the warm accent, so it reads apart from the owners and rating numbers. A screen reader hears "BoardGameGeek rank 2".</p>${sheet(true)}</article>`+
+ `<article class="opt"><h3>No chip</h3><p class="note">The sheet stays as it is today. The rank shows only on shelf cards and the Top 200 page.</p>${sheet(false)}</article>`;
+
+const tabs=(on,admin)=>`<div class="tabbar"><span>${I.home}Home</span><span>${I.shelf}Shelf</span><span class="${on?"on":""}">${admin?`<span class="menu"><i class="on">${I.trophy}Top 200</i><i>${I.shield}Review</i></span>`:""}${I.trophy}<span style="display:inline-flex;align-items:center;gap:2px;padding:0;font-size:12px;color:inherit">Top 200${admin?I.chev:""}</span></span><span>${I.me}Me</span></div>`;
+const trow=(g,zh)=>`<div class="trow"><div class="rk">${g.r}</div><div class="cov" style="background:${g.c}">${ini(zh?g.z:g.n)}</div><div class="tl"><div class="nm">${esc(zh?g.z:g.n)}</div>${zh?`<div class="zh2">${esc(g.n)}</div>`:""}<div class="facts"><span>${I.dice}${g.p}</span><span>${I.clock}${g.t}</span></div></div>${g.o?`<span class="own">Owned · ${g.o}</span>`:"<span></span>"}</div>`;
+const ranked=G.filter(g=>g.r);
+const tcard=g=>`<div class="cardg"><div class="cov" style="background:${g.c}"><span class="badge" style="font-size:15px">#${g.r}</span>${ini(g.n)}${g.o?`<small>Owned · ${g.o}</small>`:""}</div><div class="nm">${esc(g.n)}</div><div class="facts"><span>${I.dice}${g.p} players</span><span>${I.clock}${g.t} min</span></div></div>`;
+document.getElementById("topOpts").innerHTML=
+ `<article class="opt rec"><h3>A. Ranked list rows<span class="tag">Recommended</span></h3><p class="note">The big rank number leads, like a chart. About 8 rows fit on a phone screen, and the Owned chip is easy to scan down the right edge.</p><div class="phone"><div class="ph-head"><h3>Top 200</h3><span class="note">BGG overall rank</span></div>${ranked.slice(0,6).map(g=>trow(g)).join("")}<div class="skel" aria-hidden="true"></div><button class="btn more" type="button">Load more</button><p class="credit">Ranks from BoardGameGeek · Powered by BGG</p>${tabs(true,false)}</div></article>`+
+ `<article class="opt"><h3>B. Cover grid with a rank badge</h3><p class="note">Looks like the shelf, with bigger covers. Only 4 to 6 games per screen, so the ranking order is harder to follow.</p><div class="phone"><div class="ph-head"><h3>Top 200</h3></div><div class="cgrid">${ranked.slice(0,4).map(tcard).join("")}</div><button class="btn more" type="button">Load more</button>${tabs(true,false)}</div></article>`+
+ `<article class="opt"><h3>A on /zh, as an admin</h3><p class="note">The Chinese name comes first with the English name under it, as on the shelf. The admin's third cell opens a small menu with Top 200 and Review.</p><div class="phone" style="padding-bottom:14px"><div class="ph-head"><h3>前 200 名</h3></div>${ranked.slice(0,4).map(g=>trow(g,true)).join("")}<div style="height:96px"></div>${tabs(true,true)}</div></article>`;
+
+const form=(phone)=>`<div class="${phone?"phone":"desk"}"><div class="field"><label>Cover photo</label><p class="note">A photo of the box. We shrink it for you.</p><div class="pick"><div class="thumb">${I.img}</div><div class="bstack">${phone?`<button class="btn p" type="button">${I.cam}Take photo</button>`:""}<button class="btn" type="button">${I.img}Choose file</button></div></div></div></div>`;
+document.getElementById("camOpts").innerHTML=
+ `<article class="opt rec"><h3>On a phone<span class="tag">Decided</span></h3><p class="note">Take photo comes first, because at a friend's table you're usually holding the box. Choose file still opens the gallery.</p>${form(true)}</article>`+
+ `<article class="opt"><h3>On a desktop</h3><p class="note">Only Choose file. The button is hidden on devices without a touch screen.</p>${form(false)}</article>`;
+}
+</script>
+</body>
+</html>

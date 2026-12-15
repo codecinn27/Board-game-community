@@ -31,6 +31,7 @@ function componentNames(node: ReactNode): string[] {
 
 const full: HomeData = {
   gameCount: 12,
+  ownedGameCount: 12,
   memberCount: 4,
   newest: [],
   topRated: [],
@@ -52,7 +53,7 @@ describe("home page", () => {
 
   // covers: AC-5
   it("shows only the hero when there are no games", async () => {
-    data = { ...full, gameCount: 0, memberCount: 0 };
+    data = { ...full, gameCount: 0, ownedGameCount: 0, memberCount: 0 };
 
     expect(componentNames(await HomePage())).toEqual(["HomeHero"]);
   });

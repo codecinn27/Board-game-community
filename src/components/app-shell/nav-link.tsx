@@ -6,6 +6,7 @@ import {
   LibraryBig,
   LogIn,
   ShieldCheck,
+  Trophy,
   type LucideIcon,
 } from "lucide-react";
 import { Suspense, useSyncExternalStore } from "react";
@@ -15,9 +16,10 @@ import { cn } from "@/lib/utils";
 
 // Icons travel from the server as names, since components can't be props
 // across the server to client boundary.
-const icons: Record<NavIcon, LucideIcon> = {
+export const navIcons: Record<NavIcon, LucideIcon> = {
   House,
   LibraryBig,
+  Trophy,
   ShieldCheck,
   LogIn,
   CircleUser,
@@ -35,7 +37,7 @@ type NavLinkProps = {
   pathname?: string;
 };
 
-const focusRing =
+export const focusRing =
   "outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 /**
@@ -65,7 +67,7 @@ const noSubscription = () => () => {};
  * server's path can differ from the browser's by then, so marking the active
  * tab any earlier causes a hydration mismatch.
  */
-function useHydrated(): boolean {
+export function useHydrated(): boolean {
   return useSyncExternalStore(
     noSubscription,
     () => true,
@@ -91,7 +93,7 @@ function NavLinkView({
   variant,
   active,
 }: NavLinkProps & { active: boolean }) {
-  const Icon = icons[icon];
+  const Icon = navIcons[icon];
 
   if (variant === "inline") {
     return (

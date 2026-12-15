@@ -36,6 +36,7 @@ type ShelfSelect = {
   cover_path: string | null;
   cover_tint: string | null;
   avg_recommendation: number | null;
+  bgg_rank: number | null;
   players_min: number | null;
   players_max: number | null;
   play_time_min: number | null;
@@ -53,6 +54,7 @@ function toShelfGame(row: ShelfSelect, locale: string): ShelfGame {
     cover_path: row.cover_path,
     cover_tint: row.cover_tint,
     avg_recommendation: row.avg_recommendation,
+    bgg_rank: row.bgg_rank,
     players_min: row.players_min,
     players_max: row.players_max,
     play_time_min: row.play_time_min,
@@ -68,7 +70,7 @@ export async function fetchShelfGames(
   const { data, error } = await client
     .from("game_stats")
     .select(
-      "id, name, name_zh, created_at, rating_count, added_by, cover_path, cover_tint, avg_recommendation, players_min, players_max, play_time_min, play_time_max",
+      "id, name, name_zh, created_at, rating_count, added_by, cover_path, cover_tint, avg_recommendation, bgg_rank, players_min, players_max, play_time_min, play_time_max",
     )
     .order("id");
   if (error) fail("games", error.message);
@@ -123,7 +125,7 @@ export async function fetchGameRow(
   const { data, error } = await client
     .from("game_stats")
     .select(
-      "id, name, name_zh, created_at, rating_count, added_by, cover_path, cover_tint, avg_recommendation, description, description_zh, players_min, players_max, play_time_min, play_time_max",
+      "id, name, name_zh, created_at, rating_count, added_by, cover_path, cover_tint, avg_recommendation, bgg_rank, description, description_zh, players_min, players_max, play_time_min, play_time_max",
     )
     .eq("id", id)
     .maybeSingle();

@@ -15,6 +15,7 @@ function fixture(id: number, name: string): ShelfGame {
     cover_tint: null,
     rating_count: 0,
     avg_recommendation: null,
+    bgg_rank: null,
     players_min: null,
     players_max: null,
     play_time_min: null,
@@ -209,5 +210,17 @@ describe("buildShelfData search records and choices", () => {
       buildShelfData(games, [], [], rows, "zh").choices.feels[0]?.label,
     ).toBe("中party");
     expect(buildShelfData(games, [], [], rows).choices.themes).toEqual([]);
+  });
+
+  // covers: spec 0007 AC-23
+  it("passes on a rank from 1 to 1000 and hides the rest", () => {
+    const games = [
+      { ...fixture(1, "A"), bgg_rank: 1 },
+      { ...fixture(2, "B"), bgg_rank: 1000 },
+      { ...fixture(3, "C"), bgg_rank: 1001 },
+      fixture(4, "D"),
+    ];
+    const ranks = buildShelfData(games, [], []).games.map((g) => g.bggRank);
+    expect(ranks).toEqual([1, 1000, null, null]);
   });
 });

@@ -24,6 +24,8 @@ function row(over: Partial<DetailsRow> = {}): DetailsRow {
     reviewed_at: null,
     source_provider: null,
     source_id: null,
+    bgg_id: null,
+    bgg_rank: null,
     game_feels: [{ feels: { slug: "strategy", position: 3 } }],
     game_themes: [],
     game_mechanics: [
@@ -102,6 +104,21 @@ describe("buildDetails", () => {
       null,
       null,
     ]);
+  });
+
+  it("prefers the bgg columns over the old source link", () => {
+    const [game] = buildDetails(
+      [
+        row({
+          bgg_id: 7,
+          bgg_rank: 12,
+          source_provider: "bgg",
+          source_id: "224517",
+        }),
+      ],
+      false,
+    );
+    expect(game).toMatchObject({ bgg_id: 7, bgg_rank: 12 });
   });
 
   it("orders by id", () => {

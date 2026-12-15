@@ -9,7 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 const NO_STORE = { "Cache-Control": "no-store" };
 
 const COLUMNS =
-  "id, name, name_zh, description, description_zh, players_min, players_max, play_time_min, play_time_max, cover_path, reviewed_at, source_provider, source_id, game_feels(feels(slug, position)), game_themes(themes(slug, position)), game_mechanics(mechanics(slug, position))";
+  "id, name, name_zh, description, description_zh, players_min, players_max, play_time_min, play_time_max, cover_path, reviewed_at, source_provider, source_id, bgg_id, bgg_rank, game_feels(feels(slug, position)), game_themes(themes(slug, position)), game_mechanics(mechanics(slug, position))";
 
 /**
  * `GET /api/v1/games/details` (spec 0023, AC-17): every game's current details for

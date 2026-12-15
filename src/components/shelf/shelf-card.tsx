@@ -1,6 +1,7 @@
-import { Clock, Dices, type LucideIcon, Users } from "lucide-react";
+import { Clock, Dices, type LucideIcon, Trophy, Users } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { CoverTile } from "@/components/games/cover-tile";
+import { RankBadge } from "@/components/games/rank-badge";
 import { SheetLink } from "@/components/game-sheet/sheet-link";
 import { formatRange } from "@/lib/games/range";
 import { type ShelfCard as ShelfCardData } from "@/lib/games/shelf";
@@ -94,7 +95,9 @@ export function ShelfCard({ game }: ShelfCardProps) {
         tint={game.coverTint}
         path={game.coverPath}
         className={cn("w-full rounded-xl", layoutStyles.cover)}
-      />
+      >
+        {game.bggRank === null ? null : <RankBadge rank={game.bggRank} />}
+      </CoverTile>
       <span
         className={cn(
           "line-clamp-2 leading-6 font-semibold wrap-break-word",
@@ -115,6 +118,15 @@ export function ShelfCard({ game }: ShelfCardProps) {
             icon={Clock}
             fact={minutes}
             className={layoutStyles.notCompact}
+          />
+        )}
+        {game.bggRank === null ? null : (
+          <FactLine
+            icon={Trophy}
+            fact={{
+              text: t("bggRank", { rank: format.number(game.bggRank) }),
+              label: t("bggRankLabel", { rank: format.number(game.bggRank) }),
+            }}
           />
         )}
         <FactLine

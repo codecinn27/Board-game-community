@@ -13,6 +13,7 @@ export type ShelfGame = Present<"id" | "name" | "created_at" | "rating_count"> &
     | "cover_path"
     | "cover_tint"
     | "avg_recommendation"
+    | "bgg_rank"
     | "players_min"
     | "players_max"
     | "play_time_min"

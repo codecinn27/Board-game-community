@@ -21,7 +21,7 @@ const topRated = [
 const copy = {
   en: {
     h1: /12\s*games on the shelf/,
-    members: "Owned by 4 members.",
+    members: "12 games owned by 4 members.",
     browse: "Browse the shelf",
     justAdded: "Just added",
     topRated: "Top rated",

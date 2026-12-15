@@ -10,10 +10,12 @@
       "shelf": "游戏架",
       "review": "审核",
       "signIn": "登录",
-      "me": "我的"
+      "me": "我的",
+      "top200": "前 200 名"
     },
     "nav": {
-      "label": "主导航"
+      "label": "主导航",
+      "more": "前 200 名和审核"
     },
     "report": {
       "label": "反馈问题",
@@ -57,7 +59,7 @@
     },
     "hero": {
       "label": "{count, plural, other {款游戏在架上}}",
-      "members": "{count, plural, other {由 # 位成员拥有。}}",
+      "members": "{members, plural, other {# 位成员}}共拥有 {games, plural, other {# 款游戏}}。",
       "tagline": "买之前先来这里看看。",
       "empty": "架上还没有游戏",
       "browse": "浏览游戏架"
@@ -125,6 +127,8 @@
       "covers": "仅封面"
     },
     "card": {
+      "bggRank": "BGG #{rank}",
+      "bggRankLabel": "BoardGameGeek 排名第 {rank}",
       "owners": "{count, plural, other {# 位主人}}",
       "players": "{count} 人",
       "playersRange": "{min}–{max} 人",
@@ -156,6 +160,8 @@
       "copyFailed": "无法复制，请使用地址栏"
     },
     "chips": {
+      "bggRank": "BGG #{rank}",
+      "bggRankLabel": "BoardGameGeek 排名第 {rank}",
       "rating": "平均 {rating} 分（满分 10 分），共 {count, plural, other {# 人评分}}",
       "owners": "{count, plural, other {# 位拥有者}}"
     },
@@ -539,6 +545,8 @@
       "cover": {
         "label": "封面图片（选填）",
         "hint": "保存前，我们会在你的设备上缩小图片。",
+        "takePhoto": "拍照",
+        "chooseFile": "选择文件",
         "remove": "移除图片",
         "previewAlt": "封面预览",
         "coverTooBig": "文件超过 15 MB，请选择更小的图片。",
@@ -773,5 +781,46 @@
         }
       }
     }
+  },
+  "top200": {
+    "meta": {
+      "title": "前 200 名",
+      "description": "书架上已有的 BoardGameGeek 高排名游戏，无论是否有人拥有。"
+    },
+    "heading": "前 200 名",
+    "intro": "书架上 BoardGameGeek 排名最高的游戏，按排名排列，无论是否有人拥有。",
+    "layout": {
+      "label": "前 200 名布局",
+      "list": "列表",
+      "grid": "网格"
+    },
+    "row": {
+      "rank": "第 {rank} 名",
+      "owned": "已拥有 · {count}",
+      "ownedLabel": "{count} 位成员拥有",
+      "players": "{count} 位玩家",
+      "playersRange": "{min}–{max} 位玩家",
+      "playersRangeLabel": "{min} 到 {max} 位玩家",
+      "minutes": "{count} 分钟",
+      "minutesLabel": "{count} 分钟",
+      "minutesRange": "{min}–{max} 分钟",
+      "minutesRangeLabel": "{min} 到 {max} 分钟"
+    },
+    "loading": "正在加载游戏",
+    "loadMore": "加载更多",
+    "retry": "重试",
+    "moreError": "无法加载更多游戏。",
+    "end": "这就是书架上所有有排名的游戏。",
+    "empty": {
+      "title": "还没有排名游戏",
+      "body": "BoardGameGeek 排名 1 到 200 的游戏，一旦放上书架就会显示在这里。",
+      "shelf": "前往书架"
+    },
+    "error": {
+      "title": "无法加载前 200 名",
+      "body": "我们这边出了点问题，请稍后再试。",
+      "retry": "重试"
+    },
+    "credit": "数据来自 BGG"
   }
 }

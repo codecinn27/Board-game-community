@@ -14,6 +14,7 @@ function fixture(overrides: Partial<ShelfGame> & { id: number }): ShelfGame {
     cover_tint: null,
     rating_count: 2,
     avg_recommendation: 7,
+    bgg_rank: null,
     players_min: null,
     players_max: null,
     play_time_min: null,
@@ -27,6 +28,7 @@ describe("buildHomeData over the fixture data", () => {
 
   it("counts 12 games and 4 members", () => {
     expect(data.gameCount).toBe(12);
+    expect(data.ownedGameCount).toBe(12);
     expect(data.memberCount).toBe(4);
   });
 
@@ -144,6 +146,7 @@ describe("edge cases", () => {
   it("handles zero games", () => {
     expect(buildHomeData([], fixtureProfiles, [])).toEqual({
       gameCount: 0,
+      ownedGameCount: 0,
       memberCount: 0,
       newest: [],
       topRated: [],
@@ -154,6 +157,20 @@ describe("edge cases", () => {
     const data = buildHomeData([fixture({ id: 1 })], fixtureProfiles, []);
     expect(data.gameCount).toBe(1);
     expect(data.memberCount).toBe(0);
+  });
+
+  it("counts only owned games, and a shared game once", () => {
+    const link = { game_id: 1, created_at: "2026-01-01T00:00:00Z" };
+    const data = buildHomeData(
+      [fixture({ id: 1 }), fixture({ id: 2 })],
+      fixtureProfiles,
+      [
+        { ...link, member_id: "a" },
+        { ...link, member_id: "b" },
+      ],
+    );
+    expect(data.gameCount).toBe(2);
+    expect(data.ownedGameCount).toBe(1);
   });
 
   it("gives a null name for a null or unknown added_by", () => {
