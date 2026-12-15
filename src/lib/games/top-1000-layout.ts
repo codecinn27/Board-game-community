@@ -3,7 +3,7 @@
 export const TOP_LAYOUTS = ["list", "grid"] as const;
 export type TopLayout = (typeof TOP_LAYOUTS)[number];
 
-export const TOP_LAYOUT_COOKIE = "top-200-layout";
+export const TOP_LAYOUT_COOKIE = "top-1000-layout";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 

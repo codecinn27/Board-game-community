@@ -3,13 +3,13 @@ import {
   layoutFromCookies,
   parseTopLayout,
   topLayoutCookie,
-} from "./top-200-layout";
+} from "./top-1000-layout";
 import {
   parseTopSave,
   serializeTopSave,
   type TopSave,
-} from "./top-200-storage";
-import { TOP_RESTORE_MS, type TopGame } from "./top-200-shared";
+} from "./top-1000-storage";
+import { TOP_RESTORE_MS, type TopGame } from "./top-1000-shared";
 
 const game: TopGame = {
   id: 1,
@@ -39,7 +39,7 @@ const save = (over: Partial<TopSave> = {}): TopSave => ({
 const roundTrip = (s: TopSave, now = NOW) =>
   parseTopSave(serializeTopSave(s), now);
 
-describe("top 200 layout cookie", () => {
+describe("top 1000 layout cookie", () => {
   // covers: AC-5
   it("keeps list or grid and falls back to list", () => {
     expect(parseTopLayout("grid")).toBe("grid");
@@ -51,18 +51,18 @@ describe("top 200 layout cookie", () => {
 
   it("writes a one year, site wide, Lax cookie", () => {
     expect(topLayoutCookie("grid")).toBe(
-      "top-200-layout=grid; Path=/; Max-Age=31536000; SameSite=Lax",
+      "top-1000-layout=grid; Path=/; Max-Age=31536000; SameSite=Lax",
     );
   });
 
   it("finds the layout among other cookies", () => {
-    expect(layoutFromCookies("a=1; top-200-layout=grid; b=2")).toBe("grid");
+    expect(layoutFromCookies("a=1; top-1000-layout=grid; b=2")).toBe("grid");
     expect(layoutFromCookies("a=1")).toBe("list");
     expect(layoutFromCookies("")).toBe("list");
   });
 });
 
-describe("top 200 saved list", () => {
+describe("top 1000 saved list", () => {
   // covers: AC-8
   it("restores a fresh save as it was", () => {
     expect(roundTrip(save())).toEqual(save());
@@ -81,7 +81,7 @@ describe("top 200 saved list", () => {
     expect(parseTopSave("5", NOW)).toBeNull();
     expect(roundTrip(save({ games: [] }))).toBeNull();
     expect(roundTrip(save({ nextOffset: 25 }))).toBeNull();
-    expect(roundTrip(save({ nextOffset: 250 }))).toBeNull();
+    expect(roundTrip(save({ nextOffset: 1050 }))).toBeNull();
     expect(roundTrip(save({ scrollY: -1 }))).toBeNull();
     expect(roundTrip(save({ savedAt: NOW + 10 }))).toBeNull();
     expect(

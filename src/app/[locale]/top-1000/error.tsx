@@ -11,7 +11,7 @@ export default function TopRouteError({
   error: Error & { digest?: string };
   retry: () => void;
 }) {
-  const t = useTranslations("top200");
+  const t = useTranslations("top1000");
 
   return (
     <div className="flex flex-col gap-4">

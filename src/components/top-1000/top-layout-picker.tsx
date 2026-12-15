@@ -2,7 +2,7 @@
 
 import { LayoutGrid, List, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { TOP_LAYOUTS, type TopLayout } from "@/lib/games/top-200-layout";
+import { TOP_LAYOUTS, type TopLayout } from "@/lib/games/top-1000-layout";
 import { cn } from "@/lib/utils";
 
 const icons: Record<TopLayout, LucideIcon> = { list: List, grid: LayoutGrid };
@@ -15,7 +15,7 @@ type TopLayoutPickerProps = {
 
 /** List or Grid: a single choice group of two icon buttons (spec 0024, AC-5). */
 export function TopLayoutPicker({ layout, onPick }: TopLayoutPickerProps) {
-  const t = useTranslations("top200.layout");
+  const t = useTranslations("top1000.layout");
   return (
     <div
       role="group"

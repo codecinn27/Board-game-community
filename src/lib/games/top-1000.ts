@@ -8,10 +8,10 @@ import {
   isTopOffset,
   type TopBlock,
   type TopGame,
-} from "./top-200-shared";
+} from "./top-1000-shared";
 
-// The Top 200 read (spec 0024). Components never query: the Server Action in
-// `src/components/top-200/actions.ts` calls `getTopGamesBlock`, then
+// The Top 1000 read (spec 0024). Components never query: the Server Action in
+// `src/components/top-1000/actions.ts` calls `getTopGamesBlock`, then
 // `buildTopBlock` picks the language.
 
 /** One `game_stats` row as the page reads it. */
@@ -43,7 +43,7 @@ export async function getTopGamesBlock(offset: number): Promise<RawTopBlock> {
   cacheLife("games");
   cacheTag(GAMES_TAG);
 
-  if (!isTopOffset(offset)) throw new Error(`Not a Top 200 offset: ${offset}`);
+  if (!isTopOffset(offset)) throw new Error(`Not a Top 1000 offset: ${offset}`);
   const { data, error } = await createPublicClient()
     .from("game_stats")
     .select(
@@ -54,11 +54,11 @@ export async function getTopGamesBlock(offset: number): Promise<RawTopBlock> {
     .order("bgg_rank", { ascending: true })
     .order("id", { ascending: true })
     .range(offset, offset + TOP_BLOCK_SIZE);
-  if (error) throw new Error(`Could not read the Top 200: ${error.message}`);
+  if (error) throw new Error(`Could not read the Top 1000: ${error.message}`);
   return toRawBlock(data, offset);
 }
 
-/** The first 50 rows, and whether a 51st exists below the 200 row limit. */
+/** The first 50 rows, and whether a 51st exists below the 1000 row limit. */
 export function toRawBlock(rows: TopRow[], offset: number): RawTopBlock {
   return {
     rows: rows.slice(0, TOP_BLOCK_SIZE),

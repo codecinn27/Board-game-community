@@ -1,15 +1,15 @@
 import { type Metadata } from "next";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
-import { TopGamesList } from "@/components/top-200/top-games-list";
+import { TopGamesList } from "@/components/top-1000/top-games-list";
 import { getAlternates } from "@/i18n/alternates";
 import { IntlClientProvider } from "@/i18n/intl-client-provider";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("top200.meta");
+  const t = await getTranslations("top1000.meta");
   return {
     title: t("title"),
     description: t("description"),
-    alternates: await getAlternates("/top-200"),
+    alternates: await getAlternates("/top-1000"),
   };
 }
 
@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // which fetches cached blocks of 50 after the page loads.
 export default async function TopPage() {
   const [t, locale, messages] = await Promise.all([
-    getTranslations("top200"),
+    getTranslations("top1000"),
     getLocale(),
     getMessages(),
   ]);
@@ -32,7 +32,7 @@ export default async function TopPage() {
       </header>
       <IntlClientProvider
         locale={locale}
-        messages={{ top200: messages.top200 }}
+        messages={{ top1000: messages.top1000 }}
       >
         <TopGamesList />
       </IntlClientProvider>

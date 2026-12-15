@@ -1,20 +1,20 @@
-import { TOP_MAX, TOP_RESTORE_MS, type TopGame } from "./top-200-shared";
-import { type TopLayout } from "./top-200-layout";
+import { TOP_MAX, TOP_RESTORE_MS, type TopGame } from "./top-1000-shared";
+import { type TopLayout } from "./top-1000-layout";
 
-// What the Top 200 list keeps in `sessionStorage` so Back returns to the same
+// What the Top 1000 list keeps in `sessionStorage` so Back returns to the same
 // row (spec 0024, AC-8). Pure: the caller does the reading and writing.
 
 export type TopSave = {
   savedAt: number;
   games: TopGame[];
   hasMore: boolean;
-  /** The offset of the next block: 50, 100, 150, or 200. */
+  /** The offset of the next block: 50, 100, and so on up to 1000. */
   nextOffset: number;
   layout: TopLayout;
   scrollY: number;
 };
 
-export const topSaveKey = (locale: string) => `top-200:${locale}`;
+export const topSaveKey = (locale: string) => `top-1000:${locale}`;
 
 const isNumber = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);

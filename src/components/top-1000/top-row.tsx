@@ -1,7 +1,7 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { SheetLink } from "@/components/game-sheet/sheet-link";
 import { CoverTile } from "@/components/games/cover-tile";
-import { type TopGame } from "@/lib/games/top-200-shared";
+import { type TopGame } from "@/lib/games/top-1000-shared";
 import { cn } from "@/lib/utils";
 import { TopFacts } from "./top-facts";
 import { topSheetCard } from "./top-sheet-card";
@@ -11,7 +11,7 @@ const focusRing =
 
 /** One List row (spec 0024, AC-4): rank, cover, name, facts, and an owned chip. */
 export function TopRow({ game }: { game: TopGame }) {
-  const t = useTranslations("top200.row");
+  const t = useTranslations("top1000.row");
   const format = useFormatter();
 
   return (

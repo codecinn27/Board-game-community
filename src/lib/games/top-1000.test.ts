@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildTopBlock, toRawBlock, type TopRow } from "./top-200";
-import { isTopOffset, TOP_OFFSETS } from "./top-200-shared";
+import { buildTopBlock, toRawBlock, type TopRow } from "./top-1000";
+import { isTopOffset, TOP_OFFSETS } from "./top-1000-shared";
 
 // Spec 0024, AC-3, AC-4, AC-7.
 
@@ -27,10 +27,19 @@ const many = (count: number) =>
 
 describe("isTopOffset", () => {
   // covers: AC-7
-  it("accepts 0, 50, 100 and 150 only", () => {
-    expect(TOP_OFFSETS).toEqual([0, 50, 100, 150]);
+  it("accepts 0, 50, up to 950 only", () => {
+    expect(TOP_OFFSETS).toEqual(Array.from({ length: 20 }, (_, i) => i * 50));
     for (const good of TOP_OFFSETS) expect(isTopOffset(good)).toBe(true);
-    for (const bad of [25, 50.5, Number.NaN, "50", 200, -50, null, undefined]) {
+    for (const bad of [
+      25,
+      50.5,
+      Number.NaN,
+      "50",
+      1000,
+      -50,
+      null,
+      undefined,
+    ]) {
       expect(isTopOffset(bad)).toBe(false);
     }
   });
@@ -50,9 +59,9 @@ describe("toRawBlock", () => {
     expect(block.hasMore).toBe(false);
   });
 
-  // covers: AC-3 (ties never push past 200 rows)
-  it("never offers a fifth block, even with a 51st row", () => {
-    const block = toRawBlock(many(51), 150);
+  // covers: AC-3 (ties never push past 1000 rows)
+  it("never offers a 21st block, even with a 51st row", () => {
+    const block = toRawBlock(many(51), 950);
     expect(block.rows).toHaveLength(50);
     expect(block.hasMore).toBe(false);
   });

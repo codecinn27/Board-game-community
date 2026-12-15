@@ -5,7 +5,7 @@ import { isAdminRole, type Role } from "@/lib/auth/roles";
 
 export type Viewer = "guest" | "member" | "admin";
 
-export type NavKey = "home" | "shelf" | "top200" | "review" | "signIn" | "me";
+export type NavKey = "home" | "shelf" | "top1000" | "review" | "signIn" | "me";
 
 export type NavIcon =
   "House" | "LibraryBig" | "Trophy" | "ShieldCheck" | "LogIn" | "CircleUser";
@@ -20,8 +20,8 @@ export type NavItem = {
   enabled: boolean;
 };
 
-// Order matters: guest is home, shelf, top 200, signIn; member is home, shelf,
-// top 200, me; an admin also gets review, between top 200 and me (the bar shows
+// Order matters: guest is home, shelf, top 1000, signIn; member is home, shelf,
+// top 1000, me; an admin also gets review, between top 1000 and me (the bar shows
 // those two as one menu cell, see `navCells`). Tabs are places to go, not
 // actions: Add is a button on the shelf page (spec 0017).
 export const navItems: readonly NavItem[] = [
@@ -44,11 +44,11 @@ export const navItems: readonly NavItem[] = [
     enabled: true,
   },
   {
-    // Feature 28 (BGG Top 200, spec 0024).
-    key: "top200",
-    href: "/top-200",
+    // Feature 28 (BGG Top 1000, spec 0024).
+    key: "top1000",
+    href: "/top-1000",
     icon: "Trophy",
-    labelKey: "top200",
+    labelKey: "top1000",
     audience: "all",
     enabled: true,
   },
@@ -101,11 +101,11 @@ export type NavCell =
   { kind: "link"; item: NavItem } | { kind: "menu"; items: NavItem[] };
 
 /** The two pages an admin reaches through one menu cell (spec 0024, AC-1). */
-const MENU_KEYS: readonly NavKey[] = ["top200", "review"];
+const MENU_KEYS: readonly NavKey[] = ["top1000", "review"];
 
 /**
  * What the bar and the header draw. Everyone gets plain link cells, except an
- * active admin: Top 200 and Review become one menu cell, in Top 200's place, so
+ * active admin: Top 1000 and Review become one menu cell, in Top 1000's place, so
  * the phone bar keeps 4 cells.
  */
 export function navCells(
@@ -126,7 +126,7 @@ export function navCells(
   return cells;
 }
 
-/** The menu item that matches this page; Top 200 when none does (AC-2). */
+/** The menu item that matches this page; Top 1000 when none does (AC-2). */
 export function menuCurrent(
   items: readonly NavItem[],
   pathname: string,

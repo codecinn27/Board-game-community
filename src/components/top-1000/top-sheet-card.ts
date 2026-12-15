@@ -1,5 +1,5 @@
 import { type SheetCard } from "@/components/game-sheet/sheet-store";
-import { type TopGame } from "@/lib/games/top-200-shared";
+import { type TopGame } from "@/lib/games/top-1000-shared";
 
 /** What the sheet already knows from a row, so it opens in the same frame. */
 export function topSheetCard(game: TopGame): SheetCard {

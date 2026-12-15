@@ -2,7 +2,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { SheetLink } from "@/components/game-sheet/sheet-link";
 import { CoverTile } from "@/components/games/cover-tile";
 import { RankBadge } from "@/components/games/rank-badge";
-import { type TopGame } from "@/lib/games/top-200-shared";
+import { type TopGame } from "@/lib/games/top-1000-shared";
 import { cn } from "@/lib/utils";
 import { TopFacts } from "./top-facts";
 import { topSheetCard } from "./top-sheet-card";
@@ -12,7 +12,7 @@ const focusRing =
 
 /** One Grid card (spec 0024, AC-5): the cover with a "#N" badge, name, facts. */
 export function TopCard({ game }: { game: TopGame }) {
-  const t = useTranslations("top200.row");
+  const t = useTranslations("top1000.row");
   const format = useFormatter();
 
   return (

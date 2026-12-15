@@ -23,7 +23,7 @@ type MenuTab = { key: NavKey; href: string; icon: NavIcon; label: string };
 type NavMenuProps = {
   /** Names the menu for screen readers, in the page's language. */
   label: string;
-  /** Top 200 first: it is what the cell shows on any other page. */
+  /** Top 1000 first: it is what the cell shows on any other page. */
   items: MenuTab[];
   variant: NavLinkVariant;
   /** Overrides the real path, for the `/design` preview. */
@@ -32,7 +32,7 @@ type NavMenuProps = {
 
 /**
  * The admin's shared cell (spec 0024, AC-1 and AC-2). It shows the icon and
- * label of the page you are on (Top 200 or Review), Top 200 anywhere else, and
+ * label of the page you are on (Top 1000 or Review), Top 1000 anywhere else, and
  * opens a small menu with both. Like `NavLink`, it reads the path inside its own
  * `Suspense`, so dynamic routes such as `/games/[id]` can render.
  */

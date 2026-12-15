@@ -1,6 +1,6 @@
 "use client";
 
-import { Trophy } from "lucide-react";
+import { Loader2, Trophy } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   useCallback,
@@ -25,19 +25,19 @@ import {
   layoutFromCookies,
   topLayoutCookie,
   type TopLayout,
-} from "@/lib/games/top-200-layout";
+} from "@/lib/games/top-1000-layout";
 import {
   TOP_BLOCK_SIZE,
   TOP_MAX,
   TOP_RESTORE_MS,
   type TopGame,
-} from "@/lib/games/top-200-shared";
+} from "@/lib/games/top-1000-shared";
 import {
   parseTopSave,
   serializeTopSave,
   topSaveKey,
   type TopSave,
-} from "@/lib/games/top-200-storage";
+} from "@/lib/games/top-1000-storage";
 import { loadTopGames } from "./actions";
 import { TopCard } from "./top-card";
 import { TopLayoutPicker } from "./top-layout-picker";
@@ -97,12 +97,12 @@ function useSavedList(locale: string): TopSave | null | undefined {
 }
 
 /**
- * The Top 200 list (spec 0024, AC-4 to AC-10). It waits for the browser to
+ * The Top 1000 list (spec 0024, AC-4 to AC-10). It waits for the browser to
  * give the saved layout and the saved list, so the wrong view never flashes and
  * block 0 is fetched only when there is nothing to restore.
  */
 export function TopGamesList() {
-  const t = useTranslations("top200");
+  const t = useTranslations("top1000");
   const locale = useLocale();
   const cookieLayout = useCookieLayout();
   const saved = useSavedList(locale);
@@ -165,7 +165,7 @@ function LoadedList({
   cookieLayout: TopLayout;
   saved: TopSave | null;
 }) {
-  const t = useTranslations("top200");
+  const t = useTranslations("top1000");
   const locale = useLocale();
   // Frozen at mount: our own saves change what the store holds.
   const [saved] = useState(savedAtMount);
@@ -401,15 +401,27 @@ function LoadedList({
         </p>
       ) : null}
       {hasMore && games.length > 0 && games.length < TOP_MAX ? (
-        <Button
-          type="button"
-          variant="outline"
-          onClick={retryMore}
-          disabled={status === "loading"}
-          className="mx-auto min-h-11 px-6"
-        >
-          {status === "error" ? t("retry") : t("loadMore")}
-        </Button>
+        status === "error" ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={retryMore}
+            className="mx-auto min-h-11 px-6"
+          >
+            {t("retry")}
+          </Button>
+        ) : (
+          <div
+            role="status"
+            aria-label={t("loading")}
+            className="flex min-h-11 items-center justify-center"
+          >
+            <Loader2
+              aria-hidden
+              className="size-6 animate-spin text-muted-foreground"
+            />
+          </div>
+        )
       ) : null}
       {!hasMore && games.length > 0 ? (
         <p className="text-center text-sm text-muted-foreground">{t("end")}</p>
