@@ -3,6 +3,11 @@
 **Date**: 2026-11-01
 **Status**: Accepted
 
+## Update: 2026-12-15
+
+- Amendment (BGG rank on cards): a game with a BoardGameGeek rank from 1 to 1000 shows a "#N" badge on its cover in every layout, and a "BGG #N" fact line where the facts show (AC-23, AC-24, build steps 13 and 14).
+- `ShelfCard` gains `bggRank`, read from `game_stats.bgg_rank` (spec 0024 rebuilds the view to expose it).
+
 ## Update: 2026-12-09
 
 - Spec [0021](0021-shelf-search-filters.md) made the shelf one list with search and filters. The switch and the By owner view are removed, so AC-5, AC-13, AC-14, and AC-15 no longer apply, and `?view` is no longer read.
@@ -70,6 +75,8 @@ The project runs Next.js with Cache Components on (`cacheComponents: true`), so 
   - **Covers**: 4 / 6 / 8 / 12, 6px gap (8px from `md`). The cover only; the name is `sr-only` inside the link, so the link's accessible name is still the game name.
 - **AC-21**: In every layout, at 360px and 1280px, in both languages, there is no horizontal page scroll, no fact or name overflows its card, and the floating Add game button (spec 0017) does not cover the picker.
 - **AC-22**: The loading skeleton (AC-8) keeps the Grid shape for every layout, and adds a grey bar for the picker row. By owner (spec 0012) is unchanged.
+- **AC-23** (added 2026-12-15): A game whose `bgg_rank` is from 1 to 1000 (`shownRank` in `src/lib/games/bgg-rank.ts`, limit `BGG_RANK_SHOWN_MAX = 1000`) shows a small "#N" badge (a shared `RankBadge` in `src/components/games/rank-badge.tsx`, also used by the Top 200 grid, spec 0024) on the top left of its cover, in all four layouts, with the number through `format.number`. The badge is decorative (`aria-hidden`). A game with no rank, or a rank above 1000, shows no badge and no fact line, and its card is otherwise unchanged.
+- **AC-24** (added 2026-12-15): The same games also show a fact line with the `Trophy` icon, "BGG #N", after players and play time. It follows the facts' visibility: shown in Grid and List, hidden in Compact (which keeps players only) and in Covers (which hides all facts). Its screen reader text is "BoardGameGeek rank N" in English and the matching Chinese. At 360px in every layout, the badge never covers the cover's initial on the tint tile and no line overflows its card.
 
 ## Options considered
 
@@ -338,6 +345,8 @@ Order follows the project default, Tracer Bullet: the thin thread (read layer, t
 10. [x] Extend `buildShelfData` with `owners: OwnerShelf[]` (members A to Z, games A to Z, members with no games left out) and tests, satisfies **AC-13**.
 11. [x] `OwnerShelves` (sections, avatar, strips); delete `by-owner-placeholder.tsx` and its two messages; add `shelf.byOwner.count`, satisfies **AC-13**, **AC-14**, **AC-15**.
 12. Browser checks for the By owner view at both widths, light theme, both languages, satisfies **AC-13**, **AC-14**.
+13. (2026-12-15, after spec 0024 build step 1 is applied and the types regenerated) Add `src/lib/games/bgg-rank.ts` (`BGG_RANK_SHOWN_MAX`, `shownRank`) with tests for null, 1, 1000, and 1001; read `bgg_rank` into `ShelfCard` in `src/lib/games/shelf.ts` (after spec 0024's view rebuild), satisfies **AC-23**, **AC-24**
+14. (2026-12-15) The shared `RankBadge` component and the "BGG #N" fact line in `shelf-card.tsx`, the `shelf.card.bggRank` and `bggRankLabel` messages in both languages, a `/design` preview of a ranked card in each layout, and a Playwright check at 360px and 1280px, satisfies **AC-23**, **AC-24**
 
 ## Consequences
 

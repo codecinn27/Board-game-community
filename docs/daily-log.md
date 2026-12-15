@@ -2,6 +2,10 @@
 
 One high level sentence per feature built each day, newest first. Written from the git history.
 
+## 2026-12-15
+
+- BGG Top 200: designed spec 0024 (replacing 0018), a Top 200 page read from `games.bgg_rank` that loads 50 rows at a time with List and Grid views, plus a BGG rank on shelf cards and the game sheet and a Take photo button on Add a game (amendments to specs 0007, 0008, 0013); not built yet.
+
 ## 2026-12-12
 
 - Add a game I own: the manual Add form now offers game feel, theme, and mechanics, saved with the new game (spec 0013).
