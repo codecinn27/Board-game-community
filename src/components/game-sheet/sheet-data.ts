@@ -18,6 +18,8 @@ export type SheetData = {
   coverPath: string | null;
   /** Shown text and the spoken sentence; null with no ratings. */
   rating: { text: string; label: string } | null;
+  /** The BGG rank chip (spec 0008, AC-23); null with no shown rank. */
+  bggChip: { text: string; label: string } | null;
   ownerChip: { text: string; label: string };
   stats: { label: string; value: string }[];
   description: { text: string; more: string; less: string } | null;
@@ -122,6 +124,15 @@ export async function buildSheetData(
         : {
             text: rating,
             label: t("chips.rating", { rating, count: game.ratingCount }),
+          },
+    bggChip:
+      game.bggRank === null
+        ? null
+        : {
+            text: t("chips.bggRank", { rank: format.number(game.bggRank) }),
+            label: t("chips.bggRankLabel", {
+              rank: format.number(game.bggRank),
+            }),
           },
     ownerChip: {
       text: format.number(game.ownerCount),

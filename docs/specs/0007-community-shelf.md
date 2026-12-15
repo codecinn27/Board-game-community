@@ -345,8 +345,8 @@ Order follows the project default, Tracer Bullet: the thin thread (read layer, t
 10. [x] Extend `buildShelfData` with `owners: OwnerShelf[]` (members A to Z, games A to Z, members with no games left out) and tests, satisfies **AC-13**.
 11. [x] `OwnerShelves` (sections, avatar, strips); delete `by-owner-placeholder.tsx` and its two messages; add `shelf.byOwner.count`, satisfies **AC-13**, **AC-14**, **AC-15**.
 12. Browser checks for the By owner view at both widths, light theme, both languages, satisfies **AC-13**, **AC-14**.
-13. (2026-12-15, after spec 0024 build step 1 is applied and the types regenerated) Add `src/lib/games/bgg-rank.ts` (`BGG_RANK_SHOWN_MAX`, `shownRank`) with tests for null, 1, 1000, and 1001; read `bgg_rank` into `ShelfCard` in `src/lib/games/shelf.ts` (after spec 0024's view rebuild), satisfies **AC-23**, **AC-24**
-14. (2026-12-15) The shared `RankBadge` component and the "BGG #N" fact line in `shelf-card.tsx`, the `shelf.card.bggRank` and `bggRankLabel` messages in both languages, a `/design` preview of a ranked card in each layout, and a Playwright check at 360px and 1280px, satisfies **AC-23**, **AC-24**
+13. [x] (2026-12-15, after spec 0024 build step 1 is applied and the types regenerated) Add `src/lib/games/bgg-rank.ts` (`BGG_RANK_SHOWN_MAX`, `shownRank`) with tests for null, 1, 1000, and 1001; read `bgg_rank` into `ShelfCard` in `src/lib/games/shelf.ts` (after spec 0024's view rebuild), satisfies **AC-23**, **AC-24**
+14. [x] (2026-12-15, built; the `/design` preview and the Playwright check are still to do) The shared `RankBadge` component and the "BGG #N" fact line in `shelf-card.tsx`, the `shelf.card.bggRank` and `bggRankLabel` messages in both languages, a `/design` preview of a ranked card in each layout, and a Playwright check at 360px and 1280px, satisfies **AC-23**, **AC-24**
 
 ## Consequences
 

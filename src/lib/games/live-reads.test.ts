@@ -165,6 +165,7 @@ describe("getShelfData", () => {
       coverPath: null,
       ownerCount: 4,
       avgRecommendation: 8,
+      bggRank: null,
       playersMin: 1,
       playersMax: 5,
       playTimeMin: 40,

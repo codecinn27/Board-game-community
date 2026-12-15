@@ -58,6 +58,7 @@ function game(
     cover_tint: coverTint,
     rating_count: ratingCount,
     avg_recommendation: avg,
+    bgg_rank: null,
     ...details,
   };
 }

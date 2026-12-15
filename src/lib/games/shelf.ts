@@ -1,6 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { GAMES_TAG } from "./cache";
+import { shownRank } from "./bgg-rank";
 import { categoryLabel } from "./categories";
 import { compareNames } from "./compare-names";
 import {
@@ -35,6 +36,8 @@ export type ShelfCard = {
   ownerCount: number;
   /** Not drawn on the card; the sheet preview uses it. */
   avgRecommendation: number | null;
+  /** BGG rank 1 to 1000, else null (spec 0007, AC-23). */
+  bggRank: number | null;
   playersMin: number | null;
   playersMax: number | null;
   playTimeMin: number | null;
@@ -122,6 +125,7 @@ export function buildShelfData(
       coverPath: g.cover_path,
       ownerCount: ownersByGame.get(g.id)?.size ?? 0,
       avgRecommendation: g.avg_recommendation,
+      bggRank: shownRank(g.bgg_rank),
       playersMin: g.players_min,
       playersMax: g.players_max,
       playTimeMin: g.play_time_min,

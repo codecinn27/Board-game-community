@@ -82,7 +82,9 @@ select columns_are('public', 'game_stats',
     'source_id', 'source_url', 'added_by', 'created_at', 'updated_at', 'cover_tint',
     'reviewed_at', 'reviewed_by', 'name_zh', 'description_zh', 'name_zh_normalized',
     'owner_count', 'rating_count', 'avg_time_to_learn', 'avg_luck', 'avg_strategy',
-    'avg_entertainment', 'avg_recommendation', 'best_players_mode', 'wishlist_count'
+    'avg_entertainment', 'avg_recommendation', 'best_players_mode', 'wishlist_count',
+    -- Shown since spec 0024 rebuilt the view (migration 20261215090000).
+    'added_via', 'bgg_id', 'bgg_rank'
   ],
   'AC-2: game_stats keeps every earlier column and adds cover_tint');
 

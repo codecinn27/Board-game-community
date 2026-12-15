@@ -19,6 +19,7 @@ function card(over: Partial<ShelfCardData> = {}): ShelfCardData {
     coverPath: null,
     ownerCount: 2,
     avgRecommendation: 8.5,
+    bggRank: null,
     playersMin: 3,
     playersMax: 10,
     playTimeMin: 30,
@@ -222,5 +223,25 @@ describe("ShelfGrid", () => {
     expect(html).toMatch(
       /<a [^>]*href="\/en\/games\/5"[\s\S]*group-data-\[layout=covers\]:sr-only[^>]*>SETI</,
     );
+  });
+
+  // covers: spec 0007 AC-23, AC-24
+  it("shows a rank badge and a BGG fact for a ranked game", () => {
+    const html = render(<ShelfCard game={card({ bggRank: 1234 })} />);
+
+    expect(html).toMatch(/aria-hidden="true"[^>]*>#1,234</);
+    expect(html).toMatch(/aria-hidden="true"[^>]*>BGG #1,234</);
+    expect(textOf(html)).toContain("BoardGameGeek rank 1,234");
+    expect(textOf(html).indexOf("30 to 45 minutes")).toBeLessThan(
+      textOf(html).indexOf("BoardGameGeek rank"),
+    );
+  });
+
+  // covers: spec 0007 AC-23, AC-24
+  it("shows no badge and no BGG line without a rank", () => {
+    const html = render(<ShelfCard game={card({ bggRank: null })} />);
+
+    expect(html).not.toContain("#");
+    expect(textOf(html)).not.toContain("BGG");
   });
 });

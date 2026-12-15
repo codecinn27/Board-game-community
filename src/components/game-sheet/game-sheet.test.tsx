@@ -353,4 +353,20 @@ describe("sheet owners", () => {
     expect(textOf(html)).toContain("\u62e5\u6709\u8005\uff082\uff09");
     expect(textOf(html)).toContain("\u81ea 2026");
   });
+
+  // covers: spec 0008 AC-23
+  it("starts the chips with the BGG rank when the game has one", async () => {
+    const text = textOf(await sheet(detail(1, { bggRank: 12 })));
+
+    expect(text).toContain("BGG #12");
+    expect(text).toContain("BoardGameGeek rank 12");
+    expect(text.indexOf("BGG #12")).toBeLessThan(text.indexOf("owner"));
+  });
+
+  // covers: spec 0008 AC-23
+  it("shows no BGG chip without a rank", async () => {
+    expect(textOf(await sheet(detail(1, { bggRank: null })))).not.toContain(
+      "BGG",
+    );
+  });
 });

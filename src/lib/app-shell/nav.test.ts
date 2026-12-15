@@ -1,30 +1,40 @@
 import { describe, expect, it } from "vitest";
-import { isActiveTab, navItems, navViewer, visibleTabs } from "./nav";
+import {
+  isActiveTab,
+  menuCurrent,
+  navCells,
+  navItems,
+  navViewer,
+  visibleTabs,
+} from "./nav";
 
 const allOn = navItems.map((item) => ({ ...item, enabled: true }));
 
 describe("visibleTabs", () => {
-  it("gives a guest home, shelf, and sign in today", () => {
+  it("gives a guest home, shelf, top 200, and sign in today", () => {
     expect(visibleTabs("guest").map((i) => i.key)).toEqual([
       "home",
       "shelf",
+      "top200",
       "signIn",
     ]);
   });
 
   // Spec 0017, AC-1.
-  it("gives a member home, shelf, and me, with no add", () => {
+  it("gives a member home, shelf, top 200, and me, with no add", () => {
     expect(visibleTabs("member").map((i) => i.key)).toEqual([
       "home",
       "shelf",
+      "top200",
       "me",
     ]);
   });
 
-  it("gives an admin the member tabs plus review, between shelf and me", () => {
+  it("gives an admin the member tabs plus review, between top 200 and me", () => {
     expect(visibleTabs("admin").map((i) => i.key)).toEqual([
       "home",
       "shelf",
+      "top200",
       "review",
       "me",
     ]);
@@ -35,18 +45,20 @@ describe("visibleTabs", () => {
     expect(visibleTabs("member").map((i) => i.key)).not.toContain("review");
   });
 
-  it("orders the guest set home, shelf, sign in", () => {
+  it("orders the guest set home, shelf, top 200, sign in", () => {
     expect(visibleTabs("guest", allOn).map((i) => i.key)).toEqual([
       "home",
       "shelf",
+      "top200",
       "signIn",
     ]);
   });
 
-  it("orders the member set home, shelf, me", () => {
+  it("orders the member set home, shelf, top 200, me", () => {
     expect(visibleTabs("member", allOn).map((i) => i.key)).toEqual([
       "home",
       "shelf",
+      "top200",
       "me",
     ]);
   });
@@ -75,6 +87,69 @@ describe("visibleTabs", () => {
   it("has unique keys", () => {
     const keys = navItems.map((i) => i.key);
     expect(new Set(keys).size).toBe(keys.length);
+  });
+});
+
+// Spec 0024, AC-1.
+describe("navCells", () => {
+  const shape = (viewer: Parameters<typeof navCells>[0]) =>
+    navCells(viewer).map((cell) =>
+      cell.kind === "link" ? cell.item.key : cell.items.map((i) => i.key),
+    );
+
+  it("gives a guest plain links", () => {
+    expect(shape("guest")).toEqual(["home", "shelf", "top200", "signIn"]);
+  });
+
+  it("gives a member plain links", () => {
+    expect(shape("member")).toEqual(["home", "shelf", "top200", "me"]);
+  });
+
+  it("gives an admin one menu cell holding top 200 and review", () => {
+    expect(shape("admin")).toEqual([
+      "home",
+      "shelf",
+      ["top200", "review"],
+      "me",
+    ]);
+  });
+
+  it("keeps a lone top 200 as a link when review is off", () => {
+    const noReview = navItems.map((i) => ({
+      ...i,
+      enabled: i.key !== "review",
+    }));
+    expect(navCells("admin", noReview).map((c) => c.kind)).toEqual([
+      "link",
+      "link",
+      "link",
+      "link",
+    ]);
+  });
+});
+
+describe("menuCurrent", () => {
+  const items = navItems.filter(
+    (i) => i.key === "top200" || i.key === "review",
+  );
+
+  // Spec 0024, AC-2.
+  it("follows the page you are on", () => {
+    expect(menuCurrent(items, "/top-200")).toMatchObject({
+      item: { key: "top200" },
+      active: true,
+    });
+    expect(menuCurrent(items, "/admin/review")).toMatchObject({
+      item: { key: "review" },
+      active: true,
+    });
+  });
+
+  it("shows top 200, not highlighted, anywhere else", () => {
+    expect(menuCurrent(items, "/shelf")).toMatchObject({
+      item: { key: "top200" },
+      active: false,
+    });
   });
 });
 

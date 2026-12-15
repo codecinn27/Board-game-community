@@ -1,4 +1,5 @@
 import { Dices } from "lucide-react";
+import { type ReactNode } from "react";
 import Image from "next/image";
 import { coverTheme } from "@/lib/design/cover-tint";
 import { coverInitial } from "@/lib/games/cover-initial";
@@ -15,6 +16,8 @@ type CoverTileProps = {
   className?: string;
   /** For covers above the fold, so the largest one is not lazy loaded. */
   eager?: boolean;
+  /** Drawn on top of the cover, such as a `RankBadge`. */
+  children?: ReactNode;
 };
 
 /**
@@ -28,6 +31,7 @@ export function CoverTile({
   path,
   className,
   eager = false,
+  children,
 }: CoverTileProps) {
   const url = coverUrl(path);
   const theme = tint === null ? null : coverTheme(tint);
@@ -63,6 +67,7 @@ export function CoverTile({
           className="object-cover object-top"
         />
       )}
+      {children}
     </div>
   );
 }

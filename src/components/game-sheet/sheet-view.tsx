@@ -1,4 +1,4 @@
-import { Star, Users } from "lucide-react";
+import { Star, Trophy, Users } from "lucide-react";
 import { type ReactNode } from "react";
 import { CoverTile } from "@/components/games/cover-tile";
 import { LocalTime } from "@/components/time/local-time";
@@ -19,6 +19,9 @@ type SheetViewProps = {
   /** The title's heading level: 1 on its own page, 3 inside `/design`. */
   headingLevel?: 1 | 3;
 };
+
+// A warm fixed fill that keeps 4.5:1 contrast whatever the cover tint.
+const bggChip = "bg-amber-200 text-amber-950";
 
 const chip =
   "inline-flex min-h-8 items-center gap-1.5 rounded-full bg-(--sheet-chip) px-3 text-sm font-semibold tabular-nums";
@@ -78,6 +81,13 @@ export function SheetView({
               {data.name}
             </Title>
             <div className="flex flex-wrap justify-center gap-2">
+              {data.bggChip === null ? null : (
+                <span className={cn(chip, bggChip)}>
+                  <Trophy aria-hidden className="size-4" />
+                  <span aria-hidden>{data.bggChip.text}</span>
+                  <span className="sr-only">{data.bggChip.label}</span>
+                </span>
+              )}
               {data.rating === null ? null : (
                 <span className={chip}>
                   <Star aria-hidden className="size-4 fill-current" />

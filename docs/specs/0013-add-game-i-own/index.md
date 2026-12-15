@@ -546,8 +546,8 @@ Search on Review (amendment 2026-12-12), still Tracer Bullet: the pure rules fir
 30. [x] `getReviewQueue(tab, shown, picks)`: the small columns read and `.in("id", ids)`; the loader reads the choice lists on both tabs and parses the picks. Satisfies **AC-40**
 31. [x] `ReviewFilters` and `ReviewFilterPanel`, the shelf's `Group`, `SliderGroup`, and `filterSheet` shared; tab links and Show more keep the picks; `review.filter` messages in English and Chinese. Satisfies **AC-39**, **AC-41**, **AC-42**, **AC-43**, **AC-44**, **AC-45**
 32. [ ] Browser check `e2e/review-search.spec.ts` against the local stack at 360 px and 1280 px (written, not yet run: the running dev server points at the real project). Satisfies **AC-39** to **AC-43**, **AC-45**
-33. (2026-12-15) `cover-picker.tsx`: replace the visible native file input with the two buttons over two hidden inputs (gallery and `capture="environment"`), both feeding the existing `pick`; show "Take photo" only under `(pointer: coarse)`; add the `addGame.cover.takePhoto` and `chooseFile` messages in both languages, satisfies **AC-46**, **AC-47**
-34. (2026-12-15) Tests: a Vitest render check that both inputs exist with the right `accept` and `capture`, and that a file from either reaches the pipeline; a Playwright check at 360px (touch emulation shows both buttons) and 1280px (only "Choose file"), satisfies **AC-46**, **AC-47**
+33. [x] (2026-12-15) `cover-picker.tsx`: replace the visible native file input with the two buttons over two hidden inputs (gallery and `capture="environment"`), both feeding the existing `pick`; show "Take photo" only under `(pointer: coarse)`; add the `addGame.cover.takePhoto` and `chooseFile` messages in both languages, satisfies **AC-46**, **AC-47**
+34. [x] (2026-12-15, the Vitest check passes; the Playwright check is written but needs the local stack to run) Tests: a Vitest render check that both inputs exist with the right `accept` and `capture`, and that a file from either reaches the pipeline; a Playwright check at 360px (touch emulation shows both buttons) and 1280px (only "Choose file"), satisfies **AC-46**, **AC-47**
 
 ## Consequences
 

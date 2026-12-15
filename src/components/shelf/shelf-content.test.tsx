@@ -19,6 +19,7 @@ const card = (id: number, name: string, ownerCount: number) => ({
   coverPath: null,
   ownerCount,
   avgRecommendation: null,
+  bggRank: null,
   playersMin: 2,
   playersMax: 4,
   playTimeMin: 30,

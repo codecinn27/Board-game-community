@@ -282,12 +282,12 @@ Shows the hobby's highest ranked games next to what the community owns.
 A Top 200 page lists the shelf's games with a BoardGameGeek rank from 1 to 200, owned or not, read from `games.bgg_rank` (filled by the n8n batch APIs). Rows load 50 at a time as you scroll, in a List or Grid view, and Back returns to the same row. Everyone gets a Top 200 tab; admins get Top 200 and Review in one cell with a small menu. Shelf cards and the game sheet show the rank (1 to 1000), and Add a game gets a Take photo button on phones.
 **Done when:** `/top-200` lists ranked games in both languages with blocks of 50, the List and Grid picker, and Back restore; the nav shows Top 200 for every viewer and the admin menu cell; shelf cards and the sheet show "BGG #N" for ranks up to 1000; and Take photo works on a phone.
 - [x] Design it (spec): `/architect BGG Top 200`
-- [ ] Build it: `/develop BGG Top 200`
-  - [ ] View rebuild and the thin thread: `game_stats` exposes `bgg_rank`, cached blocks, a first list (AC-3, 7, 11, 12)
-  - [ ] Full list: rows, Grid and picker, block loading, states, Back restore (AC-4 to 6, 8 to 10)
-  - [ ] Nav: Top 200 tab and the admin menu cell (AC-1, 2)
-  - [ ] Rank on shelf cards and the sheet chip (spec 0007 AC-23, 24; spec 0008 AC-23)
-  - [ ] Take photo on Add a game (spec 0013 AC-46, 47)
+- [x] Build it: `/develop BGG Top 200`
+  - [x] View rebuild and the thin thread: `game_stats` exposes `bgg_rank`, cached blocks, a first list (AC-3, 7, 11, 12)
+  - [x] Full list: rows, Grid and picker, block loading, states, Back restore (AC-4 to 6, 8 to 10)
+  - [x] Nav: Top 200 tab and the admin menu cell (AC-1, 2)
+  - [x] Rank on shelf cards and the sheet chip (spec 0007 AC-23, 24; spec 0008 AC-23)
+  - [x] Take photo on Add a game (spec 0013 AC-46, 47)
 Spec [0024](../specs/0024-bgg-top-200.md) (replaces 0018), amendments in [0007](../specs/0007-community-shelf.md), [0008](../specs/0008-game-detail-sheet.md), [0013](../specs/0013-add-game-i-own/index.md)
 
 ## Next: Who is nearby

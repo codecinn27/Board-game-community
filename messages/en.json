@@ -10,10 +10,12 @@
       "shelf": "Shelf",
       "review": "Review",
       "signIn": "Sign in",
-      "me": "Me"
+      "me": "Me",
+      "top200": "Top 200"
     },
     "nav": {
-      "label": "Main navigation"
+      "label": "Main navigation",
+      "more": "Top 200 and Review"
     },
     "report": {
       "label": "Report an issue",
@@ -125,6 +127,8 @@
       "covers": "Covers only"
     },
     "card": {
+      "bggRank": "BGG #{rank}",
+      "bggRankLabel": "BoardGameGeek rank {rank}",
       "owners": "{count, plural, one {# owner} other {# owners}}",
       "players": "{count, plural, one {# player} other {# players}}",
       "playersRange": "{min}–{max} players",
@@ -156,6 +160,8 @@
       "copyFailed": "Could not copy, use the address bar"
     },
     "chips": {
+      "bggRank": "BGG #{rank}",
+      "bggRankLabel": "BoardGameGeek rank {rank}",
       "rating": "{rating} out of 10, from {count, plural, one {# rating} other {# ratings}}",
       "owners": "{count, plural, one {# owner} other {# owners}}"
     },
@@ -539,6 +545,8 @@
       "cover": {
         "label": "Cover picture (optional)",
         "hint": "We shrink it on your device before saving.",
+        "takePhoto": "Take photo",
+        "chooseFile": "Choose file",
         "remove": "Remove picture",
         "previewAlt": "Cover preview",
         "coverTooBig": "That file is over 15 MB. Pick a smaller picture.",
@@ -773,5 +781,46 @@
         }
       }
     }
+  },
+  "top200": {
+    "meta": {
+      "title": "Top 200",
+      "description": "The highest ranked games on BoardGameGeek that our shelf knows, owned or not."
+    },
+    "heading": "Top 200",
+    "intro": "BoardGameGeek's highest ranked games on our shelf, in rank order. Owned or not.",
+    "layout": {
+      "label": "Top 200 layout",
+      "list": "List",
+      "grid": "Grid"
+    },
+    "row": {
+      "rank": "Rank {rank}",
+      "owned": "Owned · {count}",
+      "ownedLabel": "{count, plural, one {Owned by # member} other {Owned by # members}}",
+      "players": "{count, plural, one {# player} other {# players}}",
+      "playersRange": "{min}–{max} players",
+      "playersRangeLabel": "{min} to {max} players",
+      "minutes": "{count} min",
+      "minutesLabel": "{count, plural, one {# minute} other {# minutes}}",
+      "minutesRange": "{min}–{max} min",
+      "minutesRangeLabel": "{min} to {max} minutes"
+    },
+    "loading": "Loading games",
+    "loadMore": "Load more",
+    "retry": "Try again",
+    "moreError": "Could not load more games.",
+    "end": "That is every ranked game on the shelf.",
+    "empty": {
+      "title": "No ranked games yet",
+      "body": "Games with a BoardGameGeek rank from 1 to 200 show up here once they are on the shelf.",
+      "shelf": "Go to the shelf"
+    },
+    "error": {
+      "title": "Could not load the Top 200",
+      "body": "Something went wrong on our side. Try again in a moment.",
+      "retry": "Try again"
+    },
+    "credit": "Powered by BGG"
   }
 }
