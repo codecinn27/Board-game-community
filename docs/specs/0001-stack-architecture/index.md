@@ -3,6 +3,10 @@
 **Date**: 2026-10-18
 **Status**: Accepted
 
+## Update: 2026-12-16
+
+- Images: the code had drifted from this spec. Covers are stored at one size (600px, or 480px to fit 150 KB) and resized by `next/image` on Vercel, not served `unoptimized`. That is now the decision until covers move to Cloudflare R2 (planned): few widths (`deviceSizes: [640]`, `imageSizes: [96, 128, 256, 384]`), resized copies kept 30 days (`minimumCacheTTL`), and a required `sizes` on every `CoverTile`, so Supabase egress depends on the number of covers, not on traffic.
+
 ## Summary
 
 The site is one Next.js app (a React framework that renders pages on the server), hosted free on Vercel under a subdomain of ianhee.com. Supabase provides the database, member sign in (Google or email and password), and storage for game cover images, all from one free account, with a free email service sending sign up and reset emails. This keeps the whole site in one TypeScript codebase you already know how to read, gives Google and chat apps real pages to read, and costs nothing at community scale. Your existing Shinjiru sites are not touched.
@@ -42,7 +46,7 @@ Reasoning and options: see [rationale.md](rationale.md).
 | Bot protection | Cloudflare Turnstile captcha on sign up and sign in, through Supabase Auth's captcha setting | Free, invisible to most people, stops automated fake accounts on a public site. |
 | Transactional email | Resend (free tier) as custom SMTP for Supabase Auth, sending from an `ianhee.com` address with SPF and DKIM records | Supabase's built in sender only reaches your own team addresses at about 2 emails per hour, so member sign up would fail without this. |
 | File storage | Supabase Storage, one public bucket `covers`; only the server writes to it | Covers are copied in when a game is added, so pages never break if a source site changes or blocks hotlinking. |
-| Images | Covers resized once when a game is added (`sharp`, to WebP, two sizes), then served straight from Supabase Storage with `next/image` set to `unoptimized` | Avoids Vercel's small free image optimization quota; files are already small for mobile data. Size and type limits set in the online lookup spec. |
+| Images | Covers stored once at up to 600px (WebP or JPEG, at most 150 KB), resized on demand by `next/image` on Vercel to a few widths (96 to 640), each copy cached 30 days; every `CoverTile` states its real `sizes` | Supabase sends each cover about once a month per width instead of once per visitor, and phones get a thumbnail sized for the tile. Watch Vercel's image transformation quota; the planned move to Cloudflare R2 replaces this. |
 | Styling | Tailwind CSS (current major) + shadcn/ui | Quick mobile first layouts plus accessible components (dialogs, sliders, forms) the project owns and can restyle in the design system spec. |
 | Forms & validation | Zod schemas shared by browser and server, React Hook Form on the client | One set of rules checks input instantly on the phone and again on the server. |
 | Translations | next-intl | Standard i18n library for the App Router; supports server rendered, language aware pages. |

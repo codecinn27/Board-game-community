@@ -30,6 +30,7 @@ export function TopRow({ game }: { game: TopGame }) {
           <span aria-hidden>{format.number(game.rank)}</span>
         </span>
         <CoverTile
+          sizes="72px"
           name={game.name}
           tint={game.coverTint}
           path={game.coverPath}

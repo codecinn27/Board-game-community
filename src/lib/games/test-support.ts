@@ -18,6 +18,7 @@ type Result = { data: Row[] | null; error: { message: string } | null };
 
 class FakeQuery implements PromiseLike<Result> {
   private columns = "";
+  private window: [number, number] | null = null;
   private readonly filters: [string, unknown][] = [];
 
   constructor(
@@ -32,6 +33,11 @@ class FakeQuery implements PromiseLike<Result> {
   }
 
   order() {
+    return this;
+  }
+
+  range(from: number, to: number) {
+    this.window = [from, to];
     return this;
   }
 
@@ -53,6 +59,9 @@ class FakeQuery implements PromiseLike<Result> {
         profiles:
           this.tables.profiles.find((p) => p.id === row.member_id) ?? null,
       }));
+    }
+    if (this.window !== null) {
+      rows = rows.slice(this.window[0], this.window[1] + 1);
     }
     return { data: rows, error: null };
   }

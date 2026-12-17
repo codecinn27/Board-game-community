@@ -1,6 +1,7 @@
 import { networkInterfaces } from "node:os";
 import { type NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { COVER_CACHE_SECONDS } from "./src/lib/games/cover-image";
 
 // Cover images come from the public `covers` bucket of the Supabase project.
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -16,6 +17,14 @@ const lanAddresses = Object.values(networkInterfaces())
 const nextConfig: NextConfig = {
   allowedDevOrigins: lanAddresses,
   images: {
+    // Few widths, so each cover has few resized copies to make and cache.
+    // Covers are stored at most 600px wide, so 640 serves every big cover (the
+    // resizer never enlarges); the small widths serve list rows and grid tiles.
+    deviceSizes: [640],
+    imageSizes: [96, 128, 256, 384],
+    // Each resized copy is kept 30 days instead of the default 4 hours, so
+    // Supabase sends a cover about once a month per width, not per visitor.
+    minimumCacheTTL: COVER_CACHE_SECONDS,
     remotePatterns: supabaseUrl
       ? [
           {

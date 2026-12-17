@@ -242,6 +242,7 @@ async function ReviewItem({
 
   const cover = (
     <CoverTile
+      sizes="80px"
       name={shownName}
       tint={row.coverTint}
       path={row.coverPath}

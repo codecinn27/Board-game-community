@@ -87,7 +87,10 @@ if (covers.length > 0 && !process.argv.includes("--skip-upload")) {
           apikey: key,
           "Content-Type": TYPES[extname(file)] ?? "application/octet-stream",
           "x-upsert": "true",
-          "cache-control": "max-age=3600",
+          // 30 days, as COVER_CACHE_SECONDS in src/lib/games/cover-image.ts.
+          // The site keeps resized copies that long too, so a changed picture
+          // needs a new file name, not an overwrite of the old one.
+          "cache-control": "max-age=2592000",
         },
         body: readFileSync(`${COVERS_DIR}/${file}`),
       },

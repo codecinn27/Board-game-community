@@ -1,3 +1,4 @@
+import { fetchAll } from "@/lib/games/fetch-all";
 import { batchKeyFailure, methodNotAllowed } from "@/lib/games/batch-key";
 import {
   buildDetails,
@@ -29,13 +30,12 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   try {
-    let read = createAdminClient()
-      .from("games")
-      .select(COLUMNS)
-      .order("id")
-      .limit(5000);
-    if (query.ids !== null) read = read.in("id", query.ids);
-    const { data, error } = await read;
+    const admin = createAdminClient();
+    const { data, error } = await fetchAll((from, to) => {
+      let read = admin.from("games").select(COLUMNS).order("id");
+      if (query.ids !== null) read = read.in("id", query.ids);
+      return read.range(from, to);
+    });
     if (error) {
       console.error(
         `[batch-update] route=/api/v1/games/details failed code=${error.code}`,
@@ -45,10 +45,7 @@ export async function GET(request: Request): Promise<Response> {
         { status: 500, headers: NO_STORE },
       );
     }
-    const games = buildDetails(
-      (data ?? []) as unknown as DetailsRow[],
-      query.missing,
-    );
+    const games = buildDetails(data as unknown as DetailsRow[], query.missing);
     return Response.json({ games }, { headers: NO_STORE });
   } catch {
     console.error(

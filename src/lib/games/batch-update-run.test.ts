@@ -53,6 +53,10 @@ function fakeClient(options: {
             };
           },
           delete: () => ({ eq: async () => ({ error: null }) }),
+          // The bin check in `uploadCover`: nothing is in the bin here.
+          select: () => ({
+            in: async () => ({ data: [], error: null }),
+          }),
         };
       }
       return {

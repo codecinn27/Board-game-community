@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type SupabaseClient } from "@supabase/supabase-js";
 import { type Database } from "@/lib/supabase/database.types";
 import { parseBatchRequest, type BatchRequest } from "./batch";
+import { COVER_CACHE_SECONDS } from "./cover-image";
 import {
   addGamesBatch,
   COVER_NAME_TRIES,
@@ -39,10 +40,15 @@ function fakeClient(options: {
   failSaveFor?: string;
   /** File names already in the bucket. */
   stored?: string[];
+  /** File names in the recycle bin (`cover_trash`). */
+  binned?: string[];
+  binFails?: boolean;
 }) {
   const games = [...(options.games ?? [])];
   const stored = new Set(options.stored ?? []);
+  const binned = new Set(options.binned ?? []);
   const uploads: string[] = [];
+  const uploadOptions: Record<string, unknown>[] = [];
   /** Every name tried, including refused ones. */
   const attempts: string[] = [];
   const removed: string[] = [];
@@ -74,19 +80,6 @@ function fakeClient(options: {
         error: null,
       };
     }
-    const taken =
-      zh === null ? undefined : games.find((game) => game.normZh === zh);
-    if (taken) {
-      return {
-        data: {
-          status: "failed",
-          error: "name_zh_taken",
-          existing_game_id: taken.id,
-          unknown_categories: [],
-        },
-        error: null,
-      };
-    }
     const unknown = (args.p_themes as string[])
       .filter((slug) => slug !== "fantasy")
       .map((slug) => `themes:${slug}`);
@@ -109,29 +102,49 @@ function fakeClient(options: {
         return { data: options.member ?? null, error: null };
       return addGame(args);
     }),
+    from: vi.fn(() => ({
+      select: () => ({
+        in: async (_column: string, paths: string[]) =>
+          options.binFails
+            ? { data: null, error: { message: "bin down" } }
+            : {
+                data: paths
+                  .filter((path) => binned.has(path))
+                  .map((path) => ({ path })),
+                error: null,
+              },
+      }),
+    })),
     storage: {
       from: () => ({
-        upload: vi.fn(async (path: string) => {
-          attempts.push(path);
-          if (options.failUpload)
-            return {
-              data: null,
-              error: { statusCode: "500", message: "down" },
-            };
-          // Storage's answer for a taken name (upsert false).
-          if (stored.has(path))
-            return {
-              data: null,
-              error: {
-                status: 400,
-                statusCode: "409",
-                message: "The resource already exists",
-              },
-            };
-          stored.add(path);
-          uploads.push(path);
-          return { data: { path }, error: null };
-        }),
+        upload: vi.fn(
+          async (
+            path: string,
+            _bytes: unknown,
+            options_: Record<string, unknown> = {},
+          ) => {
+            attempts.push(path);
+            uploadOptions.push(options_);
+            if (options.failUpload)
+              return {
+                data: null,
+                error: { statusCode: "500", message: "down" },
+              };
+            // Storage's answer for a taken name (upsert false).
+            if (stored.has(path))
+              return {
+                data: null,
+                error: {
+                  status: 400,
+                  statusCode: "409",
+                  message: "The resource already exists",
+                },
+              };
+            stored.add(path);
+            uploads.push(path);
+            return { data: { path }, error: null };
+          },
+        ),
         remove: vi.fn(async (paths: string[]) => {
           removed.push(...paths);
           for (const path of paths) stored.delete(path);
@@ -148,6 +161,7 @@ function fakeClient(options: {
     calls,
     stored,
     attempts,
+    uploadOptions,
   };
 }
 
@@ -314,22 +328,6 @@ describe("addGamesBatch", () => {
     expect(fake.calls.map((args) => args.p_name)).toEqual(["Good"]);
   });
 
-  it("fails a taken Chinese name and removes its upload (AC-6)", async () => {
-    const fake = fakeClient({
-      games: [{ id: 9, norm: "other", normZh: "工业", cover: null }],
-    });
-    const run = await addGamesBatch(
-      fake.admin,
-      request([{ name: "New", name_zh: "工业", cover_base64: JPEG }]),
-    );
-    expect(run.response.results[0]).toMatchObject({
-      status: "failed",
-      error: "name_zh_taken",
-      existing_game_id: 9,
-    });
-    expect(fake.removed).toEqual(fake.uploads);
-  });
-
   it("fails upload_failed without saving (AC-9)", async () => {
     const fake = fakeClient({ failUpload: true });
     const run = await addGamesBatch(
@@ -406,7 +404,7 @@ describe("dry run (AC-12)", () => {
     ).toEqual([
       ["created", null],
       ["owned_existing", true],
-      ["failed", "name_zh_taken"],
+      ["created", null],
       ["owned_existing", true],
     ]);
     expect(fake.uploads).toEqual([]);
@@ -497,6 +495,39 @@ describe("cover file names", () => {
     );
     expect(fake.uploads).toHaveLength(1);
     expect(fake.uploads[0]).toMatch(/^[0-9a-f-]{36}\.jpg$/);
+  });
+
+  // Option A of the cover cost plan: a cached copy lives as long as the bin.
+  it("skips a name that is still in the recycle bin", async () => {
+    const fake = fakeClient({ member: MEMBER, binned: ["azul.jpg"] });
+    await addGamesBatch(
+      fake.admin,
+      request([{ name: "Azul", cover_base64: JPEG }]),
+    );
+    expect(fake.attempts).not.toContain("azul.jpg");
+    expect(fake.uploads).toEqual(["azul-2.jpg"]);
+  });
+
+  it("uses a random id when the recycle bin cannot be read", async () => {
+    const fake = fakeClient({ member: MEMBER, binFails: true });
+    await addGamesBatch(
+      fake.admin,
+      request([{ name: "Azul", cover_base64: JPEG }]),
+    );
+    expect(fake.uploads).toHaveLength(1);
+    expect(fake.uploads[0]).toMatch(/^[0-9a-f-]{36}\.jpg$/);
+  });
+
+  it("uploads with the 30 day cache header", async () => {
+    const fake = fakeClient({ member: MEMBER });
+    await addGamesBatch(
+      fake.admin,
+      request([{ name: "Azul", cover_base64: JPEG }]),
+    );
+    expect(fake.uploadOptions[0]).toMatchObject({
+      cacheControl: String(COVER_CACHE_SECONDS),
+      upsert: false,
+    });
   });
 
   it("falls back to a random id when every numbered name is taken", async () => {

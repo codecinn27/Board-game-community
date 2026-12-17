@@ -4,7 +4,12 @@ import { goTo, localeOf } from "@/lib/auth/actions-support";
 import { checkMember } from "@/lib/auth/member-check";
 import { field } from "@/lib/auth/validation";
 import { revalidateGames } from "@/lib/games/cache";
-import { COVER_MAX_BYTES, coverKind, isTint } from "@/lib/games/cover-image";
+import {
+  COVER_CACHE_SECONDS,
+  COVER_MAX_BYTES,
+  coverKind,
+  isTint,
+} from "@/lib/games/cover-image";
 import { logFailure, type DebugInfo } from "@/lib/games/debug";
 import {
   toGameMatch,
@@ -145,6 +150,7 @@ export async function addGame(data: FormData): Promise<AddGameResult> {
         .from("covers")
         .upload(path, cover.bytes, {
           contentType: cover.kind === "webp" ? "image/webp" : "image/jpeg",
+          cacheControl: String(COVER_CACHE_SECONDS),
           upsert: false,
         });
       if (error) {

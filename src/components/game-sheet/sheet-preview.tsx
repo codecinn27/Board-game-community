@@ -48,6 +48,7 @@ export function SheetPreview({
     >
       <div className="relative aspect-square w-full shrink-0 overflow-hidden">
         <CoverTile
+          sizes="(min-width: 768px) 512px, 100vw"
           name={card.name}
           tint={card.coverTint ?? NEUTRAL_SHEET_TINT}
           path={card.coverPath}

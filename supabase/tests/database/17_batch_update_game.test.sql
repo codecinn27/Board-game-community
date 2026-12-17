@@ -136,8 +136,8 @@ select is((tests.upd('Alpha', jsonb_build_object('name', 'ALPHA')))->>'status', 
 select tests.reset();
 update public.games set name_zh = '阿尔法' where name = 'ALPHA';
 select tests.act_service();
-select is((tests.upd('Gamma', jsonb_build_object('name_zh', '阿尔法')))->>'error',
-  'name_zh_taken', 'another Chinese name is refused');
+select is((tests.upd('Gamma', jsonb_build_object('name_zh', '阿尔法')))->>'status',
+  'updated', 'another game''s Chinese name is allowed');
 
 -- 7. Unknown id, cover replace, dry run.
 select is(public.batch_update_game(-1, '{}'::jsonb, null, null, false)->>'error', 'not_found',

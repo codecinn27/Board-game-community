@@ -5,6 +5,11 @@
 
 A manual, repeatable way to add a list of games from the Excel sheet. ChatGPT finds the real box art and writes the details and tags in one answer. The **workbench** page shrinks the covers and builds the request bodies. Postman sends them. You check every game in Review.
 
+## Update: 2026-12-16
+
+- Two games may now share a Chinese name; `name_zh_taken` is gone.
+- Step 3 of the workbench can load the BGG ranks CSV, and the bodies now carry `bgg_rank` next to `bgg_id`.
+
 ## Update: 2026-12-05
 
 - Covers are made as WebP (about 80 KB, at most 150 KB) instead of JPEG.
@@ -204,12 +209,14 @@ The workbench checks each game the same way the API does:
 | Field | Rule |
 |---|---|
 | `name` | Required, 1 to 200 characters, with at least one letter or digit. ChatGPT may correct it to the official English name, and the table then shows your Excel spelling under it. The API finds existing games by this name (ignoring case, spaces, and punctuation), so the official name avoids duplicates. |
-| `name_zh` | Optional, 1 to 200 characters. It must not equal another game's Chinese name, or the game fails with `name_zh_taken`. |
+| `name_zh` | Optional, 1 to 200 characters. Two games may share a Chinese name. |
 | `description`, `description_zh` | Optional, at most 4000 characters each. |
 | `players_min`, `players_max` | Whole numbers from 1 to 99, with min ≤ max. Null means unknown. |
 | `play_time_min`, `play_time_max` | Whole minutes from 1 to 1440, with min ≤ max. |
 | `feels`, `themes`, `mechanics` | Slugs from the fixed lists only (an unknown slug is a red error here). The aim is 1 feel, 0 to 2 themes, and 2 to 4 mechanics (shown as yellow warnings). |
 | `bgg_id` | Optional. The number from `boardgamegeek.com/boardgame/<id>`. It links the game to BGG ("Powered by BGG" plus a "View on BGG" link), and the API finds an existing game by it before the name. A wrong id links the wrong page, so leave it null when unsure. |
+
+**BGG ranks.** Press **Load BGG ranks CSV** and choose `boardgames_ranks_BGG_2026.csv` (again each time you open the page). A game is matched by ChatGPT's `bgg_id` when the CSV name for that id agrees, otherwise by its exact English name, which also fills or corrects the id. If an id points at a different title and no name matches, neither field is sent unless you tick **use ChatGPT's id**. Unranked games get `bgg_id` only. Without the CSV, `bgg_id` is sent as ChatGPT gave it and no rank is sent. The API keeps a rank that a game already has.
 
 Red lines block step 4; yellow ones are only hints. Read ChatGPT's **Questions** part too. For a game it didn't know, fix that game's JSON by hand in the text box, or remove its row from step 1 and add it alone later.
 
@@ -406,7 +413,6 @@ if (code !== 200) {
 | `exists` | The game exists, but the email matched no member, so no owner was added. | Fix the email and send again, or set the owner in Review. |
 | `failed` + `invalid_fields` | A field broke a rule; `fields` names it (for example `players_min: playersOrder`). | Fix the JSON in step 3, rebuild, and send again. Earlier games are safe to resend: they come back as `owned_existing`. |
 | `failed` + `cover_invalid` | The cover isn't JPEG or WebP, or is over 150 KB. | Put it through the workbench again. |
-| `failed` + `name_zh_taken` | Another game already uses that Chinese name. | Change or remove `name_zh`. |
 | `failed` + `upload_failed` / `save_failed` | A Storage or database error. | Send again; if it repeats, check the Vercel logs (`[batch-add]`). |
 | warning `unknown_categories` | A slug isn't in its list, so it was dropped. The game is still saved. | Add the right tag in Review. |
 | warning `tint_ignored` | The tint wasn't `#rrggbb`. | Nothing. |

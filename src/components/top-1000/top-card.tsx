@@ -23,6 +23,7 @@ export function TopCard({ game }: { game: TopGame }) {
       >
         <span className="relative block">
           <CoverTile
+            sizes="(min-width: 1280px) 13vw, (min-width: 768px) 20vw, (min-width: 640px) 33vw, 50vw"
             name={game.name}
             tint={game.coverTint}
             path={game.coverPath}

@@ -42,7 +42,7 @@ The Postman requests are in the **same collection** as batch add: `../001-Batch 
 - **A new cover replaces the old one.** The old file goes to the recycle bin (30 days). A missing or blank `cover_base64` keeps the cover. This API can't remove a cover (use the Review editor).
 - **A real change sends the game back to To review.** A game whose sent values all match what is saved answers `unchanged` and stays reviewed.
 - **The same `game_id` twice** in one body: the first runs, the later ones fail with `duplicate_game_id`.
-- **A new `name`** that another game already uses fails with `name_taken` (and that game's id). Same for `name_zh` with `name_zh_taken`.
+- **A new `name`** that another game already uses fails with `name_taken` (and that game's id). Two games may share a `name_zh`.
 - Each game is all or nothing. A failed game changes nothing, and the other games still go ahead.
 
 ## 0. One-time setup
@@ -172,7 +172,7 @@ What ChatGPT should answer, for the example game:
 | `cover_invalid` | The cover is not base64 WebP or JPEG, or is over 150 KB. Run it through the workbench. |
 | `duplicate_game_id` | The same `game_id` was already in this body. |
 | `not_found` | No game has that id. |
-| `name_taken`, `name_zh_taken` | Another game has that name. `existing_game_id` says which. |
+| `name_taken` | Another game has that name. `existing_game_id` says which. |
 | `upload_failed`, `save_failed` | A server problem. Send the same body again (it is safe to repeat). |
 
 | Warning | Meaning |

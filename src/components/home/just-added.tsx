@@ -60,6 +60,7 @@ export async function JustAdded({ games }: JustAddedProps) {
                 className={cn("flex flex-col gap-2 rounded-xl", focusRing)}
               >
                 <CoverTile
+                  sizes="(min-width: 768px) 17vw, 124px"
                   eager
                   name={game.name}
                   tint={game.coverTint}

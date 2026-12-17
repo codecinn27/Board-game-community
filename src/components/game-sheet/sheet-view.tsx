@@ -56,6 +56,7 @@ export function SheetView({
         <div className="relative aspect-square w-full shrink-0 overflow-hidden">
           <div className="size-full origin-center in-data-starting-style:scale-105 motion-safe:transition-transform motion-safe:duration-280 motion-safe:ease-out">
             <CoverTile
+              sizes="(min-width: 768px) 512px, 100vw"
               name={data.name}
               tint={data.tint ?? NEUTRAL_SHEET_TINT}
               path={data.coverPath}
