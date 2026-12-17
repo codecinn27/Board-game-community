@@ -4,7 +4,7 @@ One high level sentence per feature built each day, newest first. Written from t
 
 ## 2026-12-18
 
-- BGG Top 1000: the page now shows one rank range per page (`?page=1` to `10`, 100 ranks each) with a grid of ten rank chips and a Next button, replacing scroll loading in blocks of 50; designed on a three option board and built on an assumed decision (spec 0025, still to be ratified into spec 0024).
+- BGG Top 1000: the page now shows one rank range per page (`?page=1` to `10`, 100 ranks each) with a grid of ten rank chips and Previous and Next buttons, replacing scroll loading in blocks of 50; designed on a three option board and built on an assumed decision (spec 0025, still to be ratified into spec 0024).
 
 ## 2026-12-16
 

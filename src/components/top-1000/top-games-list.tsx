@@ -219,7 +219,7 @@ function TopSkeleton({ layout, label }: { layout: TopLayout; label: string }) {
         ) : (
           <li
             key={i}
-            className="grid grid-cols-[3rem_4rem_minmax(0,1fr)] items-center gap-x-3 border-b py-2.5 md:grid-cols-[4rem_4.5rem_minmax(0,1fr)] md:gap-x-4"
+            className="grid grid-cols-[3.5rem_4rem_minmax(0,1fr)] items-center gap-x-3 border-b py-2.5 md:grid-cols-[4rem_4.5rem_minmax(0,1fr)] md:gap-x-4"
           >
             <Skeleton className="ml-auto h-8 w-9" />
             <Skeleton className="aspect-square w-full rounded-lg" />

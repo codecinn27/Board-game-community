@@ -99,8 +99,9 @@ type TopPageStepsProps = {
 
 /**
  * Previous and Next under the list (spec 0025): page 1 has Next only, pages 2
- * to 9 have both side by side, page 10 has Previous only. Each shows its
- * direction over the rank range it leads to, so two fit on a 360px phone.
+ * to 9 have both side by side, page 10 has Previous only. Each takes its own
+ * half, Previous on the left and Next on the right, also when it is alone, and
+ * shows its direction over the rank range it leads to.
  */
 export function TopPageSteps({ page, hrefFor, onPick }: TopPageStepsProps) {
   const t = useTranslations("top1000.pages");
@@ -111,12 +112,7 @@ export function TopPageSteps({ page, hrefFor, onPick }: TopPageStepsProps) {
   if (steps.length === 0) return null;
 
   return (
-    <div
-      className={cn(
-        "grid w-full gap-3 md:mx-auto md:max-w-xl",
-        steps.length === 2 ? "grid-cols-2" : "grid-cols-1",
-      )}
-    >
+    <div className="grid w-full grid-cols-2 gap-3 md:mx-auto md:max-w-xl">
       {steps.map(({ to, kind }) => {
         const previous = kind === "previous";
         return (
@@ -136,8 +132,11 @@ export function TopPageSteps({ page, hrefFor, onPick }: TopPageStepsProps) {
               />
             }
             className={cn(
-              "h-auto min-h-14 w-full gap-2 rounded-xl px-4 py-2 whitespace-normal",
-              previous ? "justify-start" : "justify-end",
+              "h-auto min-h-14 w-full gap-1.5 rounded-xl px-3 py-2",
+              // Next keeps the right half even when it is alone (page 1).
+              previous
+                ? "col-start-1 justify-start"
+                : "col-start-2 justify-end",
             )}
           >
             {previous ? <ArrowLeft aria-hidden className="size-4.5" /> : null}
@@ -148,7 +147,7 @@ export function TopPageSteps({ page, hrefFor, onPick }: TopPageStepsProps) {
               )}
             >
               <span className="text-xs text-muted-foreground">{t(kind)}</span>
-              <span className="text-[15px] font-semibold tabular-nums">
+              <span className="text-sm font-semibold whitespace-nowrap tabular-nums">
                 {t("heading", { range: topPageRange(to) })}
               </span>
             </span>

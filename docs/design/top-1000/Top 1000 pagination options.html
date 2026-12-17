@@ -46,7 +46,14 @@ ol.rows li{display:grid;grid-template-columns:48px 56px minmax(0,1fr);gap:12px;a
 .nm b{font-size:15px;font-weight:600}
 .nm span{font-size:13px;color:var(--mute)}
 .more{margin:0;text-align:center;font-size:13px;color:var(--mute)}
-.next{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--sec);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.step{min-height:56px;border-radius:12px;border:0;background:var(--sec);color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:6px;padding:8px 12px}
+.step span{display:flex;flex-direction:column;line-height:1.2}
+.step small{font-size:12px;color:var(--mute)}
+.step b{font-size:14px;white-space:nowrap}
+.step.prev{grid-column:1;justify-content:flex-start;text-align:left}
+.step.nxt{grid-column:2;justify-content:flex-end;text-align:right}
+.step.nxt span{align-items:flex-end}
 .scrub{position:relative;height:66px}
 .scrub .line,.scrub .fill{position:absolute;top:20px;left:17px;height:4px;border-radius:2px}
 .scrub .line{right:17px;background:var(--line)}
@@ -88,7 +95,7 @@ ol.rows li{display:grid;grid-template-columns:48px 56px minmax(0,1fr);gap:12px;a
 
 <section class="opt" aria-labelledby="o1">
 <h2 id="o1">1 · Rank grid <span class="chosen">Chosen</span></h2>
-<p class="note">All ten pages always visible above the list, each with its rank range. Any page is one tap. A Next button ends the list.</p>
+<p class="note">All ten pages always visible above the list, each with its rank range. Any page is one tap. Previous (left half) and Next (right half) end the list; page 1 has only Next, page 10 only Previous.</p>
 <div class="phone" data-opt="1">
 <div class="bar">Game Shelf</div>
 <div class="pad">
@@ -97,7 +104,7 @@ ol.rows li{display:grid;grid-template-columns:48px 56px minmax(0,1fr);gap:12px;a
 <div class="head"><strong data-heading></strong><span data-count></span></div>
 <ol class="rows" data-rows></ol>
 <p class="more">… the rest of this page</p>
-<button type="button" class="next" data-next></button>
+<div class="steps" data-steps></div>
 </div></div>
 </section>
 
@@ -158,7 +165,7 @@ function board(root,start,draw){let page=start;const set=p=>{page=Math.max(1,Mat
 function common(root,page){root.querySelectorAll("[data-heading]").forEach(e=>e.textContent="Ranks "+range(page));root.querySelectorAll("[data-count]").forEach(e=>e.textContent="Page "+page+" of 10")}
 board(document.querySelector('[data-opt="1"]'),1,(root,page,set)=>{common(root,page);
  root.querySelector("[data-chips]").replaceChildren(...PAGES.map(p=>{const b=el("button",{type:"button",class:"chip","aria-label":"Page "+p+", ranks "+range(p)},"<b>"+p+"</b><small>"+range(p)+"</small>");if(p===page)b.setAttribute("aria-current","page");b.onclick=()=>set(p);return b}));
- rows(root.querySelector("[data-rows]"),page,5);const n=root.querySelector("[data-next]");n.hidden=page===10;n.textContent="Next: ranks "+range(Math.min(page+1,10))+" →";n.onclick=()=>set(page+1)});
+ rows(root.querySelector("[data-rows]"),page,5);const st=[];if(page>1){const b=el("button",{type:"button",class:"step prev"},"← <span><small>Previous</small><b>Ranks "+range(page-1)+"</b></span>");b.onclick=()=>set(page-1);st.push(b)}if(page<10){const b=el("button",{type:"button",class:"step nxt"},"<span><small>Next</small><b>Ranks "+range(page+1)+"</b></span> →");b.onclick=()=>set(page+1);st.push(b)}root.querySelector("[data-steps]").replaceChildren(...st)});
 board(document.querySelector('[data-opt="2"]'),3,(root,page,set)=>{common(root,page);
  root.querySelector("[data-fill]").style.width=Math.round((page-1)*34.2)+"px";
  root.querySelector("[data-stops]").replaceChildren(...PAGES.map(p=>{const on=p===page;const b=el("button",{type:"button",class:"stop"+(p<page?" past":""),"aria-label":"Page "+p+", ranks "+range(p)},"<i><span class=\"dot\">"+(on?p:"")+"</span></i><span>"+(on?"":p)+"</span>");if(on)b.setAttribute("aria-current","page");b.onclick=()=>set(p);return b}));
