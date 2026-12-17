@@ -29,9 +29,8 @@ const game: TopGame = {
 const NOW = 1_000_000;
 const save = (over: Partial<TopSave> = {}): TopSave => ({
   savedAt: NOW - 1000,
+  page: 3,
   games: [game],
-  hasMore: true,
-  nextOffset: 50,
   layout: "grid",
   scrollY: 640,
   ...over,
@@ -68,6 +67,11 @@ describe("top 1000 saved list", () => {
     expect(roundTrip(save())).toEqual(save());
   });
 
+  // covers: spec 0025, a rank range with no games is a real page
+  it("restores an empty page", () => {
+    expect(roundTrip(save({ games: [] }))).toEqual(save({ games: [] }));
+  });
+
   it("ignores a save of 5 minutes or older", () => {
     expect(
       roundTrip(save({ savedAt: NOW - TOP_RESTORE_MS + 1 })),
@@ -79,9 +83,9 @@ describe("top 1000 saved list", () => {
     expect(parseTopSave(null, NOW)).toBeNull();
     expect(parseTopSave("{not json", NOW)).toBeNull();
     expect(parseTopSave("5", NOW)).toBeNull();
-    expect(roundTrip(save({ games: [] }))).toBeNull();
-    expect(roundTrip(save({ nextOffset: 25 }))).toBeNull();
-    expect(roundTrip(save({ nextOffset: 1050 }))).toBeNull();
+    expect(roundTrip(save({ page: 0 }))).toBeNull();
+    expect(roundTrip(save({ page: 11 }))).toBeNull();
+    expect(roundTrip(save({ page: 2.5 }))).toBeNull();
     expect(roundTrip(save({ scrollY: -1 }))).toBeNull();
     expect(roundTrip(save({ savedAt: NOW + 10 }))).toBeNull();
     expect(

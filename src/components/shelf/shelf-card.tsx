@@ -91,6 +91,7 @@ export function ShelfCard({ game }: ShelfCardProps) {
       )}
     >
       <CoverTile
+        sizes="(min-width: 1280px) 10vw, (min-width: 768px) 17vw, (min-width: 640px) 33vw, 50vw"
         name={game.name}
         tint={game.coverTint}
         path={game.coverPath}

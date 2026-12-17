@@ -10,17 +10,14 @@ import {
   type BatchGame,
   type BatchRequest,
 } from "./batch";
+import { COVER_CACHE_SECONDS } from "./cover-image";
 
 type AdminClient = SupabaseClient<Database>;
 
 export type BatchStatus = "created" | "owned_existing" | "exists" | "failed";
 
 export type BatchErrorCode =
-  | "invalid_fields"
-  | "cover_invalid"
-  | "name_zh_taken"
-  | "upload_failed"
-  | "save_failed";
+  "invalid_fields" | "cover_invalid" | "upload_failed" | "save_failed";
 
 export type BatchWarning =
   | { code: "tint_ignored" }
@@ -181,21 +178,49 @@ export function isNameTaken(error: unknown): boolean {
 }
 
 /**
+ * The names among `paths` that sit in the recycle bin (`cover_trash`), or null
+ * when the bin cannot be read.
+ */
+async function namesInBin(
+  admin: AdminClient,
+  paths: string[],
+): Promise<Set<string> | null> {
+  if (paths.length === 0) return new Set();
+  try {
+    const { data, error } = await admin
+      .from("cover_trash")
+      .select("path")
+      .in("path", paths);
+    if (error || data === null) return null;
+    return new Set(data.map((row) => row.path));
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Uploads a cover under the game's name, never overwriting a file: a taken
  * name moves on to `-2`, `-3` and so on, and a game with no slug or no free
  * name gets a random id. Answers the path used, or the error code.
+ *
+ * A name still in the recycle bin counts as taken, because a cached copy of
+ * the old picture may live for `COVER_CACHE_SECONDS` (as long as the bin keeps
+ * it). If the bin cannot be read, only the random id is tried.
  */
 export async function uploadCover(
   admin: AdminClient,
   cover: NonNullable<BatchGame["cover"]>,
   slug: string | null,
 ): Promise<{ ok: true; path: string } | { ok: false; code: string }> {
-  const paths: string[] = [];
+  const named: string[] = [];
   if (slug !== null) {
     for (let attempt = 1; attempt <= COVER_NAME_TRIES; attempt += 1) {
-      paths.push(coverPathFor(cover.kind, slug, attempt));
+      named.push(coverPathFor(cover.kind, slug, attempt));
     }
   }
+  const binned = await namesInBin(admin, named);
+  const paths =
+    binned === null ? [] : named.filter((path) => !binned.has(path));
   paths.push(coverPathFor(cover.kind));
   for (const path of paths) {
     try {
@@ -203,6 +228,7 @@ export async function uploadCover(
         .from(BUCKET)
         .upload(path, cover.bytes, {
           contentType: cover.kind === "webp" ? "image/webp" : "image/jpeg",
+          cacheControl: String(COVER_CACHE_SECONDS),
           upsert: false,
         });
       if (!error) return { ok: true, path };
@@ -222,7 +248,6 @@ export async function uploadCover(
 type Memory = {
   names: Map<string, { hasCover: boolean }>;
   bggIds: Map<number, { hasCover: boolean }>;
-  namesZh: Set<string>;
 };
 
 export async function removeFile(
@@ -269,7 +294,6 @@ async function runGame(
 
   // Dry run: a repeat of a name created earlier in this batch reads as existing.
   const norm = normalizeName(game.name);
-  const normZh = game.nameZh === null ? null : normalizeName(game.nameZh);
   if (context.dryRun) {
     const earlier =
       (game.bggId === null ? undefined : memory.bggIds.get(game.bggId)) ??
@@ -352,22 +376,13 @@ async function runGame(
 
   if (answer.status === "failed") {
     await dropUpload();
-    const extra: Partial<BatchResult> = {};
-    if (answer.existing_game_id !== undefined) {
-      extra.existing_game_id = answer.existing_game_id;
-    }
-    return failed("name_zh_taken", undefined, extra);
+    return failed("save_failed", "failed_answer");
   }
 
-  // Dry run: a new name whose Chinese name an earlier game in this batch took.
   if (context.dryRun && answer.status === "created") {
-    if (normZh !== null && memory.namesZh.has(normZh)) {
-      return failed("name_zh_taken");
-    }
     const created = { hasCover: game.cover !== null };
     memory.names.set(norm, created);
     if (game.bggId !== null) memory.bggIds.set(game.bggId, created);
-    if (normZh !== null) memory.namesZh.add(normZh);
   }
 
   if (answer.status === "created") {
@@ -416,7 +431,6 @@ export async function addGamesBatch(
   const memory: Memory = {
     names: new Map(),
     bggIds: new Map(),
-    namesZh: new Set(),
   };
   const results: BatchResult[] = [];
   let changed = false;

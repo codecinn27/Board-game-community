@@ -3,7 +3,12 @@
 import { checkAdmin, checkSuperAdmin } from "@/lib/auth/member-check";
 import { field } from "@/lib/auth/validation";
 import { revalidateGames } from "@/lib/games/cache";
-import { COVER_MAX_BYTES, coverKind, isTint } from "@/lib/games/cover-image";
+import {
+  COVER_CACHE_SECONDS,
+  COVER_MAX_BYTES,
+  coverKind,
+  isTint,
+} from "@/lib/games/cover-image";
 import { trashCover } from "@/lib/games/cover-trash";
 import { logFailure, type DebugInfo } from "@/lib/games/debug";
 import {
@@ -100,15 +105,10 @@ async function findClash(
   supabase: Client,
   gameId: number,
   name: string,
-  nameZh: string | null,
 ): Promise<{ id: number; name: string } | null> {
   const english = await supabase.rpc("search_games", { q: name });
   const sameEnglish = english.data?.find((r) => r.id !== gameId && r.exact);
-  if (sameEnglish) return { id: sameEnglish.id, name: sameEnglish.name };
-  if (nameZh === null) return null;
-  const chinese = await supabase.rpc("search_games", { q: nameZh });
-  const sameChinese = chinese.data?.find((r) => r.id !== gameId && r.exact_zh);
-  return sameChinese ? { id: sameChinese.id, name: sameChinese.name } : null;
+  return sameEnglish ? { id: sameEnglish.id, name: sameEnglish.name } : null;
 }
 
 /**
@@ -225,6 +225,7 @@ export async function saveGame(data: FormData): Promise<SaveGameResult> {
         .storage.from("covers")
         .upload(newPath, cover.bytes, {
           contentType: cover.kind === "webp" ? "image/webp" : "image/jpeg",
+          cacheControl: String(COVER_CACHE_SECONDS),
           upsert: false,
         });
       if (uploadError) {
@@ -297,7 +298,7 @@ export async function saveGame(data: FormData): Promise<SaveGameResult> {
       case "clash":
         return {
           status: "clash",
-          other: await findClash(supabase, gameId, game.name, game.nameZh),
+          other: await findClash(supabase, gameId, game.name),
         };
       default:
         return {

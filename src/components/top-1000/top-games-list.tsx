@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Trophy } from "lucide-react";
+import { Trophy } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   useCallback,
@@ -27,9 +27,11 @@ import {
   type TopLayout,
 } from "@/lib/games/top-1000-layout";
 import {
-  TOP_BLOCK_SIZE,
-  TOP_MAX,
+  parseTopPage,
+  TOP_PAGES,
   TOP_RESTORE_MS,
+  topPageRange,
+  topPageSearch,
   type TopGame,
 } from "@/lib/games/top-1000-shared";
 import {
@@ -38,19 +40,26 @@ import {
   topSaveKey,
   type TopSave,
 } from "@/lib/games/top-1000-storage";
-import { loadTopGames } from "./actions";
+import { loadTopPage } from "./actions";
 import { TopCard } from "./top-card";
 import { TopLayoutPicker } from "./top-layout-picker";
+import {
+  TopPagePicker,
+  TopPagePickerSkeleton,
+  TopPageSteps,
+} from "./top-page-picker";
 import { TopRow } from "./top-row";
 
 const SKELETONS = 8;
 const SAVE_THROTTLE_MS = 250;
+/** Fired after this list moves to another page with `history.pushState`. */
+const PAGE_EVENT = "top-1000:page";
 
 const listClass = "flex flex-col";
 const gridClass =
   "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 md:grid-cols-5 md:gap-x-4 xl:grid-cols-8";
 
-type Status = "idle" | "loading" | "error";
+type Status = "loading" | "ready" | "error";
 
 const noSubscription = () => () => {};
 
@@ -61,6 +70,38 @@ function useCookieLayout(): TopLayout | null {
     () => layoutFromCookies(document.cookie),
     () => null,
   );
+}
+
+function subscribeUrl(onChange: () => void) {
+  window.addEventListener("popstate", onChange);
+  window.addEventListener(PAGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("popstate", onChange);
+    window.removeEventListener(PAGE_EVENT, onChange);
+  };
+}
+
+/**
+ * The page from `?page=` (spec 0025), or null on the server and until the
+ * browser has it. Back and Forward (`popstate`) and our own moves update it.
+ */
+function useUrlPage(): number | null {
+  return useSyncExternalStore(
+    subscribeUrl,
+    () => parseTopPage(new URLSearchParams(window.location.search).get("page")),
+    () => null,
+  );
+}
+
+/** The address of a page: this path, `?page=N` (none for page 1), other params kept. */
+function pageHref(page: number): string {
+  return window.location.pathname + topPageSearch(window.location.search, page);
+}
+
+/** Moves to a page without a reload; Back returns to the page before. */
+function goToPage(page: number) {
+  window.history.pushState(null, "", pageHref(page));
+  window.dispatchEvent(new Event(PAGE_EVENT));
 }
 
 // The last read, so a snapshot stays the same object until the save changes.
@@ -97,25 +138,67 @@ function useSavedList(locale: string): TopSave | null | undefined {
 }
 
 /**
- * The Top 1000 list (spec 0024, AC-4 to AC-10). It waits for the browser to
- * give the saved layout and the saved list, so the wrong view never flashes and
- * block 0 is fetched only when there is nothing to restore.
+ * The Top 1000 list in pages of one rank range each (spec 0024, pages from
+ * spec 0025). It waits for the browser to give the page, the saved layout,
+ * and the saved list, so the wrong view never flashes.
  */
 export function TopGamesList() {
   const t = useTranslations("top1000");
   const locale = useLocale();
   const cookieLayout = useCookieLayout();
   const saved = useSavedList(locale);
+  const page = useUrlPage();
 
-  if (cookieLayout === null || saved === undefined) {
+  if (page === null || cookieLayout === null || saved === undefined) {
     return (
       <div className="flex w-full flex-col gap-4">
-        <TopLayoutPicker layout={null} onPick={() => {}} />
+        <TopPagePickerSkeleton />
         <TopSkeleton layout="list" label={t("loading")} />
       </div>
     );
   }
-  return <LoadedList key={locale} cookieLayout={cookieLayout} saved={saved} />;
+  return (
+    <Pages
+      page={page}
+      cookieLayout={cookieLayout}
+      saved={saved !== null && saved.page === page ? saved : null}
+    />
+  );
+}
+
+/** The page chips and one page's list, which starts fresh on every page. */
+function Pages({
+  page,
+  cookieLayout,
+  saved,
+}: {
+  page: number;
+  cookieLayout: TopLayout;
+  saved: TopSave | null;
+}) {
+  const locale = useLocale();
+  const nav = useRef<HTMLDivElement>(null);
+  const shown = useRef(page);
+
+  // A new page, by a chip, Next, Back, or Forward: bring the chips to the top.
+  // The first page shown keeps its place, so a restored list stays put.
+  useEffect(() => {
+    if (shown.current === page) return;
+    shown.current = page;
+    nav.current?.scrollIntoView({ block: "start" });
+  }, [page]);
+
+  return (
+    <div ref={nav} className="flex w-full scroll-mt-20 flex-col gap-4">
+      <TopPagePicker page={page} hrefFor={pageHref} onPick={goToPage} />
+      <PageList
+        key={`${locale}:${page}`}
+        page={page}
+        cookieLayout={cookieLayout}
+        saved={saved}
+      />
+    </div>
+  );
 }
 
 function TopSkeleton({ layout, label }: { layout: TopLayout; label: string }) {
@@ -136,7 +219,7 @@ function TopSkeleton({ layout, label }: { layout: TopLayout; label: string }) {
         ) : (
           <li
             key={i}
-            className="grid grid-cols-[3rem_4rem_minmax(0,1fr)] items-center gap-x-3 border-b py-2.5 md:grid-cols-[4rem_4.5rem_minmax(0,1fr)] md:gap-x-4"
+            className="grid grid-cols-[3.5rem_4rem_minmax(0,1fr)] items-center gap-x-3 border-b py-2.5 md:grid-cols-[4rem_4.5rem_minmax(0,1fr)] md:gap-x-4"
           >
             <Skeleton className="ml-auto h-8 w-9" />
             <Skeleton className="aspect-square w-full rounded-lg" />
@@ -152,16 +235,16 @@ function TopSkeleton({ layout, label }: { layout: TopLayout; label: string }) {
 }
 
 /**
- * Blocks of 50 come from the `loadTopGames` Server Action: the first after
- * load, the next when the marker after the last row nears the screen or "Load
- * more" is pressed. One block is in flight at a time. The rows, layout, and
- * scroll place are saved per language in `sessionStorage`, so Back returns to
- * the same row.
+ * One page from the `loadTopPage` Server Action, read once when it mounts, or
+ * restored from the save when it is this page's (Back from a game). The rows,
+ * layout, and scroll place are saved per language in `sessionStorage`.
  */
-function LoadedList({
+function PageList({
+  page,
   cookieLayout,
   saved: savedAtMount,
 }: {
+  page: number;
   cookieLayout: TopLayout;
   saved: TopSave | null;
 }) {
@@ -171,104 +254,70 @@ function LoadedList({
   const [saved] = useState(savedAtMount);
 
   const [games, setGames] = useState<TopGame[]>(saved?.games ?? []);
-  const [hasMore, setHasMore] = useState(saved?.hasMore ?? true);
-  const [nextOffset, setNextOffset] = useState(saved?.nextOffset ?? 0);
   const [status, setStatus] = useState<Status>(
-    saved === null ? "loading" : "idle",
+    saved === null ? "loading" : "ready",
   );
-  const [loadedOnce, setLoadedOnce] = useState(saved !== null);
-  const [autoLoad, setAutoLoad] = useState(true);
-  // A restored list scrolls to its place first; a fresh one is armed at once.
-  const [armed, setArmed] = useState(saved === null);
   const [picked, setPicked] = useState<TopLayout | null>(null);
   const layout = picked ?? saved?.layout ?? cookieLayout;
+  const range = topPageRange(page);
 
-  const inflight = useRef(false);
-  const marker = useRef<HTMLDivElement>(null);
+  const started = useRef(false);
   const anchor = useRef<number | null>(null);
-  const latest = useRef({ games, hasMore, nextOffset, layout });
+  const latest = useRef({ games, status, layout });
   useEffect(() => {
-    latest.current = { games, hasMore, nextOffset, layout };
+    latest.current = { games, status, layout };
   });
 
   const save = useCallback(() => {
-    const {
-      games: rows,
-      hasMore: more,
-      nextOffset: next,
-      layout: view,
-    } = latest.current;
-    if (rows.length === 0) return;
+    const { games: rows, status: now, layout: view } = latest.current;
+    if (now !== "ready") return;
     try {
       window.sessionStorage.setItem(
         topSaveKey(locale),
         serializeTopSave({
           savedAt: Date.now(),
+          page,
           games: rows,
-          hasMore: more,
-          nextOffset: next,
           layout: view,
           scrollY: window.scrollY,
         }),
       );
     } catch {
-      // Private mode or a full store: Back then starts at the first block.
+      // Private mode or a full store: Back then reads the page again.
     }
-  }, [locale]);
+  }, [locale, page]);
 
-  // Sets state only after the answer, so an effect may start it (block 0).
-  const load = useCallback(
-    async (offset: number) => {
-      const result = await loadTopGames(locale, offset);
-      inflight.current = false;
-      if (!result.ok) {
-        setStatus("error");
-        setAutoLoad(false);
-        return;
-      }
-      setGames((rows) => [...rows, ...result.block.games]);
-      setHasMore(result.block.hasMore);
-      setNextOffset(offset + TOP_BLOCK_SIZE);
-      setLoadedOnce(true);
-      setStatus("idle");
-    },
-    [locale],
-  );
+  // Sets state only after the answer, so an effect may start it.
+  const load = useCallback(async () => {
+    const result = await loadTopPage(locale, page);
+    if (!result.ok) {
+      setStatus("error");
+      return;
+    }
+    setGames(result.page.games);
+    setStatus("ready");
+  }, [locale, page]);
 
-  const request = useCallback(
-    (offset: number) => {
-      if (inflight.current) return;
-      inflight.current = true;
-      setStatus("loading");
-      void load(offset);
-    },
-    [load],
-  );
-
-  // Mount: fetch block 0 (the status already reads loading), or restore the
-  // scroll place and only then arm the observer. The ref keeps Strict Mode to
-  // one request.
+  // Mount: read the page (the status already reads loading), or restore the
+  // scroll place after the first paint. The ref keeps Strict Mode to one read.
   useEffect(() => {
     if (saved === null) {
-      if (!inflight.current) {
-        inflight.current = true;
-        void load(0);
+      if (!started.current) {
+        started.current = true;
+        void load();
       }
       return;
     }
     const frame = requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        window.scrollTo(0, saved.scrollY);
-        setArmed(true);
-      }),
+      requestAnimationFrame(() => window.scrollTo(0, saved.scrollY)),
     );
     return () => cancelAnimationFrame(frame);
   }, [saved, load]);
 
-  // Save after each block, while scrolling, on pagehide, and on unmount.
+  // Save once the page is here, while scrolling, on pagehide, and on unmount.
   useEffect(() => {
-    if (games.length > 0) save();
-  }, [games, layout, save]);
+    if (status === "ready") save();
+  }, [games, layout, status, save]);
   useEffect(() => {
     let last = 0;
     function onScroll() {
@@ -285,25 +334,6 @@ function LoadedList({
       save();
     };
   }, [save]);
-
-  // The next block, when the marker after the last real row nears the screen.
-  const canAuto =
-    armed && autoLoad && hasMore && status === "idle" && games.length > 0;
-  useEffect(() => {
-    const target = marker.current;
-    if (!canAuto || target === null) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          observer.disconnect();
-          request(nextOffset);
-        }
-      },
-      { rootMargin: "100% 0px" },
-    );
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [canAuto, nextOffset, request]);
 
   // After a layout switch, bring the row that was nearest the top back (AC-5).
   useEffect(() => {
@@ -328,60 +358,55 @@ function LoadedList({
     setPicked(next);
   }
 
-  function retryMore() {
-    setAutoLoad(true);
-    request(nextOffset);
-  }
-
-  const firstFailed = games.length === 0 && status === "error";
-  const empty = loadedOnce && games.length === 0;
-  const showSkeleton = games.length === 0 && !firstFailed && !empty;
   const isGrid = layout === "grid";
-
-  if (firstFailed) {
-    return (
-      <ShelfError
-        title={t("error.title")}
-        body={t("error.body")}
-        retryLabel={t("error.retry")}
-        onRetry={() => {
-          setGames([]);
-          setNextOffset(0);
-          setAutoLoad(true);
-          request(0);
-        }}
-      />
-    );
-  }
-
-  if (empty) {
-    return (
-      <Empty className="w-full flex-none py-16">
-        <EmptyHeader>
-          <EmptyMedia variant="icon" className="size-18 rounded-full">
-            <Trophy aria-hidden className="size-8" />
-          </EmptyMedia>
-          <EmptyTitle className="text-lg">{t("empty.title")}</EmptyTitle>
-          <EmptyDescription>{t("empty.body")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            nativeButton={false}
-            render={<Link href="/shelf" />}
-            className="min-h-11 px-4"
-          >
-            {t("empty.shelf")}
-          </Button>
-        </EmptyContent>
-      </Empty>
-    );
-  }
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <TopLayoutPicker layout={layout} onPick={pick} />
-      {showSkeleton ? (
+      <div className="flex items-end justify-between gap-3">
+        <div className="flex min-w-0 flex-col">
+          <h2 className="text-lg font-semibold">
+            {t("pages.heading", { range })}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {t("pages.count", { page, total: TOP_PAGES })}
+          </p>
+        </div>
+        <TopLayoutPicker layout={layout} onPick={pick} />
+      </div>
+
+      {status === "error" ? (
+        <ShelfError
+          title={t("error.title")}
+          body={t("error.body")}
+          retryLabel={t("error.retry")}
+          onRetry={() => {
+            setStatus("loading");
+            void load();
+          }}
+        />
+      ) : status === "loading" ? (
         <TopSkeleton layout={layout} label={t("loading")} />
+      ) : games.length === 0 ? (
+        <Empty className="w-full flex-none py-12">
+          <EmptyHeader>
+            <EmptyMedia variant="icon" className="size-18 rounded-full">
+              <Trophy aria-hidden className="size-8" />
+            </EmptyMedia>
+            <EmptyTitle className="text-lg">
+              {t("empty.title", { range })}
+            </EmptyTitle>
+            <EmptyDescription>{t("empty.body")}</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button
+              nativeButton={false}
+              render={<Link href="/shelf" />}
+              className="min-h-11 px-4"
+            >
+              {t("empty.shelf")}
+            </Button>
+          </EmptyContent>
+        </Empty>
       ) : (
         <ul className={isGrid ? gridClass : listClass}>
           {games.map((game) =>
@@ -393,37 +418,9 @@ function LoadedList({
           )}
         </ul>
       )}
-      {/* After the last real row, never the skeletons: the observer watches it. */}
-      <div ref={marker} aria-hidden className="h-px" />
-      {games.length > 0 && status === "error" ? (
-        <p role="alert" className="text-center text-sm text-destructive">
-          {t("moreError")}
-        </p>
-      ) : null}
-      {hasMore && games.length > 0 && games.length < TOP_MAX ? (
-        status === "error" ? (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={retryMore}
-            className="mx-auto min-h-11 px-6"
-          >
-            {t("retry")}
-          </Button>
-        ) : (
-          <div
-            role="status"
-            aria-label={t("loading")}
-            className="flex min-h-11 items-center justify-center"
-          >
-            <Loader2
-              aria-hidden
-              className="size-6 animate-spin text-muted-foreground"
-            />
-          </div>
-        )
-      ) : null}
-      {!hasMore && games.length > 0 ? (
+
+      <TopPageSteps page={page} hrefFor={pageHref} onPick={goToPage} />
+      {page === TOP_PAGES && status === "ready" && games.length > 0 ? (
         <p className="text-center text-sm text-muted-foreground">{t("end")}</p>
       ) : null}
     </div>

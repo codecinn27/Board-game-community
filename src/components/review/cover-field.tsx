@@ -113,6 +113,7 @@ export function CoverField({
             <ImagePlus aria-hidden className="size-6 text-muted-foreground" />
           ) : (
             <CoverTile
+              sizes="96px"
               name={name}
               tint={coverTint}
               path={coverPath}

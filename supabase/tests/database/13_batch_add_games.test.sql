@@ -96,8 +96,8 @@ select is(tests.add(null, 'Old Bare', null, 'x.jpg', null, true),
   'AC-12: dry run reports exists and a cover that would fill');
 select is(tests.add(null, 'Old Covered', null, 'x.jpg', null, true) ->> 'cover_filled', 'false',
   'AC-12: dry run knows an existing cover stays');
-select is(tests.add(null, 'Fresh', '旧', null, null, true) ->> 'error', 'name_zh_taken',
-  'AC-12: dry run reports a taken Chinese name');
+select is(tests.add(null, 'Fresh', '旧', null, null, true) ->> 'status', 'created',
+  'AC-12: dry run allows a shared Chinese name');
 select tests.reset();
 select is((select count(*)::int from public.games), 3, 'AC-12: dry run created no game');
 select is((select count(*)::int from public.game_edits), 0, 'AC-12: dry run wrote no history');
@@ -144,10 +144,8 @@ select is((select name_zh from public.games where name = 'Brass: Birmingham'), '
   'AC-6: an existing game keeps its details');
 
 select tests.act_service();
-select is(tests.add(null, 'Something New', ' 工业革命 '),
-  jsonb_build_object('status', 'failed', 'error', 'name_zh_taken',
-    'existing_game_id', tests.gid('Brass: Birmingham'), 'unknown_categories', '[]'::jsonb),
-  'AC-6: a new name with a taken Chinese name fails');
+select is(tests.add('00000000-0000-0000-0000-0000000000a1', 'Something New', ' 工业革命 ') ->> 'status', 'created',
+  'AC-6: a new name may share a Chinese name');
 select is(tests.add(null, 'Old Covered', '工业革命') ->> 'status', 'exists',
   'AC-6: the Chinese name is ignored for an existing game');
 

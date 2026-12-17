@@ -79,6 +79,7 @@ export async function HomeHero({
             >
               {mosaic.map((game) => (
                 <CoverTile
+                  sizes="(min-width: 1024px) 15vw, 96px"
                   eager
                   key={game.id}
                   name={game.name}

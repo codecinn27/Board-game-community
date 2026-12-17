@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "./fetch-all";
 import {
   type ChoiceLists,
   type EditorLists,
@@ -62,14 +63,20 @@ async function getReviewSearchRows(
   supabase: Awaited<ReturnType<typeof createClient>>,
   tab: ReviewTab,
 ): Promise<ReviewSearchRow[]> {
-  const base = supabase
-    .from("games")
-    .select(
-      "id, name, name_zh, players_min, players_max, game_mechanics(choice:mechanics(slug))",
-    );
-  const { data, error } = await (tab === "todo"
-    ? base.is("reviewed_at", null)
-    : base.not("reviewed_at", "is", null));
+  const { data, error } = await fetchAll((from, to) => {
+    const base = supabase
+      .from("games")
+      .select(
+        "id, name, name_zh, players_min, players_max, game_mechanics(choice:mechanics(slug))",
+      );
+    return (
+      tab === "todo"
+        ? base.is("reviewed_at", null)
+        : base.not("reviewed_at", "is", null)
+    )
+      .order("id")
+      .range(from, to);
+  });
   if (error) throw error;
   return data.map((row) => ({
     id: row.id,

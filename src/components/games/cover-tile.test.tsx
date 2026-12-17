@@ -10,7 +10,12 @@ describe("CoverTile", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abc.supabase.co");
 
     const html = render(
-      <CoverTile name="Splendor" tint="#2b4c7e" path="splendor.jpg" />,
+      <CoverTile
+        sizes="72px"
+        name="Splendor"
+        tint="#2b4c7e"
+        path="splendor.jpg"
+      />,
     );
 
     expect(html).toContain("<img");
@@ -22,7 +27,7 @@ describe("CoverTile", () => {
   // covers: feature 21, cover images
   it("keeps the tint tile when the path is null", () => {
     const html = render(
-      <CoverTile name="Splendor" tint="#2b4c7e" path={null} />,
+      <CoverTile sizes="72px" name="Splendor" tint="#2b4c7e" path={null} />,
     );
 
     expect(html).not.toContain("<img");
@@ -34,7 +39,7 @@ describe("CoverTile", () => {
     const tint = "#e9b44c";
     const theme = coverTheme(tint);
 
-    const html = render(<CoverTile name="Ark Nova" tint={tint} />);
+    const html = render(<CoverTile sizes="72px" name="Ark Nova" tint={tint} />);
 
     expect(html).toContain(`background-color:${theme.tint}`);
     expect(html).toContain(`color:${theme.ink}`);
@@ -43,7 +48,7 @@ describe("CoverTile", () => {
 
   // covers: AC-6
   it("uses the neutral tokens when there is no tint", () => {
-    const html = render(<CoverTile name="Just One" tint={null} />);
+    const html = render(<CoverTile sizes="72px" name="Just One" tint={null} />);
 
     expect(html).toContain("bg-muted");
     expect(html).toContain("text-foreground");
@@ -52,13 +57,19 @@ describe("CoverTile", () => {
 
   // covers: AC-6
   it("shows the first whole character, uppercased", () => {
-    expect(render(<CoverTile name="三国杀" tint={null} />)).toContain(">三<");
-    expect(render(<CoverTile name="azul" tint={null} />)).toContain(">A<");
+    expect(
+      render(<CoverTile sizes="72px" name="三国杀" tint={null} />),
+    ).toContain(">三<");
+    expect(
+      render(<CoverTile sizes="72px" name="azul" tint={null} />),
+    ).toContain(">A<");
   });
 
   // covers: AC-6
   it("is decorative: hidden from screen readers and never prints the name", () => {
-    const html = render(<CoverTile name="Splendor" tint="#4b3a6b" />);
+    const html = render(
+      <CoverTile sizes="72px" name="Splendor" tint="#4b3a6b" />,
+    );
 
     expect(html).toContain('aria-hidden="true"');
     expect(html).not.toContain("Splendor");
@@ -66,19 +77,42 @@ describe("CoverTile", () => {
 
   it("passes the size classes through", () => {
     const html = render(
-      <CoverTile name="Dixit" tint={null} className="size-11 rounded-lg" />,
+      <CoverTile
+        sizes="72px"
+        name="Dixit"
+        tint={null}
+        className="size-11 rounded-lg"
+      />,
     );
 
     expect(html).toContain("size-11");
+  });
+
+  it("tells the browser how wide the tile shows", () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abc.supabase.co");
+
+    const html = render(
+      <CoverTile
+        sizes="(min-width: 768px) 20vw, 50vw"
+        name="Azul"
+        tint={null}
+        path="azul.webp"
+      />,
+    );
+
+    expect(html).toContain('sizes="(min-width: 768px) 20vw, 50vw"');
+    vi.unstubAllEnvs();
   });
 
   // covers: spec 0006 AC-13
   it("loads lazily unless it is marked as above the fold", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abc.supabase.co");
 
-    const lazy = render(<CoverTile name="Azul" tint={null} path="azul.webp" />);
+    const lazy = render(
+      <CoverTile sizes="72px" name="Azul" tint={null} path="azul.webp" />,
+    );
     const eager = render(
-      <CoverTile name="Azul" tint={null} path="azul.webp" eager />,
+      <CoverTile sizes="72px" name="Azul" tint={null} path="azul.webp" eager />,
     );
 
     expect(lazy).toContain('loading="lazy"');

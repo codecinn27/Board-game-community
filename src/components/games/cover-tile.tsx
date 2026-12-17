@@ -14,6 +14,13 @@ type CoverTileProps = {
   path?: string | null;
   /** Sets the size and radius; the icon and letter scale with the tile. */
   className?: string;
+  /**
+   * How wide the tile shows, as the image `sizes` attribute (`"72px"`, or
+   * `"(min-width: 768px) 20vw, 50vw"` for a grid). Required, because a guess
+   * that is too big makes a phone download a 640px picture for a 64px tile.
+   * For a tile whose width changes with a layout picker, give the widest.
+   */
+  sizes: string;
   /** For covers above the fold, so the largest one is not lazy loaded. */
   eager?: boolean;
   /** Drawn on top of the cover, such as a `RankBadge`. */
@@ -30,6 +37,7 @@ export function CoverTile({
   tint,
   path,
   className,
+  sizes,
   eager = false,
   children,
 }: CoverTileProps) {
@@ -63,7 +71,7 @@ export function CoverTile({
           alt=""
           fill
           loading={eager ? "eager" : "lazy"}
-          sizes="(min-width: 768px) 480px, 100vw"
+          sizes={sizes}
           className="object-cover object-top"
         />
       )}

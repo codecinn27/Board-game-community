@@ -19,17 +19,20 @@ export function TopRow({ game }: { game: TopGame }) {
       <SheetLink
         card={topSheetCard(game)}
         className={cn(
-          "grid grid-cols-[3rem_4rem_minmax(0,1fr)] items-center gap-x-3 rounded-xl py-2.5 md:grid-cols-[4rem_4.5rem_minmax(0,1fr)] md:gap-x-4",
+          "grid grid-cols-[3.5rem_4rem_minmax(0,1fr)] items-center gap-x-3 rounded-xl py-2.5 md:grid-cols-[4rem_4.5rem_minmax(0,1fr)] md:gap-x-4",
           focusRing,
         )}
       >
-        <span className="text-right text-2xl leading-none font-bold text-primary tabular-nums md:text-3xl">
+        {/* Flex end: a rank wider than its column ("1,000") grows to the
+            left, into the page gutter, never over the cover. */}
+        <span className="flex justify-end text-2xl leading-none font-bold whitespace-nowrap text-primary tabular-nums md:text-3xl">
           <span className="sr-only">
             {t("rank", { rank: format.number(game.rank) })}
           </span>
           <span aria-hidden>{format.number(game.rank)}</span>
         </span>
         <CoverTile
+          sizes="72px"
           name={game.name}
           tint={game.coverTint}
           path={game.coverPath}

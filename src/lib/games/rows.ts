@@ -1,5 +1,6 @@
 import { type SupabaseClient } from "@supabase/supabase-js";
 import { type Database } from "@/lib/supabase/database.types";
+import { fetchAll } from "./fetch-all";
 import { localized } from "./localized";
 import {
   type GameChoices,
@@ -67,21 +68,26 @@ export async function fetchShelfGames(
   client: Client,
   locale: string,
 ): Promise<ShelfGame[]> {
-  const { data, error } = await client
-    .from("game_stats")
-    .select(
-      "id, name, name_zh, created_at, rating_count, added_by, cover_path, cover_tint, avg_recommendation, bgg_rank, players_min, players_max, play_time_min, play_time_max",
-    )
-    .order("id");
+  const { data, error } = await fetchAll((from, to) =>
+    client
+      .from("game_stats")
+      .select(
+        "id, name, name_zh, created_at, rating_count, added_by, cover_path, cover_tint, avg_recommendation, bgg_rank, players_min, players_max, play_time_min, play_time_max",
+      )
+      .order("id")
+      .range(from, to),
+  );
   if (error) fail("games", error.message);
-  return (data ?? []).map((row) => toShelfGame(row, locale));
+  return data.map((row) => toShelfGame(row, locale));
 }
 
 /** The id of every game, for the build. */
 export async function fetchGameIds(client: Client): Promise<number[]> {
-  const { data, error } = await client.from("games").select("id").order("id");
+  const { data, error } = await fetchAll((from, to) =>
+    client.from("games").select("id").order("id").range(from, to),
+  );
   if (error) fail("game ids", error.message);
-  return (data ?? []).map((row) => row.id);
+  return data.map((row) => row.id);
 }
 
 /** Whether a game with this id exists. */
@@ -100,20 +106,29 @@ export async function fetchGameExists(
 
 /** Every owner link, for the shelf and home counts. */
 export async function fetchOwnerRows(client: Client): Promise<OwnerRow[]> {
-  const { data, error } = await client
-    .from("game_owners")
-    .select("game_id, member_id, created_at");
+  const { data, error } = await fetchAll((from, to) =>
+    client
+      .from("game_owners")
+      .select("game_id, member_id, created_at")
+      .order("game_id")
+      .order("member_id")
+      .range(from, to),
+  );
   if (error) fail("owners", error.message);
-  return data ?? [];
+  return data;
 }
 
 /** Every public profile, for the names on home. */
 export async function fetchProfileRows(client: Client): Promise<ProfileRow[]> {
-  const { data, error } = await client
-    .from("profiles")
-    .select("id, display_name");
+  const { data, error } = await fetchAll((from, to) =>
+    client
+      .from("profiles")
+      .select("id, display_name")
+      .order("id")
+      .range(from, to),
+  );
   if (error) fail("profiles", error.message);
-  return data ?? [];
+  return data;
 }
 
 /** One game with its detail columns, or null when no row has that id. */
@@ -174,12 +189,15 @@ const CHOICE_LINKS =
 
 /** Both names and the categories of every game, for the shelf search (spec 0021). */
 export async function fetchSearchRows(client: Client): Promise<SearchRow[]> {
-  const { data, error } = await client
-    .from("games")
-    .select(`id, name, name_zh, ${CHOICE_LINKS}`)
-    .order("id");
+  const { data, error } = await fetchAll((from, to) =>
+    client
+      .from("games")
+      .select(`id, name, name_zh, ${CHOICE_LINKS}`)
+      .order("id")
+      .range(from, to),
+  );
   if (error) fail("search details", error.message);
-  return (data ?? []).map((row) => ({
+  return data.map((row) => ({
     id: row.id,
     name: row.name,
     name_zh: row.name_zh,

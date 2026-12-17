@@ -2,6 +2,14 @@
 
 One high level sentence per feature built each day, newest first. Written from the git history.
 
+## 2026-12-18
+
+- BGG Top 1000: the page now shows one rank range per page (`?page=1` to `10`, 100 ranks each) with a grid of ten rank chips and Previous and Next buttons, replacing scroll loading in blocks of 50; designed on a three option board and built on an assumed decision (spec 0025, still to be ratified into spec 0024).
+
+## 2026-12-16
+
+- Cover cost (option A): covers now ask for an image sized to each tile, Vercel keeps resized copies 30 days instead of 4 hours, and uploads skip names still in the recycle bin, so Supabase egress depends on the number of covers, not on visitors (specs 0001, 0020).
+
 ## 2026-12-15
 
 - BGG Top 200: designed spec 0024 (replacing 0018), a Top 200 page read from `games.bgg_rank` that loads 50 rows at a time with List and Grid views, plus a BGG rank on shelf cards and the game sheet and a Take photo button on Add a game (amendments to specs 0007, 0008, 0013); the page, nav menu cell, and code are built and tested, but the view rebuild migration still has to be applied to the real database before it works; the shelf rank badge and the game sheet rank chip are built too; the Take photo button on Add a game is built too; the Playwright and `/design` checks are still to do.

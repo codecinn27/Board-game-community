@@ -189,12 +189,14 @@ select throws_ok($$ select tests.upd(tests.gid('Beta'), 'Beta', '??') $$, '22023
 -- Name clashes -----------------------------------------------------------------------
 select is(tests.upd(tests.gid('Beta'), 'alpha prime!', '贝塔'), 'clash',
   'AC-20: an English name that normalizes to another game clashes');
-select is(tests.upd(tests.gid('Beta'), 'Beta', '阿尔法!'), 'clash',
-  'AC-20: a Chinese name that normalizes to another game clashes');
 select is((select name from public.games where id = tests.gid('Beta')), 'Beta',
   'AC-20: a clash writes nothing');
 select is((select count(*)::int from public.game_edits where game_id = tests.gid('Beta')), 0,
   'AC-21: a clash writes no history row');
+select is(tests.upd(tests.gid('Beta'), 'Beta', '阿尔法!'), 'ok',
+  'AC-20: two games may share a Chinese name');
+-- Put Beta's own Chinese name back for the search tests below.
+do $$ begin perform tests.upd(tests.gid('Beta'), 'Beta', '贝塔'); end $$;
 select is(tests.upd(tests.gid('Delta'), '贝塔',  null,
     '{}', array['00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000d1']::uuid[]),
   'ok', 'an English name equal to another game''s Chinese name is allowed; a disabled current owner may stay');

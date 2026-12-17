@@ -6,6 +6,14 @@ export const COVER_MAX_BYTES = 153_600;
 /** A picture picked from the device may be at most 15 MB before shrinking. */
 export const COVER_MAX_INPUT_BYTES = 15 * 1024 * 1024;
 export const COVER_WIDTHS = [600, 480] as const;
+/**
+ * How long a cover may be cached (Vercel's image resizer, the browser, and
+ * Supabase's CDN): 30 days, the time the recycle bin keeps a trashed cover
+ * (`purge-cover-trash`). `uploadCover` never reuses a name that is still in
+ * the bin, so a cached copy always runs out before its name can hold a new
+ * picture. Keep the two in step.
+ */
+export const COVER_CACHE_SECONDS = 30 * 24 * 60 * 60;
 export const COVER_QUALITIES = [0.82, 0.72, 0.62, 0.52, 0.42] as const;
 export const TINT_SIZE = 24;
 

@@ -150,6 +150,11 @@
   <section id="s3">
     <h2><span class="num">3</span> Paste ChatGPT's JSON (details and tags)</h2>
     <p>Copy the JSON code block from ChatGPT's answer and paste it here. Pasting the whole answer also works: the page finds the array.</p>
+    <div class="row">
+      <button id="pickCsv">Load BGG ranks CSV…</button>
+      <input type="file" id="csv" accept=".csv,.tsv,.txt" hidden>
+      <span class="muted" id="csvInfo">Not loaded: bodies get no <code>bgg_rank</code>, and <code>bgg_id</code> is sent unchecked. Load <code>boardgames_ranks_BGG_2026.csv</code> each time you open this page.</span>
+    </div>
     <textarea id="details" placeholder='[ { "no": 1, "name": "...", "feels": ["party-games"], ... } ]'></textarea>
     <div id="detailsReport"></div>
     <p class="muted">Read ChatGPT's <em>Questions</em> part too. If it was unsure about a game, fix that game's JSON here,
@@ -238,7 +243,7 @@ const COVER_MIN_WIDTH = 360;    // never go below this width just to reach the a
 const COVER_WIDTH = 600;
 
 // ---------- State ----------
-const state = { rows: [], details: new Map(), covers: new Map(), active: null };
+const state = { rows: [], details: new Map(), covers: new Map(), active: null, ranks: null, accepted: new Set() };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ownerKey = o => String(o).trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "owner";
@@ -567,13 +572,86 @@ function onDetails() {
       const renamed = g.name && g.name.trim().toLowerCase() !== r.name.trim().toLowerCase() ? `<div class="muted">Excel: ${esc(r.name)}</div>` : "";
       const range = (a, b, u = "") => a || b ? `${a ?? "?"}${b && b !== a ? `–${b}` : ""}${u}` : "—";
       const pills = k => (g[k] ?? []).map(s => `<span class="pill">${esc(s)}</span>`).join("");
-      return `<tr><td>${r.no}</td><td><strong>${esc(g.name)}</strong>${g.name_zh ? ` · ${esc(g.name_zh)}` : ""}${renamed}${g.bgg_id ? `<div class="muted">BGG ${esc(g.bgg_id)}</div>` : ""}</td>
+      return `<tr><td>${r.no}</td><td><strong>${esc(g.name)}</strong>${g.name_zh ? ` · ${esc(g.name_zh)}` : ""}${renamed}${bggCell(r, g)}</td>
         <td>${range(g.players_min, g.players_max)} players<br>${range(g.play_time_min, g.play_time_max, " min")}</td>
         <td>${pills("feels")}<br>${pills("themes")}<br>${pills("mechanics")}</td>
         <td>${errors.length ? errors.map(x => `<div class="bad">✕ ${esc(x)}</div>`).join("") : '<div class="ok">✓ valid</div>'}${warns.map(x => `<div class="warn">• ${esc(x)}</div>`).join("")}</td></tr>`;
     }).join("")
   }</tbody></table>${extra.length ? `<p class="warn">The JSON has a No that isn't in step 1: ${extra.join(", ")}. Ignored.</p>` : ""}`;
   markNav();
+}
+
+// ---------- BGG ranks CSV ----------
+// Comma (the file) or tab (copied from Excel), with "quoted, names".
+function splitCsv(line, sep) {
+  if (!line.includes('"')) return line.split(sep);
+  const out = []; let cur = "", quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch !== '"') cur += ch;
+      else if (line[i + 1] === '"') { cur += '"'; i++; }
+      else quoted = false;
+    } else if (ch === '"') quoted = true;
+    else if (ch === sep) { out.push(cur); cur = ""; }
+    else cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
+const nameKey = s => String(s ?? "").normalize("NFKC").toLowerCase().replace(/&/g, "and").replace(/[^\p{L}\p{N}]+/gu, "");
+
+function parseRanks(text) {
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+  const sep = lines[0].includes("\t") ? "\t" : ",";
+  const head = splitCsv(lines[0], sep).map(h => h.trim().toLowerCase());
+  const col = Object.fromEntries(["id", "name", "rank", "is_expansion"].map(k => [k, head.indexOf(k)]));
+  if (col.id < 0 || col.name < 0 || col.rank < 0) throw new Error("It needs the id, name and rank columns.");
+  const byId = new Map(), byName = new Map();
+  for (const line of lines.slice(1)) {
+    if (!line) continue;
+    const c = splitCsv(line, sep);
+    const game = { id: Number(c[col.id]), name: c[col.name], rank: Number(c[col.rank]) || null, expansion: c[col.is_expansion] === "1" };
+    if (!Number.isInteger(game.id) || game.id < 1) continue;
+    byId.set(game.id, game);
+    const key = nameKey(game.name);
+    if (!key) continue;
+    if (!byName.has(key)) byName.set(key, []);
+    byName.get(key).push(game);
+  }
+  // Same name twice: base games first, then the best rank.
+  for (const list of byName.values()) list.sort((a, b) => a.expansion - b.expansion || (a.rank ?? Infinity) - (b.rank ?? Infinity));
+  return { byId, byName };
+}
+
+// The bgg_id and bgg_rank to send for one row: by id when the CSV name agrees, else by exact name.
+function bggFor(r, g) {
+  const given = /^\d+$/.test(String(g.bgg_id ?? "")) && Number(g.bgg_id) > 0 ? Number(g.bgg_id) : null;
+  if (!state.ranks) return { id: given, rank: null, note: "" };
+  const names = [g.name, r.name].map(nameKey).filter(Boolean);
+  const byId = given ? state.ranks.byId.get(given) : undefined;
+  const use = (m, note = "", warn = false) => ({ id: m.id, rank: m.rank, note: note || (m.rank ? "" : "not ranked on BGG"), warn, name: m.name });
+  if (byId && names.includes(nameKey(byId.name))) return use(byId);
+  if (byId && state.accepted.has(`${r.no}:${given}`)) return { ...use(byId), accept: given, accepted: true };
+  const list = names.map(n => state.ranks.byName.get(n)).find(Boolean);
+  // ChatGPT's id points at another title: offer it as a tick box.
+  const offer = byId ? { accept: given } : {};
+  if (list) {
+    const changed = given && given !== list[0].id ? `ChatGPT said ${given}. ` : given ? "" : "id found by name. ";
+    const shared = list.length > 1 ? `${list.length} BGG games have this name, took the best ranked. ` : "";
+    return { ...use(list[0], changed + shared, Boolean(changed && given) || Boolean(shared)), ...offer };
+  }
+  if (byId) return { id: null, rank: null, warn: true, note: `id ${given} is “${byId.name}” on BGG: not sent unless you tick it`, ...offer };
+  return { id: null, rank: null, warn: true, note: given ? `id ${given} is not in the CSV: not sent` : "no BGG match" };
+}
+
+function bggCell(r, g) {
+  const b = bggFor(r, g);
+  if (!state.ranks) return b.id ? `<div class="muted">BGG ${b.id}</div>` : "";
+  const found = b.id ? `<div class="muted">BGG ${b.id} · ${b.rank ? `rank ${b.rank}` : "no rank"}${b.name ? ` · ${esc(b.name)}` : ""}</div>` : "";
+  const note = b.note ? `<div class="${b.warn ? "warn" : "muted"}">${esc(b.note)}</div>` : "";
+  const tick = b.accept ? `<label class="muted"><input type="checkbox" data-accept="${r.no}:${b.accept}"${b.accepted ? " checked" : ""}> use ChatGPT's id ${b.accept} (${esc(state.ranks.byId.get(b.accept).name)})</label>` : "";
+  return found + note + tick;
 }
 
 // ---------- Step 4: Bodies ----------
@@ -584,7 +662,10 @@ function gameBody(r) {
   const put = (k, v) => { if (v !== null && v !== undefined && v !== "" && !(Array.isArray(v) && !v.length)) body[k] = v; };
   put("name", String(g.name || r.name).trim());
   for (const k of ["name_zh", "description", "description_zh"]) put(k, typeof g[k] === "string" ? g[k].trim() : null);
-  for (const k of ["players_min", "players_max", "play_time_min", "play_time_max", "bgg_id"]) put(k, g[k] === null || g[k] === undefined || g[k] === "" ? null : Number(g[k]));
+  for (const k of ["players_min", "players_max", "play_time_min", "play_time_max"]) put(k, g[k] === null || g[k] === undefined || g[k] === "" ? null : Number(g[k]));
+  const bgg = bggFor(r, g);
+  put("bgg_id", bgg.id);
+  put("bgg_rank", bgg.rank);
   for (const k of ["feels", "themes", "mechanics"]) put(k, (g[k] ?? []).map(s => String(s).trim().toLowerCase()));
   if (c) { put("cover_base64", c.dataUrl); put("cover_tint", c.tint); }
   return body;
@@ -599,8 +680,11 @@ function build() {
     const g = state.details.get(r.no);
     if (!g) problems.push(`No ${r.no}: not in the JSON (it would be sent with its name only)`);
     else if (checkGame(g).errors.length) problems.push(`No ${r.no}: fix the errors in step 3 first`);
+    const bgg = state.ranks && g ? bggFor(r, g) : null;
+    if (bgg && bgg.warn) problems.push(`No ${r.no}: BGG: ${bgg.note}`);
     if (!state.covers.has(r.no)) problems.push(`No ${r.no}: no cover (it will get the tint tile)`);
   }
+  if (!state.ranks) problems.push("BGG ranks CSV not loaded (step 3): no bgg_rank is sent");
   const blocking = problems.filter(p => /no owner|fix the errors/.test(p));
   const groups = new Map();
   for (const r of state.rows) {
@@ -662,6 +746,29 @@ function markNav() {
 $("excel").addEventListener("input", onExcel);
 $("skipAdded").addEventListener("change", onExcel);
 $("details").addEventListener("input", onDetails);
+// Built bodies are out of date after a change to the BGG data.
+function bggChanged() { state.bodies = []; $("bodies").innerHTML = ""; $("buildInfo").textContent = ""; onDetails(); }
+$("pickCsv").onclick = () => $("csv").click();
+$("csv").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  $("csvInfo").textContent = "Reading…";
+  try {
+    state.ranks = parseRanks(await file.text());
+    $("csvInfo").textContent = `${file.name}: ${state.ranks.byId.size.toLocaleString()} games loaded.`;
+  } catch (err) {
+    state.ranks = null;
+    $("csvInfo").innerHTML = `<span class="bad">Can't read the CSV: ${esc(err.message)}</span>`;
+  }
+  e.target.value = "";
+  bggChanged();
+});
+$("detailsReport").addEventListener("change", e => {
+  const key = e.target.dataset.accept;
+  if (!key) return;
+  if (e.target.checked) state.accepted.add(key); else state.accepted.delete(key);
+  bggChanged();
+});
 $("copyPrompt").onclick = () => copyText($("promptPreview").textContent);
 $("excel").value = localStorage.getItem("bag.excel") || "";
 $("details").value = localStorage.getItem("bag.details") || "";

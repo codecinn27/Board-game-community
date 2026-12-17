@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { buildTopBlock, toRawBlock, type TopRow } from "./top-1000";
-import { isTopOffset, TOP_OFFSETS } from "./top-1000-shared";
+import { buildTopPage, type TopRow } from "./top-1000";
+import {
+  isTopPage,
+  parseTopPage,
+  topPageRange,
+  topPageRanks,
+  topPageSearch,
+} from "./top-1000-shared";
 
-// Spec 0024, AC-3, AC-4, AC-7.
+// Spec 0024, AC-3 and AC-4; pages from spec 0025.
 
 function row(id: number, rank: number, extra: Partial<TopRow> = {}): TopRow {
   return {
@@ -22,80 +28,82 @@ function row(id: number, rank: number, extra: Partial<TopRow> = {}): TopRow {
   };
 }
 
-const many = (count: number) =>
-  Array.from({ length: count }, (_, i) => row(i + 1, i + 1));
-
-describe("isTopOffset", () => {
-  // covers: AC-7
-  it("accepts 0, 50, up to 950 only", () => {
-    expect(TOP_OFFSETS).toEqual(Array.from({ length: 20 }, (_, i) => i * 50));
-    for (const good of TOP_OFFSETS) expect(isTopOffset(good)).toBe(true);
-    for (const bad of [
-      25,
-      50.5,
-      Number.NaN,
-      "50",
-      1000,
-      -50,
-      null,
-      undefined,
-    ]) {
-      expect(isTopOffset(bad)).toBe(false);
+describe("isTopPage", () => {
+  // covers: spec 0025, the Server Action refuses odd pages
+  it("accepts the whole numbers 1 to 10 only", () => {
+    for (let page = 1; page <= 10; page += 1) {
+      expect(isTopPage(page)).toBe(true);
+    }
+    for (const bad of [0, 11, 2.5, -1, Number.NaN, "2", null, undefined]) {
+      expect(isTopPage(bad)).toBe(false);
     }
   });
 });
 
-describe("toRawBlock", () => {
-  // covers: AC-3
-  it("keeps 50 rows and reports more when a 51st exists", () => {
-    const block = toRawBlock(many(51), 0);
-    expect(block.rows).toHaveLength(50);
-    expect(block.hasMore).toBe(true);
-  });
-
-  it("reports no more on a short block", () => {
-    const block = toRawBlock(many(20), 100);
-    expect(block.rows).toHaveLength(20);
-    expect(block.hasMore).toBe(false);
-  });
-
-  // covers: AC-3 (ties never push past 1000 rows)
-  it("never offers a 21st block, even with a 51st row", () => {
-    const block = toRawBlock(many(51), 950);
-    expect(block.rows).toHaveLength(50);
-    expect(block.hasMore).toBe(false);
+describe("parseTopPage", () => {
+  // covers: spec 0025, a missing or odd ?page= shows page 1
+  it("reads ?page=1 to ?page=10 and falls back to 1 for anything else", () => {
+    expect(parseTopPage("3")).toBe(3);
+    expect(parseTopPage("10")).toBe(10);
+    for (const bad of [
+      null,
+      undefined,
+      "",
+      "0",
+      "11",
+      "abc",
+      "2.5",
+      "-3",
+      "03",
+      " 3",
+    ]) {
+      expect(parseTopPage(bad)).toBe(1);
+    }
   });
 });
 
-describe("buildTopBlock", () => {
+describe("page ranks", () => {
+  // covers: spec 0025, a page is a rank range
+  it("gives each page its hundred ranks", () => {
+    expect(topPageRanks(1)).toEqual({ first: 1, last: 100 });
+    expect(topPageRanks(3)).toEqual({ first: 201, last: 300 });
+    expect(topPageRange(10)).toBe("901–1000");
+  });
+});
+
+describe("topPageSearch", () => {
+  it("sets ?page=, drops it for page 1, and keeps other params", () => {
+    expect(topPageSearch("", 3)).toBe("?page=3");
+    expect(topPageSearch("?page=3", 1)).toBe("");
+    expect(topPageSearch("?ref=chat&page=2", 4)).toBe("?ref=chat&page=4");
+    expect(topPageSearch("?ref=chat&page=2", 1)).toBe("?ref=chat");
+  });
+});
+
+describe("buildTopPage", () => {
   // covers: AC-3
   it("keeps BGG's own rank, so a missing rank leaves a gap", () => {
-    const block = buildTopBlock(
-      { rows: [row(1, 36), row(2, 38)], hasMore: false },
-      "en",
-    );
-    expect(block.games.map((game) => game.rank)).toEqual([36, 38]);
+    const page = buildTopPage(1, [row(1, 36), row(2, 38)], "en");
+    expect(page.page).toBe(1);
+    expect(page.games.map((game) => game.rank)).toEqual([36, 38]);
   });
 
   // covers: AC-4
   it("shows the Chinese name first with the English name under it on /zh", () => {
-    const raw = {
-      rows: [row(1, 1, { name: "Azul", name_zh: "花砖物语" })],
-      hasMore: false,
-    };
-    expect(buildTopBlock(raw, "zh").games[0]).toMatchObject({
+    const raw = [row(1, 1, { name: "Azul", name_zh: "花砖物语" })];
+    expect(buildTopPage(1, raw, "zh").games[0]).toMatchObject({
       name: "花砖物语",
       subName: "Azul",
     });
-    expect(buildTopBlock(raw, "en").games[0]).toMatchObject({
+    expect(buildTopPage(1, raw, "en").games[0]).toMatchObject({
       name: "Azul",
       subName: null,
     });
   });
 
   it("shows the English name alone on /zh when there is no Chinese name", () => {
-    const raw = { rows: [row(1, 1, { name: "Azul" })], hasMore: false };
-    expect(buildTopBlock(raw, "zh").games[0]).toMatchObject({
+    const raw = [row(1, 1, { name: "Azul" })];
+    expect(buildTopPage(1, raw, "zh").games[0]).toMatchObject({
       name: "Azul",
       subName: null,
     });
@@ -103,17 +111,17 @@ describe("buildTopBlock", () => {
 
   // covers: AC-4
   it("counts owners, treating a missing count as none", () => {
-    const raw = {
-      rows: [row(1, 1, { owner_count: 3 }), row(2, 2, { owner_count: null })],
-      hasMore: false,
-    };
-    expect(buildTopBlock(raw, "en").games.map((g) => g.ownerCount)).toEqual([
+    const raw = [
+      row(1, 1, { owner_count: 3 }),
+      row(2, 2, { owner_count: null }),
+    ];
+    expect(buildTopPage(1, raw, "en").games.map((g) => g.ownerCount)).toEqual([
       3, 0,
     ]);
   });
 
   it("drops a row that has no id, name or rank", () => {
-    const raw = { rows: [row(1, 1, { name: null })], hasMore: true };
-    expect(buildTopBlock(raw, "en")).toEqual({ games: [], hasMore: true });
+    const raw = [row(1, 1, { name: null })];
+    expect(buildTopPage(2, raw, "en")).toEqual({ page: 2, games: [] });
   });
 });

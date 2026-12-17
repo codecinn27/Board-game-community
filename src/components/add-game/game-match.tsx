@@ -75,6 +75,7 @@ export function GameMatchRow({
   return (
     <li className="flex items-center gap-3 py-3">
       <CoverTile
+        sizes="64px"
         name={shownName}
         tint={game.coverTint}
         path={game.coverPath}

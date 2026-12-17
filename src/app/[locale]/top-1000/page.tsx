@@ -14,7 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // A static shell (spec 0024): the heading, the credit, and the client list,
-// which fetches cached blocks of 50 after the page loads.
+// which reads `?page=` in the browser and fetches that cached page of ranks
+// after the page loads (spec 0025).
 export default async function TopPage() {
   const [t, locale, messages] = await Promise.all([
     getTranslations("top1000"),

@@ -63,6 +63,7 @@ export async function TopRated({ games }: TopRatedProps) {
                       {game.rank}
                     </Badge>
                     <CoverTile
+                      sizes="(min-width: 768px) 20vw, 44px"
                       name={game.name}
                       tint={game.coverTint}
                       path={game.coverPath}

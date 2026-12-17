@@ -30,7 +30,6 @@ export type UpdateErrorCode =
   | "duplicate_game_id"
   | "not_found"
   | "name_taken"
-  | "name_zh_taken"
   | "bgg_id_taken"
   | "upload_failed"
   | "save_failed";
@@ -124,7 +123,6 @@ const FAILED_CODES: UpdateErrorCode[] = [
   "invalid_fields",
   "not_found",
   "name_taken",
-  "name_zh_taken",
   "bgg_id_taken",
 ];
 
