@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Top 1000 pagination options</title>
+<meta name="claude:search" content="An option board for a board game shelf app: three ways to page a Top 1000 ranked list on a phone, 100 ranks per page, with a rank grid of ten chips, a rank scrubber, and a thumb dock with a page sheet. Warm terracotta and cream style. Option 1, the rank grid, was chosen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fefaf1;--ink:#2a2019;--mute:#6c5f53;--card:#fffdf8;--sec:#f5efe4;--line:#ddd3c4;--pri:#b44a20;--on:#fffcf5;--onsub:#fbe6d8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+button,a{font-family:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1300px;margin:0 auto}
+.top{background:var(--pri);color:var(--on)}
+.top p{color:var(--onsub);max-width:70ch;margin:0}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0 0 10px;font-weight:800}
+h2{font-size:clamp(20px,2.6vw,26px);margin:0 0 4px}
+.boards{display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start}
+.opt{display:flex;flex-direction:column;gap:10px;width:390px;max-width:100%}
+.opt .note{color:var(--mute);font-size:14px;margin:0}
+.chosen{display:inline-block;background:var(--pri);color:var(--on);font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;margin-left:6px;vertical-align:middle}
+.phone{position:relative;overflow:hidden;width:390px;max-width:100%;height:860px;background:var(--bg);border:1px solid var(--line);border-radius:28px;box-shadow:0 12px 32px rgba(120,72,30,.12)}
+.bar{height:56px;display:flex;align-items:center;gap:10px;padding:0 24px;border-bottom:1px solid var(--line);background:var(--card);font-weight:700}
+.pad{padding:20px 24px;display:flex;flex-direction:column;gap:14px}
+.ttl{margin:0;font-size:26px;font-weight:700;line-height:1.25}
+.intro{margin:0;font-size:15px;color:var(--mute);line-height:1.5}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.chip{min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;padding:2px 0}
+.chip b{font-size:16px;line-height:1.1}
+.chip small{font-size:10.5px;color:var(--mute);white-space:nowrap;letter-spacing:-.01em}
+.chip[aria-current=page]{background:var(--pri);border-color:var(--pri);color:var(--on)}
+.chip[aria-current=page] small{color:var(--onsub)}
+.head{display:flex;justify-content:space-between;align-items:baseline}
+.head strong{font-size:17px}
+.head span{font-size:13px;color:var(--mute)}
+ol.rows{list-style:none;margin:0;padding:0}
+ol.rows li{display:grid;grid-template-columns:48px 56px minmax(0,1fr);gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.rk{text-align:right;font-size:20px;font-weight:700;color:var(--pri);font-variant-numeric:tabular-nums}
+.cv{width:56px;height:56px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px}
+.nm{display:flex;flex-direction:column}
+.nm b{font-size:15px;font-weight:600}
+.nm span{font-size:13px;color:var(--mute)}
+.more{margin:0;text-align:center;font-size:13px;color:var(--mute)}
+.next{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--sec);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer}
+.scrub{position:relative;height:66px}
+.scrub .line,.scrub .fill{position:absolute;top:20px;left:17px;height:4px;border-radius:2px}
+.scrub .line{right:17px;background:var(--line)}
+.scrub .fill{background:var(--pri)}
+.stops{position:relative;display:flex}
+.stop{flex:1;height:66px;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;cursor:pointer;color:var(--mute);font-size:12px}
+.stop i{height:44px;display:flex;align-items:center;justify-content:center;font-style:normal}
+.dot{width:14px;height:14px;border-radius:999px;border:2px solid #a8998a;background:var(--card)}
+.stop.past .dot{border-color:var(--pri);background:var(--pri)}
+.stop[aria-current=page] .dot{width:34px;height:34px;border-color:var(--pri);background:var(--pri);color:var(--on);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(120,72,30,.35)}
+.stop span{margin-top:-8px}
+.sticky{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 24px 8px}
+.dock{position:absolute;left:16px;right:16px;bottom:20px;display:flex;align-items:center;gap:6px;padding:6px;border-radius:999px;border:1px solid var(--line);background:rgba(255,253,248,.94);box-shadow:0 8px 24px rgba(120,72,30,.18)}
+.round{width:48px;height:48px;border-radius:999px;border:0;background:var(--sec);cursor:pointer;font-size:20px;color:var(--ink)}
+.round.go{background:var(--pri);color:var(--on)}
+.mid{flex:1;height:48px;border:0;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;color:var(--ink)}
+.mid b{font-size:15px}.mid span{font-size:12px;color:var(--mute)}
+.scrim{position:absolute;inset:0;background:rgba(42,32,25,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:24px 24px 0 0;padding:10px 24px 28px;display:flex;flex-direction:column;gap:12px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tile{min-height:60px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:8px 14px;cursor:pointer}
+.tile b{font-size:15px}.tile small{font-size:12px;color:var(--mute)}
+.tile[aria-current=page]{background:var(--pri);border-color:var(--pri);color:var(--on)}
+.tile[aria-current=page] small{color:var(--onsub)}
+.desk{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px}
+.desk .chip{min-height:60px}
+.desk .chip small{font-size:12px}
+@media (max-width:440px){.phone{border-radius:0;border-left:0;border-right:0}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>Top 1000 pagination options</h1>
+<p>Three ways to page the Top 1000 list, 100 ranks per page, so you can pick page 1 to page 10 easily on a phone. The rows are sample names, only to show the layout. Every pager below is clickable. Option 1, the rank grid, is the one built (spec 0025).</p>
+</div></header>
+
+<main class="band"><div class="wrap" style="display:flex;flex-direction:column;gap:56px">
+<div class="boards">
+
+<section class="opt" aria-labelledby="o1">
+<h2 id="o1">1 · Rank grid <span class="chosen">Chosen</span></h2>
+<p class="note">All ten pages always visible above the list, each with its rank range. Any page is one tap. A Next button ends the list.</p>
+<div class="phone" data-opt="1">
+<div class="bar">Game Shelf</div>
+<div class="pad">
+<div><p class="ttl">Top 1000</p><p class="intro">BoardGameGeek's highest ranked games, 100 per page.</p></div>
+<nav aria-label="Pages (option 1)" style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Jump to ranks</span><div class="chips" data-chips></div></nav>
+<div class="head"><strong data-heading></strong><span data-count></span></div>
+<ol class="rows" data-rows></ol>
+<p class="more">… the rest of this page</p>
+<button type="button" class="next" data-next></button>
+</div></div>
+</section>
+
+<section class="opt" aria-labelledby="o2">
+<h2 id="o2">2 · Rank scrubber</h2>
+<p class="note">A sticky line with ten stops: drag or tap. Quick, but each stop is about 34px wide on a phone, under the 44px touch rule.</p>
+<div class="phone" data-opt="2">
+<div class="bar">Game Shelf</div>
+<div class="pad" style="padding-bottom:10px"><div><p class="ttl">Top 1000</p><p class="intro">BoardGameGeek's highest ranked games, 100 per page.</p></div></div>
+<nav aria-label="Pages (option 2)" class="sticky">
+<div class="head"><strong data-heading style="font-size:19px"></strong><span data-count></span></div>
+<div class="scrub"><div class="line"></div><div class="fill" data-fill></div><div class="stops" data-stops></div></div>
+<p class="more" style="font-size:12px">Drag along the line, or tap a number</p>
+</nav>
+<div class="pad" style="padding-top:8px"><ol class="rows" data-rows></ol></div>
+</div>
+</section>
+
+<section class="opt" aria-labelledby="o3">
+<h2 id="o3">3 · Thumb dock + page sheet</h2>
+<p class="note">A floating bar in thumb reach: previous, the page (tap to open a sheet of ten tiles), next. A far page takes two taps.</p>
+<div class="phone" data-opt="3">
+<div class="bar">Game Shelf</div>
+<div class="pad" style="padding-bottom:120px">
+<div><p class="ttl">Top 1000</p><p class="intro">BoardGameGeek's highest ranked games, 100 per page.</p></div>
+<strong data-heading style="font-size:17px"></strong>
+<ol class="rows" data-rows></ol>
+</div>
+<nav aria-label="Pages (option 3)" class="dock">
+<button type="button" class="round" data-prev aria-label="Previous page">‹</button>
+<button type="button" class="mid" data-open aria-haspopup="dialog"><b data-count></b><span data-heading></span></button>
+<button type="button" class="round go" data-next aria-label="Next page">›</button>
+</nav>
+<div data-sheet hidden><div class="scrim" data-close></div>
+<div class="sheet" role="dialog" aria-label="Jump to a page">
+<div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:19px">Jump to a page</strong><button type="button" class="round" data-close aria-label="Close">×</button></div>
+<div class="tiles" data-tiles></div>
+</div></div>
+</div>
+</section>
+</div>
+
+<section aria-labelledby="d1" style="display:flex;flex-direction:column;gap:12px">
+<h2 id="d1">Option 1 at desktop width: all ten chips in one row</h2>
+<div class="desk" data-desk></div>
+</section>
+</div></main>
+
+<script>
+const NAMES=["Brass: Birmingham","Pandemic Legacy","Ark Nova","Gloomhaven","Twilight Imperium","Dune: Imperium","Terraforming Mars","War of the Ring","Spirit Island","Gaia Project","Through the Ages","Great Western Trail","Scythe","Wingspan","Azul","Root","Everdell","Concordia","Lost Ruins of Arnak","Cascadia","Viticulture","Orléans","Splendor","Codenames","Carcassonne"];
+const TINTS=["#e8c2b0","#e9d7a8","#c9dcc4","#b9d8de","#e2c3d6","#eadcc4"];
+const META=["2–4 players · 60–120 min","1–4 players · 90 min","2–5 players · 45 min","1–5 players · 120 min"];
+const range=p=>((p-1)*100+1)+"–"+(p*100);
+const PAGES=[1,2,3,4,5,6,7,8,9,10];
+function el(tag,attrs,html){const e=document.createElement(tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(html!==undefined)e.innerHTML=html;return e}
+function rows(box,page,count){box.replaceChildren(...Array.from({length:count},(_,i)=>{const r=(page-1)*100+i+1,n=NAMES[(r-1)%NAMES.length];const li=el("li");li.append(el("span",{class:"rk"},String(r)),el("span",{class:"cv",style:"background:"+TINTS[(r-1)%6],"aria-hidden":"true"},n[0]),el("span",{class:"nm"},"<b>"+n+"</b><span>"+META[(r-1)%4]+"</span>"));return li}))}
+function board(root,start,draw){let page=start;const set=p=>{page=Math.max(1,Math.min(10,p));draw(root,page,set)};draw(root,page,set);return set}
+function common(root,page){root.querySelectorAll("[data-heading]").forEach(e=>e.textContent="Ranks "+range(page));root.querySelectorAll("[data-count]").forEach(e=>e.textContent="Page "+page+" of 10")}
+board(document.querySelector('[data-opt="1"]'),1,(root,page,set)=>{common(root,page);
+ root.querySelector("[data-chips]").replaceChildren(...PAGES.map(p=>{const b=el("button",{type:"button",class:"chip","aria-label":"Page "+p+", ranks "+range(p)},"<b>"+p+"</b><small>"+range(p)+"</small>");if(p===page)b.setAttribute("aria-current","page");b.onclick=()=>set(p);return b}));
+ rows(root.querySelector("[data-rows]"),page,5);const n=root.querySelector("[data-next]");n.hidden=page===10;n.textContent="Next: ranks "+range(Math.min(page+1,10))+" →";n.onclick=()=>set(page+1)});
+board(document.querySelector('[data-opt="2"]'),3,(root,page,set)=>{common(root,page);
+ root.querySelector("[data-fill]").style.width=Math.round((page-1)*34.2)+"px";
+ root.querySelector("[data-stops]").replaceChildren(...PAGES.map(p=>{const on=p===page;const b=el("button",{type:"button",class:"stop"+(p<page?" past":""),"aria-label":"Page "+p+", ranks "+range(p)},"<i><span class=\"dot\">"+(on?p:"")+"</span></i><span>"+(on?"":p)+"</span>");if(on)b.setAttribute("aria-current","page");b.onclick=()=>set(p);return b}));
+ rows(root.querySelector("[data-rows]"),page,5)});
+board(document.querySelector('[data-opt="3"]'),3,(root,page,set)=>{common(root,page);const sheet=root.querySelector("[data-sheet]");
+ rows(root.querySelector("[data-rows]"),page,6);
+ root.querySelector("[data-prev]").onclick=()=>set(page-1);root.querySelector("[data-next]").onclick=()=>set(page+1);
+ root.querySelector("[data-open]").onclick=()=>{sheet.hidden=false};root.querySelectorAll("[data-close]").forEach(c=>c.onclick=()=>{sheet.hidden=true});
+ root.querySelector("[data-tiles]").replaceChildren(...PAGES.map(p=>{const b=el("button",{type:"button",class:"tile"},"<b>Page "+p+"</b><small>Ranks "+range(p)+"</small>");if(p===page)b.setAttribute("aria-current","page");b.onclick=()=>{sheet.hidden=true;set(p)};return b}))});
+document.querySelector("[data-desk]").replaceChildren(...PAGES.map(p=>{const s=el("span",{class:"chip"},"<b>"+p+"</b><small>"+range(p)+"</small>");if(p===3)s.setAttribute("aria-current","page");return s}));
+</script>
+</body>
+</html>

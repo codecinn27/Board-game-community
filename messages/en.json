@@ -789,6 +789,15 @@
     },
     "heading": "Top 1000",
     "intro": "BoardGameGeek's highest ranked games on our shelf, in rank order. Owned or not.",
+    "pages": {
+      "label": "Pages",
+      "jump": "Jump to ranks",
+      "chip": "Page {page}, ranks {range}",
+      "heading": "Ranks {range}",
+      "count": "Page {page} of {total}",
+      "previous": "Previous",
+      "next": "Next"
+    },
     "layout": {
       "label": "Top 1000 layout",
       "list": "List",
@@ -807,12 +816,10 @@
       "minutesRangeLabel": "{min} to {max} minutes"
     },
     "loading": "Loading games",
-    "retry": "Try again",
-    "moreError": "Could not load more games.",
     "end": "That is every ranked game on the shelf.",
     "empty": {
-      "title": "No ranked games yet",
-      "body": "Games with a BoardGameGeek rank from 1 to 1000 show up here once they are on the shelf.",
+      "title": "No games ranked {range} yet",
+      "body": "Games with a BoardGameGeek rank in this range show up here once they are on the shelf.",
       "shelf": "Go to the shelf"
     },
     "error": {

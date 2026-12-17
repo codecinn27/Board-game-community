@@ -1,15 +1,20 @@
-import { TOP_MAX, TOP_RESTORE_MS, type TopGame } from "./top-1000-shared";
+import {
+  isTopPage,
+  TOP_MAX,
+  TOP_RESTORE_MS,
+  type TopGame,
+} from "./top-1000-shared";
 import { type TopLayout } from "./top-1000-layout";
 
 // What the Top 1000 list keeps in `sessionStorage` so Back returns to the same
-// row (spec 0024, AC-8). Pure: the caller does the reading and writing.
+// row (spec 0024, AC-8). One save per language, for the page last shown (spec
+// 0025): a save restores only on that page. Pure: the caller reads and writes.
 
 export type TopSave = {
   savedAt: number;
+  /** The page the rows belong to, 1 to 10. */
+  page: number;
   games: TopGame[];
-  hasMore: boolean;
-  /** The offset of the next block: 50, 100, and so on up to 1000. */
-  nextOffset: number;
   layout: TopLayout;
   scrollY: number;
 };
@@ -49,7 +54,7 @@ export function serializeTopSave(save: TopSave): string {
 
 /**
  * The save to restore, or null when it is missing, unreadable, or older than
- * 5 minutes (then the page starts again at the first block).
+ * 5 minutes (then the page is read again).
  */
 export function parseTopSave(raw: string | null, now: number): TopSave | null {
   if (raw === null) return null;
@@ -63,24 +68,20 @@ export function parseTopSave(raw: string | null, now: number): TopSave | null {
   const s = value as Record<string, unknown>;
   if (!isNumber(s.savedAt) || now - s.savedAt >= TOP_RESTORE_MS) return null;
   if (s.savedAt > now) return null;
+  if (!isTopPage(s.page)) return null;
   if (
     !Array.isArray(s.games) ||
-    s.games.length === 0 ||
     s.games.length > TOP_MAX ||
     !s.games.every(isTopGame)
   ) {
     return null;
   }
-  if (typeof s.hasMore !== "boolean") return null;
-  if (!isNumber(s.nextOffset) || s.nextOffset % 50 !== 0) return null;
-  if (s.nextOffset < 50 || s.nextOffset > TOP_MAX) return null;
   if (s.layout !== "list" && s.layout !== "grid") return null;
   if (!isNumber(s.scrollY) || s.scrollY < 0) return null;
   return {
     savedAt: s.savedAt,
+    page: s.page,
     games: s.games,
-    hasMore: s.hasMore,
-    nextOffset: s.nextOffset,
     layout: s.layout,
     scrollY: s.scrollY,
   };

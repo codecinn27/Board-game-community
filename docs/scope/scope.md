@@ -288,7 +288,8 @@ A Top 1000 page lists the shelf's games with a BoardGameGeek rank from 1 to 1000
   - [x] Nav: Top 1000 tab and the admin menu cell (AC-1, 2)
   - [x] Rank on shelf cards and the sheet chip (spec 0007 AC-23, 24; spec 0008 AC-23)
   - [x] Take photo on Add a game (spec 0013 AC-46, 47)
-Spec [0024](../specs/0024-bgg-top-1000.md) (replaces 0018), amendments in [0007](../specs/0007-community-shelf.md), [0008](../specs/0008-game-detail-sheet.md), [0013](../specs/0013-add-game-i-own/index.md)
+  - [x] Pages of one rank range each (100 ranks, `?page=1` to `10`), Option 1 rank grid chips, replacing the blocks of 50 (assumed decision, spec 0025)
+Spec [0024](../specs/0024-bgg-top-200.md) (replaces 0018), pagination built on the assumed decision in [0025](../specs/0025-top-1000-pagination.md) (ratify with `/architect`), amendments in [0007](../specs/0007-community-shelf.md), [0008](../specs/0008-game-detail-sheet.md), [0013](../specs/0013-add-game-i-own/index.md)
 
 ## Next: Who is nearby
 

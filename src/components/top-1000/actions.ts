@@ -1,28 +1,28 @@
 "use server";
 
 import { hasLocale } from "@/i18n/routing";
-import { buildTopBlock, getTopGamesBlock } from "@/lib/games/top-1000";
-import { isTopOffset, type TopBlock } from "@/lib/games/top-1000-shared";
+import { buildTopPage, getTopGamesPage } from "@/lib/games/top-1000";
+import { isTopPage, type TopPage } from "@/lib/games/top-1000-shared";
 
-export type TopResult = { ok: true; block: TopBlock } | { ok: false };
+export type TopResult = { ok: true; page: TopPage } | { ok: false };
 
 /**
- * One block of the Top 1000 list (spec 0024, AC-7). A Server Action has no
- * route, so the language comes in as an argument. A bad language or offset is
- * refused before any read.
+ * One page of the Top 1000 list (spec 0025). A Server Action has no route, so
+ * the language comes in as an argument. A bad language or page is refused
+ * before any read.
  */
-export async function loadTopGames(
+export async function loadTopPage(
   locale: string,
-  offset: number,
+  page: number,
 ): Promise<TopResult> {
-  if (!hasLocale(locale) || !isTopOffset(offset)) return { ok: false };
+  if (!hasLocale(locale) || !isTopPage(page)) return { ok: false };
   try {
     return {
       ok: true,
-      block: buildTopBlock(await getTopGamesBlock(offset), locale),
+      page: buildTopPage(page, await getTopGamesPage(page), locale),
     };
   } catch (error) {
-    console.error("loadTopGames failed", error);
+    console.error("loadTopPage failed", error);
     return { ok: false };
   }
 }
