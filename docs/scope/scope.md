@@ -279,17 +279,18 @@ Spec [0017](../specs/0017-shelf-add-button.md), code in `src/components/shelf/ad
 Shows the hobby's highest ranked games next to what the community owns.
 
 ### 28. BGG Top 1000 · in-progress
-A Top 1000 page lists the shelf's games with a BoardGameGeek rank from 1 to 1000, owned or not, read from `games.bgg_rank` (filled by the n8n batch APIs). Rows load 50 at a time as you scroll, in a List or Grid view, and Back returns to the same row. Everyone gets a Top 1000 tab; admins get Top 1000 and Review in one cell with a small menu. Shelf cards and the game sheet show the rank (1 to 1000), and Add a game gets a Take photo button on phones.
-**Done when:** `/top-1000` lists ranked games in both languages with blocks of 50, the List and Grid picker, and Back restore; the nav shows Top 1000 for every viewer and the admin menu cell; shelf cards and the sheet show "BGG #N" for ranks up to 1000; and Take photo works on a phone.
+A Top 1000 page lists the shelf's games with a BoardGameGeek rank from 1 to 1000, owned or not, read from `games.bgg_rank` (filled by the n8n batch APIs). The list shows one rank range per page (`?page=1` to `10`, 100 ranks each), picked from ten rank chips or Previous and Next, in a List or Grid view; the tab remembers loaded pages for 5 minutes, and Back returns to the same row. Everyone gets a Top 1000 tab; admins get Top 1000 and Review in one cell with a small menu. Shelf cards and the game sheet show the rank (1 to 1000), and Add a game gets a Take photo button on phones.
+**Done when:** `/top-1000` lists ranked games in both languages one rank range per page with the rank chips, Previous and Next, page memory, the List and Grid picker, and Back restore; the nav shows Top 1000 for every viewer and the admin menu cell; shelf cards and the sheet show "BGG #N" for ranks up to 1000; and Take photo works on a phone.
 - [x] Design it (spec): `/architect BGG Top 1000`
-- [x] Build it: `/develop BGG Top 1000`
+- [ ] Build it: `/develop BGG Top 1000`
   - [x] View rebuild and the thin thread: `game_stats` exposes `bgg_rank`, cached blocks, a first list (AC-3, 7, 11, 12)
   - [x] Full list: rows, Grid and picker, block loading, states, Back restore (AC-4 to 6, 8 to 10)
   - [x] Nav: Top 1000 tab and the admin menu cell (AC-1, 2)
   - [x] Rank on shelf cards and the sheet chip (spec 0007 AC-23, 24; spec 0008 AC-23)
   - [x] Take photo on Add a game (spec 0013 AC-46, 47)
-  - [x] Pages of one rank range each (100 ranks, `?page=1` to `10`), Option 1 rank grid chips, Previous and Next under the list, replacing the blocks of 50 (assumed decision, spec 0025)
-Spec [0024](../specs/0024-bgg-top-200.md) (replaces 0018), pagination built on the assumed decision in [0025](../specs/0025-top-1000-pagination/index.md) (ratify with `/architect`), amendments in [0007](../specs/0007-community-shelf.md), [0008](../specs/0008-game-detail-sheet.md), [0013](../specs/0013-add-game-i-own/index.md)
+  - [x] Pages of one rank range each (100 ranks, `?page=1` to `10`), Option 1 rank grid chips, Previous and Next under the list, replacing the blocks of 50 (spec 0025 AC-1 to 9, 11 to 15)
+  - [ ] Page memory: the tab remembers each loaded page for 5 minutes, plus the browser check (spec 0025 AC-10, build tasks 7 and 8)
+Spec [0024](../specs/0024-bgg-top-200.md) (replaces 0018), pagination in [0025](../specs/0025-top-1000-pagination/index.md) (ratified), amendments in [0007](../specs/0007-community-shelf.md), [0008](../specs/0008-game-detail-sheet.md), [0013](../specs/0013-add-game-i-own/index.md)
 
 ## Next: Who is nearby
 
@@ -446,6 +447,7 @@ Out of scope for the current build pass, kept so the plan stays honest.
 - **Edit history view**: show `game_edits` (before and after) on the Review page, maybe with an `edited_via` label · from spec 0023
 - **Paging for game details**: add paging to `GET /api/v1/games/details` if the shelf passes a few thousand games · from spec 0023
 - **Rating filters**: filter the shelf by time to learn, luck, strategy, and recommendation · waits for the rating form (feature 12), from spec 0021
+- **Prebuilt Top 1000 pages**: serve each rank range as a prebuilt page from the CDN instead of the Server Action · only if the first page pick is measured above about 300ms, from spec 0025
 
 ## Legend
 

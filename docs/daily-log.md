@@ -2,6 +2,10 @@
 
 One high level sentence per feature built each day, newest first. Written from the git history.
 
+## 2026-12-20
+
+- BGG Top 1000: ratified the pagination as spec 0025 (rank range pages kept as a client fetch, empty ranges show a message, one title for all pages) and added one task to build next, remembering loaded pages for 5 minutes; spec 0024 now points to it.
+
 ## 2026-12-18
 
 - BGG Top 1000: the page now shows one rank range per page (`?page=1` to `10`, 100 ranks each) with a grid of ten rank chips and Previous and Next buttons, replacing scroll loading in blocks of 50; designed on a three option board and built on an assumed decision (spec 0025, still to be ratified into spec 0024).
