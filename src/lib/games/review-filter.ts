@@ -90,7 +90,12 @@ export function reviewMatchIds(
     themes: [],
     mechanics: row.mechanics,
   }));
-  const matched = matchingIds(records, { ...EMPTY_PICKS, ...picks });
+  // Review rows carry no owners, so the shelf's "All owners" default is off.
+  const matched = matchingIds(records, {
+    ...EMPTY_PICKS,
+    allGames: true,
+    ...picks,
+  });
   return rows.filter((row) => matched.has(row.id)).map((row) => row.id);
 }
 

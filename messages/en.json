@@ -116,7 +116,11 @@
       "themes": "Theme",
       "mechanics": "Mechanics",
       "emptyTitle": "No games match",
-      "emptyBody": "Try fewer filters or a shorter name."
+      "emptyBody": "Try fewer filters or a shorter name.",
+      "allOwners": "All owners",
+      "emptyUnownedTitle": "No owned games match",
+      "emptyUnownedBody": "Only games that nobody owns match. Search all games to see them.",
+      "searchAll": "Search all games"
     },
     "layout": {
       "label": "Shelf layout",

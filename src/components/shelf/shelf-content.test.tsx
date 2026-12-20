@@ -69,16 +69,27 @@ const hidden = (html: string) =>
 describe("ShelfContent", () => {
   beforeEach(() => setLocale("en"));
 
-  // covers: spec 0021 AC-1, AC-12
-  it("shows one list with the search box, the Filters button, and the count", () => {
+  // covers: spec 0021 AC-1, AC-12, AC-19, AC-22
+  it("shows one list with the search box, the Filters button, and the default count", () => {
     const html = render(<ShelfContent data={data} />);
 
     expect(html).toContain('aria-label="Search by name"');
     expect(textOf(html)).toContain("Filters");
-    expect(html).toMatch(/<p[^>]*role="status"[^>]*>2 games<\/p>/);
+    expect(textOf(html)).not.toContain("Filters ·");
+    expect(html).toMatch(/<p[^>]*role="status"[^>]*>2 of 2 games<\/p>/);
+    expect(html).toContain('aria-label="Remove All owners"');
     expect(hidden(html)).toEqual([false, false]);
     expect(html).not.toContain("<nav");
     expect(textOf(html)).not.toContain("Clear all");
+  });
+
+  // covers: spec 0021 AC-12, AC-20, AC-22
+  it("reads the plain count for every game, with Clear all back to the default", () => {
+    const html = withPicks({ allGames: true });
+
+    expect(html).toMatch(/<p[^>]*role="status"[^>]*>2 games<\/p>/);
+    expect(html).not.toContain("Remove All owners");
+    expect(textOf(html)).toContain("Clear all");
   });
 
   // covers: spec 0007 AC-17
@@ -133,6 +144,71 @@ describe("ShelfContent", () => {
     const html = withPicks({ q: "dix" });
     expect(textOf(html)).toContain("2 款游戏中的 1 款");
     expect(html).toContain('aria-label="搜索游戏名称"');
+  });
+
+  describe("with games nobody owns", () => {
+    const mixed: ShelfData = {
+      ...data,
+      games: [card(1, "Azul", 2), card(3, "Catan", 0), card(2, "Dixit", 1)],
+      search: [
+        record(1, "azul", ["m1", "m2"]),
+        record(3, "catan", []),
+        record(2, "dixit", ["m1"]),
+      ],
+    };
+    const show = (over: Partial<Picks> = {}) =>
+      render(<ShelfContent data={mixed} picks={{ ...EMPTY_PICKS, ...over }} />);
+
+    // covers: spec 0021 AC-19, AC-22
+    it("hides unowned games in the first HTML while the default is on", () => {
+      const html = show();
+
+      expect(hidden(html)).toEqual([false, true, false]);
+      expect(textOf(html)).toContain("2 of 3 games");
+    });
+
+    // covers: spec 0021 AC-20
+    it("shows every game with games=all", () => {
+      expect(hidden(show({ allGames: true }))).toEqual([false, false, false]);
+    });
+
+    // covers: spec 0021 AC-23, AC-13
+    it("offers Search all games when only an unowned game matches", () => {
+      const html = show({ q: "catan" });
+
+      expect(hidden(html)).toEqual([true, true, true]);
+      expect(textOf(html)).toContain("No owned games match");
+      expect(textOf(html)).toContain("Only games that nobody owns match");
+      expect(textOf(html)).toContain("Search all games");
+      expect(textOf(html)).toContain("Clear all");
+    });
+
+    // covers: spec 0021 AC-23
+    it("shows only Clear all when no game at all matches", () => {
+      const text = textOf(show({ q: "zzz" }));
+
+      expect(text).toContain("No games match");
+      expect(text).not.toContain("Search all games");
+      expect(text).toContain("Clear all");
+    });
+
+    // covers: spec 0021 AC-23
+    it("finds the unowned game once every game is in scope", () => {
+      const html = show({ q: "catan", allGames: true });
+
+      expect(hidden(html)).toEqual([true, false, true]);
+      expect(textOf(html)).toContain("1 of 3 games");
+    });
+
+    // covers: spec 0021 AC-25
+    it("writes the new text in Chinese", () => {
+      setLocale("zh");
+      const html = show({ q: "catan" });
+
+      expect(html).toContain('aria-label="移除 所有主人"');
+      expect(textOf(html)).toContain("搜索全部游戏");
+      expect(textOf(html)).toContain("没有符合的已拥有游戏");
+    });
   });
 
   // covers: AC-7

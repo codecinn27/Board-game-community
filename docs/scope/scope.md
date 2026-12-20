@@ -36,7 +36,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 11 | Paste a link to auto fill | Slice 3 | planned |
 | 12 | Rating form | Slice 4 | planned |
 | 13 | Comments | Slice 4 | planned |
-| 14 | Search & filters | Slice 5 | done |
+| 14 | Search & filters | Slice 5 | in-progress |
 | 16 | Top 5 favorites | Slice 6 | planned |
 | 17 | Member profile page | Slice 6 | planned |
 | 18 | Wishlist (games to conquer) | Slice 7 | planned |
@@ -370,15 +370,16 @@ Free discussion under each game, separate from the rating form comment.
 
 ## Slice 5: Find games fast
 
-### 14. Search & filters · done
-Search the shelf by name and filter by owner, player count, duration, and category, on one shelf (the By owner view goes away). Rating filters come later.
-**Done when:** search and filters narrow the shelf, filters combine, the URL reflects them so a filtered view can be shared, and a no results state renders.
+### 14. Search & filters · in-progress
+Search the shelf by name and filter by owner, player count, duration, and category, on one shelf (the By owner view goes away). The shelf opens on games members own (an "All owners" pick that can be removed to show every game). Rating filters come later.
+**Done when:** search and filters narrow the shelf, filters combine, the URL reflects them so a filtered view can be shared, a no results state renders, and the shelf opens on owned games with "All owners" removable and "Search all games" offered when only unowned games match.
 - [x] Design it (spec): `/architect search & filters`
-- [x] Build it: `/develop search & filters`
+- [ ] Build it: `/develop search & filters`
   - [x] Name search on one shelf, count, empty state, search in the address (AC-1, 2, 12 to 14, 17)
   - [x] Filters panel with players, chips, Back and address handling (AC-3, 5, 10, 11, 15)
   - [x] Owner, duration, and category filters (AC-4, 6 to 9)
   - [x] Remove the By owner view, both languages, `/design`, browser tests (AC-16, 18)
+  - [ ] Owned games by default: the "All owners" pick, `games=all`, count and Clear all rules, "Search all games", both languages, browser checks (AC-19 to 25, build steps 8 to 11)
 Spec [0021](../specs/0021-shelf-search-filters.md) · design [Design A](https://claude.ai/artifact/8ExoTAiDrhzQDhMxYm4H5m) · code in `src/lib/games/shelf-filter.ts`, `src/components/shelf/`
 
 ## Slice 6: Personal touches

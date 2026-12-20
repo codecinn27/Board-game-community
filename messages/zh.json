@@ -116,7 +116,11 @@
       "themes": "游戏主题",
       "mechanics": "游戏机制",
       "emptyTitle": "没有符合的游戏",
-      "emptyBody": "试试减少筛选条件，或缩短名称。"
+      "emptyBody": "试试减少筛选条件，或缩短名称。",
+      "allOwners": "所有主人",
+      "emptyUnownedTitle": "没有符合的已拥有游戏",
+      "emptyUnownedBody": "只有没人拥有的游戏符合。搜索全部游戏即可看到它们。",
+      "searchAll": "搜索全部游戏"
     },
     "layout": {
       "label": "排列方式",

@@ -57,7 +57,13 @@ export type FilterOwner = {
 export type Picks = {
   /** The search text as typed. */
   q: string;
+  /** Named owners. When any are picked they win over `allGames`. */
   owners: string[];
+  /**
+   * With no named owner: false is the "All owners" default (only games with
+   * at least one owner), true is every game, `games=all` (AC-19, AC-20).
+   */
+  allGames: boolean;
   players: PlayerRange | null;
   time: TimeRange | null;
   feels: string[];
@@ -65,9 +71,11 @@ export type Picks = {
   mechanics: string[];
 };
 
+/** The default: "All owners" on, no search, no other pick (AC-22). */
 export const EMPTY_PICKS: Picks = {
   q: "",
   owners: [],
+  allGames: false,
   players: null,
   time: null,
   feels: [],
@@ -126,7 +134,12 @@ function matches(record: SearchRecord, picks: Picks, needle: string): boolean {
   if (needle !== "" && !record.names.some((name) => name.includes(needle))) {
     return false;
   }
-  if (!hasAny(picks.owners, record.ownerIds)) return false;
+  if (picks.owners.length > 0) {
+    if (!hasAny(picks.owners, record.ownerIds)) return false;
+  } else if (!picks.allGames && record.ownerIds.length === 0) {
+    // The "All owners" default: owned games only (AC-19).
+    return false;
+  }
   if (picks.players !== null) {
     const { playersMin: min, playersMax: max } = record;
     if (min === null || max === null) return false;
@@ -154,7 +167,10 @@ export function matchingIds(
   );
 }
 
-/** The number on the Filters button (AC-11). The search text counts nothing. */
+/**
+ * The number on the Filters button (AC-11). The search text counts nothing,
+ * and neither does the "All owners" default or `games=all` (AC-22).
+ */
 export function pickCount(picks: Picks): number {
   return (
     picks.owners.length +
@@ -166,8 +182,42 @@ export function pickCount(picks: Picks): number {
   );
 }
 
+/** The "All owners" default is on: no named owner and not every game. */
+export function isOwnedOnly(picks: Picks): boolean {
+  return picks.owners.length === 0 && !picks.allGames;
+}
+
+/** Search empty, no picks, "All owners" on: Clear all hides (AC-22). */
+export function isDefault(picks: Picks): boolean {
+  return (
+    isOwnedOnly(picks) &&
+    pickCount(picks) === 0 &&
+    normalizeSearch(picks.q) === ""
+  );
+}
+
+/**
+ * Some games may be hidden, so the count reads "X of N games". True while
+ * the default is on (AC-12, AC-22); false only for every game, no search.
+ */
 export function isFiltering(picks: Picks): boolean {
-  return pickCount(picks) > 0 || normalizeSearch(picks.q) !== "";
+  return (
+    !picks.allGames || pickCount(picks) > 0 || normalizeSearch(picks.q) !== ""
+  );
+}
+
+/**
+ * The picks with these named owners. Picking one replaces "All owners";
+ * removing the last shows every game, since an empty box is no owner filter
+ * (AC-20).
+ */
+export function withOwners(picks: Picks, owners: string[]): Picks {
+  return { ...picks, owners, allGames: owners.length === 0 };
+}
+
+/** How many games have at least one owner: the "All owners" row (AC-21). */
+export function ownedCount(records: SearchRecord[]): number {
+  return records.filter((r) => r.ownerIds.length > 0).length;
 }
 
 /** The upper end of the players slider: at least 1. */
@@ -190,6 +240,7 @@ export function toggleValue<T extends string>(
 const PARAMS = [
   "q",
   "owner",
+  "games",
   "players",
   "time",
   "feel",
@@ -246,9 +297,12 @@ function timeOf(value: string | null): TimeRange | null {
 
 /** The picks an address asks for; unknown and invalid values are ignored (AC-14). */
 export function parsePicks(params: URLSearchParams, known: KnownValues): Picks {
+  const owners = listOf(params, "owner", known.owners);
   return {
     q: capQuery(single(params, "q") ?? ""),
-    owners: listOf(params, "owner", known.owners),
+    owners,
+    // Only exactly `all`, and only with no named owner (AC-24).
+    allGames: owners.length === 0 && single(params, "games") === "all",
     players: playersOf(single(params, "players")),
     time: timeOf(single(params, "time")),
     feels: listOf(params, "feel", known.feels),
@@ -265,6 +319,7 @@ export function writeQuery(current: string, picks: Picks): string {
   const values: Record<(typeof PARAMS)[number], string> = {
     q: normalizeSearch(picks.q) === "" ? "" : capQuery(picks.q),
     owner: picks.owners.join(","),
+    games: picks.owners.length === 0 && picks.allGames ? "all" : "",
     players: picks.players === null ? "" : picks.players.join("-"),
     time: picks.time === null ? "" : picks.time.join("-"),
     feel: picks.feels.join(","),

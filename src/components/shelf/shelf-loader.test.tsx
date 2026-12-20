@@ -107,6 +107,28 @@ describe("ShelfLoader", () => {
     });
   });
 
+  // covers: spec 0021 AC-24
+  it("reads games=all, and ignores it next to a named owner", async () => {
+    shelf.getShelfData.mockResolvedValue(
+      shelfData({ owners: [{ memberId: "m1", name: "Mei", gameCount: 1 }] }),
+    );
+    const picksFor = async (params: Record<string, string>) =>
+      (
+        (await ShelfLoader({
+          searchParams: Promise.resolve(params),
+        })) as ReactElement<{ picks: unknown }>
+      ).props.picks;
+
+    expect(await picksFor({ games: "all" })).toEqual({
+      ...EMPTY_PICKS,
+      allGames: true,
+    });
+    expect(await picksFor({ games: "all", owner: "m1" })).toMatchObject({
+      owners: ["m1"],
+      allGames: false,
+    });
+  });
+
   // covers: spec 0021 AC-16
   it("opens an old ?view=owner link as the plain shelf", async () => {
     shelf.getShelfData.mockResolvedValue(shelfData());

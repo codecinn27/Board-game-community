@@ -15,11 +15,15 @@ import {
   capQuery,
   CATEGORY_GROUPS,
   EMPTY_PICKS,
+  isDefault,
   isFiltering,
+  isOwnedOnly,
   knownValues,
   matchingIds,
   maxPlayers,
+  ownedCount,
   pickCount,
+  withOwners,
   type FilterChoices,
   type FilterOwner,
   type Picks,
@@ -47,6 +51,11 @@ type ShelfFiltersProps = {
 
 type Chip = { key: string; label: string; without: Picks };
 
+const primaryButton =
+  "min-h-11 rounded-xl bg-primary px-5 font-semibold text-primary-foreground";
+const secondaryButton =
+  "min-h-11 rounded-xl border border-input bg-card px-5 font-semibold";
+
 /**
  * Search, filters, and the games (spec 0021). Filtering happens here, in the
  * browser; cards are hidden, never removed, so covers are drawn once.
@@ -69,18 +78,34 @@ export function ShelfFilters({
   const matched = matchingIds(records, picks);
   const filtering = isFiltering(picks);
   const picked = pickCount(picks);
+  const ownedOnly = isOwnedOnly(picks);
+  const atDefault = isDefault(picks);
+  // Nothing owned matches, but an unowned game would (AC-23).
+  const offerAll =
+    matched.size === 0 &&
+    ownedOnly &&
+    matchingIds(records, { ...picks, allGames: true }).size > 0;
 
   // In the order the panel shows them: owners, players, duration, categories.
   const chips: Chip[] = [
+    ...(ownedOnly
+      ? [
+          {
+            key: "owners-all",
+            label: tFilter("allOwners"),
+            without: { ...picks, allGames: true },
+          },
+        ]
+      : []),
     ...owners
       .filter((o) => picks.owners.includes(o.memberId))
       .map((o) => ({
         key: `owner-${o.memberId}`,
         label: o.name,
-        without: {
-          ...picks,
-          owners: picks.owners.filter((id) => id !== o.memberId),
-        },
+        without: withOwners(
+          picks,
+          picks.owners.filter((id) => id !== o.memberId),
+        ),
       })),
     ...(picks.players === null
       ? []
@@ -164,7 +189,7 @@ export function ShelfFilters({
         </button>
       </div>
 
-      {chips.length > 0 ? (
+      {chips.length > 0 || !atDefault ? (
         <div className="flex flex-wrap items-center gap-2">
           {chips.map((chip) => (
             <button
@@ -178,16 +203,18 @@ export function ShelfFilters({
               <X aria-hidden className="size-4" />
             </button>
           ))}
-          <button
-            type="button"
-            onClick={() => drop(EMPTY_PICKS)}
-            className={cn(
-              "inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-primary underline",
-              focusRing,
-            )}
-          >
-            {t("filter.clearAll")}
-          </button>
+          {atDefault ? null : (
+            <button
+              type="button"
+              onClick={() => drop(EMPTY_PICKS)}
+              className={cn(
+                "inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-primary underline",
+                focusRing,
+              )}
+            >
+              {t("filter.clearAll")}
+            </button>
+          )}
         </div>
       ) : null}
 
@@ -212,21 +239,37 @@ export function ShelfFilters({
               <SearchX aria-hidden className="size-8" />
             </EmptyMedia>
             <EmptyTitle className="text-lg">
-              {t("filter.emptyTitle")}
+              {offerAll
+                ? t("filter.emptyUnownedTitle")
+                : t("filter.emptyTitle")}
             </EmptyTitle>
-            <EmptyDescription>{t("filter.emptyBody")}</EmptyDescription>
+            <EmptyDescription>
+              {offerAll ? t("filter.emptyUnownedBody") : t("filter.emptyBody")}
+            </EmptyDescription>
           </EmptyHeader>
-          <EmptyContent>
-            <button
-              type="button"
-              onClick={() => drop(EMPTY_PICKS)}
-              className={cn(
-                "min-h-11 rounded-xl bg-primary px-5 font-semibold text-primary-foreground",
-                focusRing,
-              )}
-            >
-              {t("filter.clearAll")}
-            </button>
+          <EmptyContent className="flex-row flex-wrap justify-center">
+            {offerAll ? (
+              <button
+                type="button"
+                // Keeps the search text and every other pick (AC-23).
+                onClick={() => drop({ ...picks, allGames: true })}
+                className={cn(primaryButton, focusRing)}
+              >
+                {t("filter.searchAll")}
+              </button>
+            ) : null}
+            {atDefault ? null : (
+              <button
+                type="button"
+                onClick={() => drop(EMPTY_PICKS)}
+                className={cn(
+                  offerAll ? secondaryButton : primaryButton,
+                  focusRing,
+                )}
+              >
+                {t("filter.clearAll")}
+              </button>
+            )}
           </EmptyContent>
         </Empty>
       ) : null}
@@ -239,6 +282,7 @@ export function ShelfFilters({
         owners={owners}
         choices={choices}
         playersLimit={maxPlayers(records)}
+        ownedCount={ownedCount(records)}
         matched={matched.size}
         returnFocus={filtersButton}
       />

@@ -13,11 +13,13 @@ import {
 import { toggleOwner } from "@/lib/games/owner-filter";
 import {
   CATEGORY_GROUPS,
+  isOwnedOnly,
   TIME_MAX,
   TIME_STEP,
   playerRange,
   timeRange,
   toggleValue,
+  withOwners,
   type FilterChoices,
   type FilterOwner,
   type Picks,
@@ -37,6 +39,8 @@ type FilterPanelProps = {
   choices: FilterChoices;
   /** The right end of the players slider. */
   playersLimit: number;
+  /** Games with at least one owner, for the "All owners" row. */
+  ownedCount: number;
   /** How many games match right now. */
   matched: number;
   /** Where focus goes when the panel closes. */
@@ -55,6 +59,7 @@ export function FilterPanel({
   owners,
   choices,
   playersLimit,
+  ownedCount,
   matched,
   returnFocus,
 }: FilterPanelProps) {
@@ -116,18 +121,28 @@ export function FilterPanel({
               <OwnerFilter
                 owners={owners}
                 selected={picks.owners}
+                allOwners={isOwnedOnly(picks)}
+                ownedCount={ownedCount}
                 open={ownersOpen}
                 onOpenChange={setOwnersOpen}
                 onToggle={(memberId) => {
                   const next = toggleOwner(picks.owners, memberId);
                   // In the list's order, not the order picked.
-                  onChange({
-                    ...picks,
-                    owners: owners
-                      .map((o) => o.memberId)
-                      .filter((id) => next.includes(id)),
-                  });
+                  onChange(
+                    withOwners(
+                      picks,
+                      owners
+                        .map((o) => o.memberId)
+                        .filter((id) => next.includes(id)),
+                    ),
+                  );
                 }}
+                onAllOwners={() =>
+                  onChange({ ...picks, owners: [], allGames: false })
+                }
+                onRemoveAllOwners={() =>
+                  onChange({ ...picks, owners: [], allGames: true })
+                }
               />
             </Group>
 
