@@ -117,11 +117,11 @@ The cards render once on the server and style themselves with `group-data-[layou
 Code in [`src/components/shelf/`](../src/components/shelf/) (`shelf-filters.tsx`, `filter-panel.tsx`, `owner-filter.tsx`, shared classes in `filter-styles.ts`). Design A on the [search and filter canvas](https://claude.ai/artifact/8ExoTAiDrhzQDhMxYm4H5m). Top to bottom:
 
 1. **Search row**: a 48px search field (`rounded-xl border-input bg-card`, `Search` inside on the left, `text-base`) and a Filters button of the same height (`SlidersHorizontal`) that shows the number of picks ("Filters · 3").
-2. **Chips**: one removable pill per pick (`bg-secondary`, 44px, an `X`), then an underlined "Clear all" in `primary`.
-3. **Count line** (`role="status"`): "12 games", or "3 of 12 games" while narrowed.
-4. The layout picker and the games. Games that do not match are hidden, not removed. Nothing matching shows the empty block with a `SearchX` icon and "Clear all".
+2. **Chips**: one removable pill per pick (`bg-secondary`, 44px, an `X`), then an underlined "Clear all" in `primary`. The shelf opens with an "All owners" chip (owned games only); it is the default, not a pick, so it adds nothing to the Filters number, and Clear all shows only when something differs from it.
+3. **Count line** (`role="status"`): "111 of 1,054 games" while the default or any pick narrows, "1,054 games" only for every game (`games=all`) with no search.
+4. The layout picker and the games. Games that do not match are hidden, not removed. Nothing matching shows the empty block with a `SearchX` icon and "Clear all". When only games nobody owns match, the block says so and leads with a filled "Search all games", with Clear all as an outlined second button.
 
-**Filters panel**: a bottom sheet on phones (`rounded-t-[28px]`, at most `90dvh`), a 420px side panel from `md` (`rounded-l-[28px]`), over a `bg-foreground/50` backdrop. Owner (a type to search list drawn in the flow, with each member's game count), Players (a stepper from "Any number"), Duration and the three category groups (toggle pills with `aria-pressed`, filled `primary` when on). Picks apply at once; the full width "Show N games" button only closes. At a limit, a stepper button is `aria-disabled`, so it keeps focus.
+**Filters panel**: a bottom sheet on phones (`rounded-t-[28px]`, at most `90dvh`), a 420px side panel from `md` (`rounded-l-[28px]`), over a `bg-foreground/50` backdrop. Owner (a type to search list drawn in the flow, headed by an "All owners" row with the owned game count, then each member with their game count), Players (a stepper from "Any number"), Duration and the three category groups (toggle pills with `aria-pressed`, filled `primary` when on). Picks apply at once; the full width "Show N games" button only closes. At a limit, a stepper button is `aria-disabled`, so it keeps focus.
 
 ### Cover placeholder tile (feature 8)
 

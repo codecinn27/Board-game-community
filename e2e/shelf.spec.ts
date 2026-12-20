@@ -304,11 +304,17 @@ const filterCopy = {
     title: "Filters",
     owner: "Type an owner name",
     fewest: "Fewest players",
-    show: /^Show \d+ games?$/,
+    show: /^Show [\d,]+ games?$/,
     clearAll: "Clear all",
     none: "No games match",
     longest: "Longest game",
-    of: /^\d+ of \d+ games?$/,
+    of: /^[\d,]+ of [\d,]+ games?$/,
+    count: /^[\d,]+ games?$/,
+    button: "Filters",
+    allOwners: "All owners",
+    removeAll: "Remove All owners",
+    unowned: "No owned games match",
+    searchAll: "Search all games",
   },
   zh: {
     search: "搜索游戏名称",
@@ -316,11 +322,17 @@ const filterCopy = {
     title: "筛选",
     owner: "输入主人名字",
     fewest: "最少人数",
-    show: /^查看 \d+ 款游戏$/,
+    show: /^查看 [\d,]+ 款游戏$/,
     clearAll: "全部清除",
     none: "没有符合的游戏",
     longest: "最长时长",
-    of: /^\d+ 款游戏中的 \d+ 款$/,
+    of: /^[\d,]+ 款游戏中的 [\d,]+ 款$/,
+    count: /^[\d,]+ 款游戏$/,
+    button: "筛选",
+    allOwners: "所有主人",
+    removeAll: "移除 所有主人",
+    unowned: "没有符合的已拥有游戏",
+    searchAll: "搜索全部游戏",
   },
 } as const;
 
@@ -388,7 +400,121 @@ for (const locale of ["en", "zh"] as const) {
       await expect(page.getByRole("searchbox", { name: f.search })).toHaveValue(
         "",
       );
+      // The plain shelf: the "All owners" default and nothing else.
+      await expect(
+        page.locator("main").getByRole("button", { name: f.removeAll }),
+      ).toBeVisible();
+      await expect(page.getByRole("button", { name: f.clearAll })).toHaveCount(
+        0,
+      );
+
+      // Every game, with no card hidden, already in the first HTML (AC-24).
+      const all = await (
+        await page.request.get(`/${locale}/shelf?games=all`)
+      ).text();
+      expect(all).not.toContain('<li hidden="">');
+    });
+
+    test("opens on owned games, and All owners can be removed and brought back", async ({
+      page,
+    }) => {
+      await openShelf(page, `/${locale}/shelf?utm_source=chat`);
+      const status = page.locator("main [role=status]");
+      await expect(status).toHaveText(f.of);
+      await expect(filtersButton(page)).toHaveText(f.button);
+      await expect(page.getByRole("button", { name: f.clearAll })).toHaveCount(
+        0,
+      );
+      const owned = await visibleCards(page).count();
+
+      await page
+        .locator("main")
+        .getByRole("button", { name: f.removeAll })
+        .click();
+      await expect
+        .poll(() => query(page))
+        .toEqual({ games: "all", utm_source: "chat" });
+      await expect(status).toHaveText(f.count);
       await expect(page.locator("main ul > li[hidden]")).toHaveCount(0);
+      expect(await visibleCards(page).count()).toBeGreaterThanOrEqual(owned);
+      await expect(filtersButton(page)).toHaveText(f.button);
+
+      await page.getByRole("button", { name: f.clearAll }).click();
+      await expect.poll(() => query(page)).toEqual({ utm_source: "chat" });
+      await expect(visibleCards(page)).toHaveCount(owned);
+      await expect(status).toHaveText(f.of);
+    });
+
+    test("the owner list starts with All owners", async ({ page }) => {
+      await openShelf(page, `/${locale}/shelf`);
+      await filtersButton(page).click();
+      const box = panel(page).getByRole("combobox", { name: f.owner });
+      const options = panel(page).getByRole("option");
+      const allRow = options.first();
+      const firstOwner = options.nth(1);
+      const close = async () => {
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("Escape");
+        await expect(panel(page)).toBeHidden();
+      };
+
+      await box.click();
+      await expect(allRow).toContainText(f.allOwners);
+      await expect(allRow).toHaveAttribute("aria-selected", "true");
+      // A named owner replaces the default...
+      await firstOwner.click();
+      await expect(allRow).toHaveAttribute("aria-selected", "false");
+      await expect(
+        panel(page).getByRole("button", { name: f.removeAll }),
+      ).toHaveCount(0);
+      // ...and removing the last one shows every game (AC-20).
+      await firstOwner.click();
+      await close();
+      await expect.poll(() => query(page)).toEqual({ games: "all" });
+
+      // Choosing the row turns the default back on (AC-21).
+      await filtersButton(page).click();
+      await box.click();
+      await allRow.click();
+      await expect(allRow).toHaveAttribute("aria-selected", "true");
+      await close();
+      await expect.poll(() => query(page)).toEqual({});
+    });
+
+    test("a search that only finds unowned games offers Search all games", async ({
+      page,
+    }) => {
+      await openShelf(page, `/${locale}/shelf`);
+      // A game the default hides whose name no shown game contains.
+      const name = await page.evaluate(() => {
+        const items = [
+          ...document.querySelectorAll("main ul[data-layout] > li"),
+        ];
+        const nameOf = (li: Element) =>
+          li.querySelector("span.line-clamp-2")?.textContent?.trim() ?? "";
+        const shown = items
+          .filter((li) => !li.hasAttribute("hidden"))
+          .map((li) => nameOf(li).toLowerCase());
+        return (
+          items
+            .filter((li) => li.hasAttribute("hidden"))
+            .map(nameOf)
+            .find(
+              (n) =>
+                n !== "" &&
+                n.length <= 100 &&
+                !shown.some((s) => s.includes(n.toLowerCase())),
+            ) ?? null
+        );
+      });
+      test.skip(name === null, "every game on this shelf has an owner");
+      if (name === null) return;
+
+      await page.getByRole("searchbox", { name: f.search }).fill(name);
+      await expect(page.getByText(f.unowned)).toBeVisible();
+      await page.getByRole("button", { name: f.searchAll }).click();
+      await expect.poll(() => query(page)).toEqual({ q: name, games: "all" });
+      await expect(visibleCards(page).first()).toContainText(name);
     });
 
     test("Back closes the panel and keeps the picks, then Forward agrees", async ({
@@ -474,7 +600,8 @@ for (const locale of ["en", "zh"] as const) {
       await box.click();
       const options = panel(page).getByRole("option");
       await expect(options.first()).toBeVisible();
-      await options.first().click();
+      // The first row is "All owners"; pick the first named owner.
+      await options.nth(1).click();
 
       await page.keyboard.press("Escape");
       await expect(panel(page).getByRole("listbox")).toHaveCount(0);

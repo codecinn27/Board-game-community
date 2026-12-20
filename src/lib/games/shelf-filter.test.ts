@@ -1,16 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
   EMPTY_PICKS,
+  isDefault,
   isFiltering,
+  isOwnedOnly,
   matchingIds,
   maxPlayers,
   normalizeSearch,
+  ownedCount,
   parsePicks,
   playerRange,
   pickCount,
   toggleValue,
   timeRange,
   toSearchParams,
+  withOwners,
   writeQuery,
   type KnownValues,
   type Picks,
@@ -35,8 +39,9 @@ function record(id: number, over: Partial<SearchRecord> = {}): SearchRecord {
   };
 }
 
+/** Every game in scope, so the rule under test is the only one at work. */
 function found(records: SearchRecord[], over: Partial<Picks>): number[] {
-  return [...matchingIds(records, { ...EMPTY_PICKS, ...over })];
+  return [...matchingIds(records, { ...EMPTY_PICKS, allGames: true, ...over })];
 }
 
 const known: KnownValues = {
@@ -198,8 +203,9 @@ describe("pickCount", () => {
       themes: ["fantasy"],
     };
     expect(pickCount(picks)).toBe(5);
-    expect(isFiltering({ ...EMPTY_PICKS, q: "azul" })).toBe(true);
-    expect(isFiltering({ ...EMPTY_PICKS, q: "--" })).toBe(false);
+    const all = { ...EMPTY_PICKS, allGames: true };
+    expect(isFiltering({ ...all, q: "azul" })).toBe(true);
+    expect(isFiltering({ ...all, q: "--" })).toBe(false);
   });
 });
 
@@ -221,6 +227,7 @@ describe("parsePicks", () => {
     ).toEqual({
       q: "Az",
       owners: ["a", "c"],
+      allGames: false,
       players: [3, 5],
       time: [30, 90],
       feels: ["strategy"],
@@ -272,6 +279,7 @@ describe("writeQuery", () => {
   const picks: Picks = {
     q: "50% off & more",
     owners: ["a", "b"],
+    allGames: false,
     players: [3, 3],
     time: [30, 300],
     feels: ["party"],
@@ -297,5 +305,114 @@ describe("writeQuery", () => {
 
   it("writes nothing for no picks or a symbols only search", () => {
     expect(writeQuery("q=x&owner=a", { ...EMPTY_PICKS, q: "??" })).toBe("");
+  });
+});
+
+describe("the All owners default", () => {
+  const records = [
+    record(1, { names: ["azul"], ownerIds: ["a"] }),
+    record(2, { names: ["azul mini"] }),
+    record(3, { names: ["dixit"], ownerIds: ["b"] }),
+  ];
+  const scope = (picks: Picks) => [...matchingIds(records, picks)];
+
+  // covers: AC-19
+  it("shows only games with an owner when nothing is picked", () => {
+    expect(scope(EMPTY_PICKS)).toEqual([1, 3]);
+    expect(isOwnedOnly(EMPTY_PICKS)).toBe(true);
+    expect(ownedCount(records)).toBe(2);
+  });
+
+  // covers: AC-20
+  it("shows every game with allGames, and named owners win over both", () => {
+    expect(scope({ ...EMPTY_PICKS, allGames: true })).toEqual([1, 2, 3]);
+    expect(scope({ ...EMPTY_PICKS, owners: ["b"] })).toEqual([3]);
+    expect(scope({ ...EMPTY_PICKS, owners: ["b"], allGames: true })).toEqual([
+      3,
+    ]);
+  });
+
+  // covers: AC-20
+  it("replaces the default with a named owner, and shows all once the last goes", () => {
+    const one = withOwners(EMPTY_PICKS, ["a"]);
+    expect(one).toMatchObject({ owners: ["a"], allGames: false });
+    expect(withOwners(one, [])).toMatchObject({ owners: [], allGames: true });
+  });
+
+  // covers: AC-22, AC-12
+  it("is not a pick, but the count still reads X of N", () => {
+    expect(pickCount(EMPTY_PICKS)).toBe(0);
+    expect(pickCount({ ...EMPTY_PICKS, allGames: true })).toBe(0);
+    expect(isFiltering(EMPTY_PICKS)).toBe(true);
+    expect(isFiltering({ ...EMPTY_PICKS, allGames: true })).toBe(false);
+    expect(isFiltering({ ...EMPTY_PICKS, allGames: true, q: "az" })).toBe(true);
+  });
+
+  // covers: AC-22
+  it("is the only state where Clear all hides", () => {
+    expect(isDefault(EMPTY_PICKS)).toBe(true);
+    expect(isDefault({ ...EMPTY_PICKS, q: "--" })).toBe(true);
+    expect(isDefault({ ...EMPTY_PICKS, q: "az" })).toBe(false);
+    expect(isDefault({ ...EMPTY_PICKS, allGames: true })).toBe(false);
+    expect(isDefault({ ...EMPTY_PICKS, owners: ["a"] })).toBe(false);
+    expect(isDefault({ ...EMPTY_PICKS, players: [2, 3] })).toBe(false);
+  });
+
+  // covers: AC-23
+  it("searches inside the default, so an unowned match needs allGames", () => {
+    expect(scope({ ...EMPTY_PICKS, q: "mini" })).toEqual([]);
+    expect(scope({ ...EMPTY_PICKS, q: "mini", allGames: true })).toEqual([2]);
+  });
+});
+
+describe("games=all in the address", () => {
+  // covers: AC-24
+  it("reads exactly games=all, once, with no named owner", () => {
+    expect(parse("").allGames).toBe(false);
+    expect(parse("games=all").allGames).toBe(true);
+    for (const bad of ["ALL", "1", "", "all,owned", "true"]) {
+      expect(parse(`games=${bad}`).allGames, bad).toBe(false);
+    }
+    expect(parse("games=all&games=all").allGames).toBe(false);
+  });
+
+  // covers: AC-24
+  it("ignores games=all next to a named owner", () => {
+    expect(parse("owner=a&games=all")).toMatchObject({
+      owners: ["a"],
+      allGames: false,
+    });
+    // An unknown owner is dropped, so games=all counts again.
+    expect(parse("owner=z&games=all").allGames).toBe(true);
+  });
+
+  // covers: AC-24, AC-20, AC-21
+  it("writes games=all only for every game with no named owner", () => {
+    expect(writeQuery("", EMPTY_PICKS)).toBe("");
+    expect(writeQuery("games=all", EMPTY_PICKS)).toBe("");
+    expect(writeQuery("games=junk", EMPTY_PICKS)).toBe("");
+    expect(writeQuery("", { ...EMPTY_PICKS, allGames: true })).toBe(
+      "games=all",
+    );
+    expect(
+      writeQuery("games=all", {
+        ...EMPTY_PICKS,
+        owners: ["a"],
+        allGames: true,
+      }),
+    ).toBe("owner=a");
+  });
+
+  // covers: AC-24, AC-14
+  it("writes games after owner and before players, and round trips", () => {
+    const picks: Picks = {
+      ...EMPTY_PICKS,
+      q: "az",
+      allGames: true,
+      players: [2, 4],
+    };
+    const query = writeQuery("utm_source=chat", picks);
+    expect(query).toBe("q=az&games=all&players=2-4&utm_source=chat");
+    expect(parse(query)).toEqual(picks);
   });
 });

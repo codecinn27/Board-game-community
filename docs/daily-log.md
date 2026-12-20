@@ -2,6 +2,15 @@
 
 One high level sentence per feature built each day, newest first. Written from the git history.
 
+## 2026-12-21
+
+- Search & filters: built the owned games default, so the shelf opens on the 111 games members own with an "All owners" chip that can be removed to show all 1,054 (`games=all`), and a search that only finds unowned games offers "Search all games".
+
+## 2026-12-20
+
+- Search & filters: designed an amendment to spec 0021 so the shelf opens on games members own (an "All owners" pick, removable to show every game with `games=all`, and "Search all games" when only unowned games match); not built yet.
+- BGG Top 1000: ratified the pagination as spec 0025 (rank range pages kept as a client fetch, empty ranges show a message, one title for all pages) and added one task to build next, remembering loaded pages for 5 minutes; spec 0024 now points to it.
+
 ## 2026-12-18
 
 - BGG Top 1000: the page now shows one rank range per page (`?page=1` to `10`, 100 ranks each) with a grid of ten rank chips and Previous and Next buttons, replacing scroll loading in blocks of 50; designed on a three option board and built on an assumed decision (spec 0025, still to be ratified into spec 0024).

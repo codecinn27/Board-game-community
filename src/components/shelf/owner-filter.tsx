@@ -13,6 +13,14 @@ type OwnerFilterProps = {
   owners: FilterOwner[];
   selected: string[];
   onToggle: (memberId: string) => void;
+  /** The "All owners" default is on (AC-19). */
+  allOwners: boolean;
+  /** Games with at least one owner, shown on the "All owners" row (AC-21). */
+  ownedCount: number;
+  /** The "All owners" row: clears named owners, turns the default on. */
+  onAllOwners: () => void;
+  /** The "All owners" chip's ×: every game (AC-20). */
+  onRemoveAllOwners: () => void;
   /** The list is open. The panel holds this, so Escape can close only the list. */
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -26,6 +34,10 @@ export function OwnerFilter({
   owners,
   selected,
   onToggle,
+  allOwners,
+  ownedCount,
+  onAllOwners,
+  onRemoveAllOwners,
   open,
   onOpenChange,
 }: OwnerFilterProps) {
@@ -51,11 +63,24 @@ export function OwnerFilter({
 
   const ranked = rankOwners(owners, query);
   const chosen = owners.filter((o) => selected.includes(o.memberId));
+  // The "All owners" row heads the list until a name is typed.
+  const showAllRow = query.trim() === "";
 
   return (
     <div ref={root} className="flex flex-col gap-2">
-      {chosen.length > 0 ? (
+      {allOwners || chosen.length > 0 ? (
         <div className="flex flex-wrap gap-2">
+          {allOwners ? (
+            <button
+              type="button"
+              aria-label={t("remove", { label: t("allOwners") })}
+              onClick={onRemoveAllOwners}
+              className={cn(chosenChip, focusRing)}
+            >
+              {t("allOwners")}
+              <X aria-hidden className="size-4" />
+            </button>
+          ) : null}
           {chosen.map((owner) => (
             <button
               key={owner.memberId}
@@ -109,52 +134,85 @@ export function OwnerFilter({
           aria-label={t("owner")}
           className="flex max-h-60 flex-col overflow-y-auto rounded-xl border border-border p-1"
         >
-          {ranked.length === 0 ? (
+          {showAllRow ? (
+            <OwnerOption
+              isOn={allOwners}
+              onChoose={onAllOwners}
+              name={t("allOwners")}
+              games={t("ownerGames", { count: ownedCount })}
+            />
+          ) : null}
+          {ranked.length === 0 && !showAllRow ? (
             <li className="px-3 py-3 text-sm text-muted-foreground">
               {t("ownerEmpty")}
             </li>
           ) : (
-            ranked.map((owner) => {
-              const isOn = selected.includes(owner.memberId);
-              return (
-                <li
-                  key={owner.memberId}
-                  role="option"
-                  aria-selected={isOn}
-                  tabIndex={0}
-                  onClick={() => onToggle(owner.memberId)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      onToggle(owner.memberId);
-                    }
-                  }}
-                  className={cn(
-                    "flex min-h-11 shrink-0 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
-                    isOn && "font-semibold",
-                  )}
-                >
-                  <span className="flex min-w-0 flex-1 flex-col py-1">
-                    <span className="truncate">{owner.name}</span>
-                    {owner.location ? (
-                      <span className="truncate text-[13px] font-normal text-muted-foreground">
-                        {owner.location}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="text-[13px] font-normal text-muted-foreground">
-                    {t("ownerGames", { count: owner.gameCount })}
-                  </span>
-                  <Check
-                    aria-hidden
-                    className={cn("size-4 text-primary", !isOn && "invisible")}
-                  />
-                </li>
-              );
-            })
+            ranked.map((owner) => (
+              <OwnerOption
+                key={owner.memberId}
+                isOn={selected.includes(owner.memberId)}
+                onChoose={() => onToggle(owner.memberId)}
+                name={owner.name}
+                location={owner.location}
+                games={t("ownerGames", { count: owner.gameCount })}
+              />
+            ))
           )}
         </ul>
       ) : null}
     </div>
+  );
+}
+
+type OwnerOptionProps = {
+  isOn: boolean;
+  onChoose: () => void;
+  name: string;
+  location?: string | null;
+  /** "3 games", already in the page language. */
+  games: string;
+};
+
+/** One row of the owner list: a name, maybe a place, and a game count. */
+function OwnerOption({
+  isOn,
+  onChoose,
+  name,
+  location,
+  games,
+}: OwnerOptionProps) {
+  return (
+    <li
+      role="option"
+      aria-selected={isOn}
+      tabIndex={0}
+      onClick={onChoose}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onChoose();
+        }
+      }}
+      className={cn(
+        "flex min-h-11 shrink-0 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
+        isOn && "font-semibold",
+      )}
+    >
+      <span className="flex min-w-0 flex-1 flex-col py-1">
+        <span className="truncate">{name}</span>
+        {location ? (
+          <span className="truncate text-[13px] font-normal text-muted-foreground">
+            {location}
+          </span>
+        ) : null}
+      </span>
+      <span className="text-[13px] font-normal text-muted-foreground">
+        {games}
+      </span>
+      <Check
+        aria-hidden
+        className={cn("size-4 text-primary", !isOn && "invisible")}
+      />
+    </li>
   );
 }
