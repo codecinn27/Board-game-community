@@ -72,6 +72,10 @@ export function CoverTile({
           fill
           loading={eager ? "eager" : "lazy"}
           sizes={sizes}
+          // Served straight from Supabase, not through Vercel's resizer: the
+          // Hobby plan caps resizes and then answers 402 for every cover. The
+          // files are already at most 600px and 150 KB, with a 30 day cache.
+          unoptimized
           className="object-cover object-top"
         />
       )}
