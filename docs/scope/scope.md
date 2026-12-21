@@ -417,8 +417,14 @@ Admins fix wrong game data, merge duplicate games, remove bad comments, and mana
   - [x] Server read over the whole tab, choice lists on both tabs (AC-40)
   - [x] Search box, Filters panel, chips, empty state, both languages (AC-39, 41 to 45)
   - [ ] Run `e2e/review-search.spec.ts` against the local stack at 360 and 1280 (AC-39 to 43, 45)
+- [ ] Build it: `/develop edit reviewed games and quick owners` (spec 0013 amendment 2026-12-22)
+  - [ ] Database: `admin_update_game` keeps a reviewed game reviewed, new `admin_change_game_owner`, pgTAP file 21 (AC-50, 51, 55)
+  - [ ] Thin thread: `changeOwner` action and owner chips with remove on a row (AC-54 to 56)
+  - [ ] Add owner dialog with search, shared editor lists on both tabs (AC-53, 57)
+  - [ ] Reviewed rows open the editor, Save and Cancel only, hint line, both languages (AC-48, 49, 52)
+  - [ ] Vitest and the Playwright check `e2e/review-reviewed-edit.spec.ts` at 360 and 1280 (AC-48 to 57)
 
-Spec [0013](../specs/0013-add-game-i-own/index.md) (delete a game amendment, AC-32 to AC-38; search on Review amendment, AC-39 to AC-45) · code in `src/app/[locale]/admin/review/actions.ts`, `src/components/review/`, `src/lib/games/review-filter.ts`
+Spec [0013](../specs/0013-add-game-i-own/index.md) (delete a game amendment, AC-32 to AC-38; search on Review amendment, AC-39 to AC-45; edit reviewed games and quick owners, AC-48 to AC-57) · code in `src/app/[locale]/admin/review/actions.ts`, `src/components/review/`, `src/lib/games/review-filter.ts`
 
 ## Slice 9: Be found
 

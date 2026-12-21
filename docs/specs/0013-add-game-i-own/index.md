@@ -3,6 +3,13 @@
 **Date**: 2026-11-19
 **Status**: Accepted
 
+## Update: 2026-12-22
+
+- Amendment (edit reviewed games and quick owners): the Reviewed tab now opens the same editor as To review, and a save keeps the game reviewed (AC-48 to AC-51). Every row on both tabs also gets owner chips with an "Add owner" search list, saved at once (AC-52 to AC-57, build steps 35 to 44).
+- This changes AC-16, AC-19, and AC-20: a reviewed game can be edited without "Mark as not reviewed", "Save and looks right" shows only on To review, and the `alreadyReviewed` refusal is gone.
+- Migration: `admin_update_game` no longer returns `reviewed` and never restamps a reviewed game; new function `admin_change_game_owner` adds or removes one owner and writes a `game_edits` row.
+- Both tabs now read the editor lists (members and the three tag lists), shared through one provider.
+
 ## Update: 2026-12-16
 
 - Two games may share a Chinese name (migration `20261216090000_shared_name_zh.sql`): the unique index is gone, and only the English name (and BGG id) must be unique. AC-20 now clashes on the English name only.
@@ -26,11 +33,13 @@
 
 Members get an Add page (`/games/new`, the Add tab) that searches the games already on the shelf first, so they mark "I own this" on the existing record instead of creating a copy; only when nothing matches do they fill a short form, with an optional cover picture that the browser shrinks to under 150 KB. The game sheet's "I own this" button starts working: one tap adds you as an owner, one tap removes you, with a short Undo. Every new game goes live at once but starts unreviewed, and a new admin only Review tab lists those games so you can check their details and mark them "Looks right". A unique name rule in the database keeps each game stored once, even when two members save at the same moment.
 
-**Amendment 2026-11-24 (review editing)**: on the "To review" tab the admin can open any game (tap its cover, title, or description) and fix everything before approving it: name and description in English and Chinese, cover picture, players, play time, categories, and owners. "Looks right" on the card still approves at once with no editor. A reviewed game cannot be edited until it is marked "not reviewed". Every edit is written to an edit history table, and a replaced or removed cover goes to a 30 day recycle bin before it is deleted for good. This replaces the earlier plan to defer editing to feature 19 (AC-16 to AC-25, build steps 10 to 16).
+**Amendment 2026-11-24 (review editing)**: on the "To review" tab the admin can open any game (tap its cover, title, or description) and fix everything before approving it: name and description in English and Chinese, cover picture, players, play time, categories, and owners. "Looks right" on the card still approves at once with no editor. (Changed 2026-12-22: a reviewed game can be edited too, see the amendment below.) Every edit is written to an edit history table, and a replaced or removed cover goes to a 30 day recycle bin before it is deleted for good. This replaces the earlier plan to defer editing to feature 19 (AC-16 to AC-25, build steps 10 to 16).
 
 **Amendment 2026-12-12 (tags on the Add form)**: when a member adds a game by hand, the form now also offers the three fixed tag groups from spec 0014: game feel, game theme, and game mechanics. All three are optional and a member can tick as many as fit. The ticks are saved with the game in the same step that creates it, so the game page shows its chips at once and the admin sees the member's picks, already filled in, when reviewing (AC-26 to AC-31, build steps 17 to 22).
 
 **Amendment 2026-12-12 (delete a game)**: the super admin can delete a junk or duplicate game straight from the Review page, on either tab. A Delete button beside the review button opens a dialog that names the game and says what goes with it (its owners, ratings, and comments, counted), and nothing happens until you confirm. The game row is deleted, everything that points at it goes with it, and its cover moves to the 30 day recycle bin, so a mistake can still be undone by hand from the admin log and the bin. Only the super admin can do this; the database enforces it, so plain admins lose the delete power they had over the API (AC-32 to AC-38, build steps 23 to 28).
+
+**Amendment 2026-12-22 (edit reviewed games, quick owners)**: you no longer have to pull a reviewed game back to To review just to fix a typo. On the Reviewed tab, tap the cover, name, or description and the same editor opens; "Save" keeps the game reviewed and logs the change. Every row on both tabs also shows its owners as chips with a small x, and an "Add owner" button opens a searchable list of active members. One tap saves, with no editor and no extra step.
 
 **Amendment 2026-12-12 (search on Review)**: as the review list grows, finding one game means scrolling and pressing Show more. Both Review tabs now get the shelf's search box and Filters button, cut down to what an admin looks for: the game name (English or Chinese), the player count, and mechanics. They match exactly as the shelf does, but over the whole tab, not just the rows already loaded, and the search lives in the address so a reload or a shared link shows the same list (AC-39 to AC-45, build steps 29 to 32).
 
@@ -68,11 +77,11 @@ Reasoning and options: see [rationale.md](rationale.md).
 - **AC-15**: Every new piece of text exists in English and Chinese. `/games/new` and `/admin/review` set `alternates: await getAlternates(...)` and `robots: { index: false }`. Both pages and the dock work at 360 px wide with no sideways page scroll, and the five tab bottom bar fits at 360 px for admins.
 
 **Acceptance criteria, review editing (amendment)**:
-- **AC-16**: On the "To review" tab, the cover, the name, and the description of a row are each a button (min 44 px target) that opens the editor in a modal: a bottom sheet at 360 px, a centered dialog at 1280 px. "Looks right" on the card still marks the game reviewed at once, without opening the editor, and without saving anything else. On the "Reviewed" tab the cover, name, and description do not open the editor (the name keeps its link to the game page); only "Mark as not reviewed" is offered, and after it the game is editable in "To review".
+- **AC-16**: On the "To review" tab, the cover, the name, and the description of a row are each a button (min 44 px target) that opens the editor in a modal: a bottom sheet at 360 px, a centered dialog at 1280 px. "Looks right" on the card still marks the game reviewed at once, without opening the editor, and without saving anything else. (Changed 2026-12-22 by AC-48: the "Reviewed" tab opens the editor too, and "Mark as not reviewed" is no longer needed to edit.)
 - **AC-17**: The editor has these fields, filled with the saved values: name (English, required, same rules as AC-4), name (Chinese, optional, 1 to 200 characters after trimming, blank stored as null), description (English and Chinese, each optional, up to 4000 characters, blank stored as null), players min and max, play time min and max (same rules as AC-4), categories (any number, picked from the list), owners (any number of active members, picked from a member list with the current owners ticked), and cover (AC-18). English and Chinese text sit side by side in two tabs ("English", "中文") inside the editor; a field error switches to the tab that holds it.
 - **AC-18**: The cover field shows the current picture with "Replace" and "Remove". A new picture goes through the same browser pipeline as AC-7 (600 px, WebP or JPEG, under 150 KB, tint saved); the server checks it again as in AC-7. "Remove" clears `cover_path` and `cover_tint` and the game shows the tint tile. Nothing changes until Save.
-- **AC-19**: The editor has "Save", "Save and looks right", and "Cancel". "Save" writes every change in one transaction and keeps the game in "To review" (the row shows the new values after the page refreshes). "Save and looks right" does the same and marks the game reviewed in the same transaction (the game moves to "Reviewed"). Closing a modal with unsaved changes asks first. A field that breaks a rule shows its message next to it, nothing is saved, and every field keeps what was typed (same hand built `onSubmit` rule as the add form). Saving with no change closes the modal and writes no history row.
-- **AC-20**: A name that clashes with another game (same `name_normalized`) saves nothing and shows a message naming the other game. If the game was marked reviewed by another tab while the editor was open, the save is refused with a message ("This game is already reviewed; mark it not reviewed to edit it") and the row refreshes. Only an active admin can save; anyone else is refused with `42501`.
+- **AC-19**: The editor has "Save", "Save and looks right", and "Cancel". "Save" writes every change in one transaction and keeps the game in "To review" (the row shows the new values after the page refreshes). "Save and looks right" does the same and marks the game reviewed in the same transaction (the game moves to "Reviewed"); it shows only for a game that is still in "To review" (AC-49). Closing a modal with unsaved changes asks first. A field that breaks a rule shows its message next to it, nothing is saved, and every field keeps what was typed (same hand built `onSubmit` rule as the add form). Saving with no change closes the modal and writes no history row.
+- **AC-20**: A name that clashes with another game (same `name_normalized`) saves nothing and shows a message naming the other game. (Changed 2026-12-22 by AC-50: a game marked reviewed from another tab while the editor was open now saves normally and stays reviewed; the "already reviewed" refusal is gone.) Only an active admin can save; anyone else is refused with `42501`.
 - **AC-21**: Every successful save writes one `game_edits` row: the game id and its name at that moment, the editor (`auth.uid()`), the time, the list of changed fields, and the full before and after values of those fields (including cover path, category ids, and owner ids). Rows are readable only by admins, never changed or deleted by the app, and survive the game being deleted. The edit and its history row are written in the same transaction, so there is never one without the other.
 - **AC-22**: When a save replaces or removes a cover, the old file is moved from the public `covers` bucket to the private `covers-trash` bucket and recorded in `cover_trash` (path, game id, trashed at, trashed by). A file nobody points to is never left public. If the new cover upload fails or the save fails, the new file is removed, the old cover stays, and nothing is trashed. If moving the old file fails after a successful save, the save stands, the error is logged, and the old file stays in `covers` (harmless orphan).
 - **AC-23**: A daily job deletes trashed covers older than 30 days: it removes the file through the Storage API and then the `cover_trash` row. A failure on one file keeps its row so the next run retries. Within 30 days an admin can restore a cover by moving the file back and setting `cover_path` in the Supabase dashboard (no UI).
@@ -106,6 +115,18 @@ Reasoning and options: see [rationale.md](rationale.md).
 **Acceptance criteria, take photo (amendment 2026-12-15)**:
 - **AC-46**: On a device whose main pointer is touch (`(pointer: coarse)`), the cover field on `/games/new` shows two buttons: "Take photo" (`Camera` icon, primary style) first, then "Choose file" (`ImagePlus` icon). "Take photo" opens a second hidden file input with `accept="image/*"` and `capture="environment"`, so the phone opens its own camera app on the back camera; "Choose file" opens the existing input without `capture`, so the phone offers its gallery. On a fine pointer (a desktop or laptop) "Take photo" is hidden by CSS and only "Choose file" shows. Both buttons are at least 44px tall, are turned off while the form is busy or a picture is being shrunk, and keep the field's label, hint, and error wiring (the field's `label` still points at the "Choose file" input).
 - **AC-47**: A photo taken with the camera goes through the same browser pipeline and checks as a chosen file (AC-7, AC-8): shrunk to at most 600px wide, WebP or JPEG under 150 KB, tint saved, the same messages on failure, and "Remove" clears it. Cancelling the camera changes nothing. The two button labels exist in English and Chinese, and the field fits at 360px with no sideways page scroll.
+
+**Acceptance criteria, edit reviewed games and quick owners (amendment 2026-12-22)**:
+- **AC-48**: On the "Reviewed" tab, the cover, the name, and the description of a row open the review editor, exactly as on "To review" (AC-16 to AC-18, AC-21, AC-22 all hold, the same bottom sheet at 360 px and centered dialog from `md` up). The name stops being a link to the game page; a "View game page" link sits under the facts, as on "To review". "Mark as not reviewed" and, for the super admin, "Delete" stay on the row. No step like "Mark as not reviewed" is needed first.
+- **AC-49**: The editor of a game that is reviewed when it opens shows a line at the top, "This game stays reviewed after you save.", and the footer has only "Save" and "Cancel" (plus the super admin's "Delete", AC-32). "Save and looks right" is hidden. Closing with unsaved changes asks first (AC-19) and saving with no change closes without a call or a history row. The editor of a game in "To review" is unchanged.
+- **AC-50**: A save never changes the review status by itself. "Save" on a reviewed game writes the changes and one `game_edits` row (AC-21) and leaves `reviewed_at` and `reviewed_by` as they were, so the row stays in "Reviewed" with the same reviewer and time. "Save and looks right" (To review only) still stamps the game reviewed. A `markReviewed` flag sent for a game that is already reviewed is ignored, so a reviewer's name and time are never overwritten. A game marked reviewed (or back to not reviewed) in another tab while the editor was open saves normally and keeps whatever status it has at save time.
+- **AC-51**: The database accepts the save of a reviewed game: `admin_update_game` no longer answers `reviewed`, and `saveGame` no longer answers `alreadyReviewed` (the result, its message `review.editor.problem.alreadyReviewed`, and the stale row refresh for it are removed). Name clashes, cover rules, the one transaction, and the 42501 refusal for non admins stay as in AC-19 to AC-22.
+- **AC-52**: Every row on both tabs shows its owners under the description, above the action buttons: one chip per owner with the member's name and an "x" button (`aria-label` "Remove {name} as owner"), then an "Add owner" button (`UserPlus` icon). A game with no owners shows "No owners yet" beside the button. An owner who is a read only member shows a small "Read only" tag on the chip. Chips wrap at 360 px with no sideways page scroll; every chip's x and the Add button are at least 44 px tall. A tap in the owner area never opens the editor (it sits outside the clickable top block).
+- **AC-53**: "Add owner" opens a dialog (bottom sheet at 360 px, centered from `md`, the editor's own pattern) titled "Add an owner" with a search box and a list of the active members who do not own this game yet, each a button of at least 44 px. The search keeps members whose display name contains the typed text, ignoring case, spaces, punctuation, and full width forms (the same folding the shelf search uses). With nothing typed the whole list shows; with no match it says "No member matches"; when every active member already owns the game it says "Every active member already owns this game". Tapping a member adds that owner at once and closes the dialog. Read only members are not listed (AC-17).
+- **AC-54**: Tapping an owner chip's x removes that owner at once, with no confirm step (adding back is one tap). Any owner can be removed, including a read only member and the last owner (a game with no owners is allowed, as the editor allows today).
+- **AC-55**: Each quick change is one call to `admin_change_game_owner(p_game_id, p_member_id, p_add)`. It checks the caller is an active admin (else `42501`), locks the game row, and then: a missing game answers `notfound`; adding a member who is not an active member answers `inactive`; adding someone who already owns it or removing someone who does not answers `unchanged` and writes nothing; otherwise it inserts or deletes the one `game_owners` row and writes one `game_edits` row (`owner_ids`, before and after as sorted id arrays, `game_name` = the name at that moment, the editor = `auth.uid()`), in the same transaction, and answers `ok`. It never touches `reviewed_at` or `reviewed_by`. The existing owner insert trigger (`on_owner_added`) still runs. Removing an owner is allowed for a disabled member; only adding needs an active one.
+- **AC-56**: While a quick change runs, the row's owner controls are turned off (the chip shows a spinner), so a double tap sends one call, and a second change waits for the first. `ok` and `unchanged` both refresh the row (`router.refresh()`); the action calls `revalidateGames()` on `ok`, so the shelf's owner counts follow. `notfound` (the game was deleted elsewhere), `inactive` ("This member is no longer active"), `forbidden`, and `error` show a `role="alert"` line under the chips, leave the chips as they were, and `notfound` also refreshes the page.
+- **AC-57**: Both tabs read the editor lists (active members, feels, themes, mechanics) once per page view. The lists reach the rows through one provider, not as props repeated on every row. Every new text exists in English and Chinese, and the browser gets only the namespaces it needs. The row's quick owner dialog and the editor's owner tick list (AC-17) stay in step: a change made in either shows in the other after the page refreshes.
 
 ## Decision
 
@@ -289,7 +310,7 @@ Types are regenerated into `src/lib/supabase/database.types.ts`. The migration `
 
 | Action | Key inputs | Key outputs | Auth | Key errors |
 |---|---|---|---|---|
-| `saveGame` | `FormData`: `gameId`, `name`, `nameZh`, `description`, `descriptionZh`, `playersMin`, `playersMax`, `playTimeMin`, `playTimeMax`, `categoryIds`, `ownerIds`, `cover` (File, opt), `coverTint` (opt), `removeCover`, `markReviewed` | `{ status: "ok" }` | active admin | `invalid` (field keys), `clash` (other game), `alreadyReviewed`, `notFound`, `coverInvalid`, `uploadFailed`, `forbidden`, `error` |
+| `saveGame` | `FormData`: `gameId`, `name`, `nameZh`, `description`, `descriptionZh`, `playersMin`, `playersMax`, `playTimeMin`, `playTimeMax`, `categoryIds`, `ownerIds`, `cover` (File, opt), `coverTint` (opt), `removeCover`, `markReviewed` | `{ status: "ok" }` | active admin | `invalid` (field keys), `clash` (other game), `notFound`, `coverInvalid`, `uploadFailed`, `forbidden`, `error` |
 | `createCategory` | `nameEn`, `nameZh` | `{ status: "ok", category }` | active admin | `invalid`, `exists`, `forbidden`, `error` |
 
 Reads: `getReviewQueue` also returns, per row, the Chinese fields, the category ids, and the owners; the loader fetches `getEditorLists()` (all categories, active members) once per page view, in `src/lib/games/review.ts`. After a save the action calls `revalidateGames()` and the client calls `router.refresh()`.
@@ -331,8 +352,8 @@ Reads: `getReviewQueue` also returns, per row, the Chinese fields, the category 
 - Review: Looks right moves a game to Reviewed with the admin's name; Mark as not reviewed clears both columns; verifies **AC-14**.
 - Search ranking and normalization: "CAT" ranks "Catan" before "Concatenate Cats"; a Chinese query matches a Chinese name; `%` matches only a literal percent (pgTAP and Vitest on `pickTint`, `validateNewGame`); verifies **AC-2**, **AC-7**.
 - Editor happy path: the admin opens a game by tapping its title, changes the name, adds a Chinese name, sets two categories, adds an owner, replaces the cover, and taps "Save and looks right"; the game is in "Reviewed" with the new values, one `game_edits` row, and the old cover in `covers-trash`; verifies **AC-16** to **AC-19**, **AC-21**, **AC-22**.
-- "Looks right" on the card marks the game reviewed without opening the editor; a Reviewed row has no editor and "Mark as not reviewed" makes it editable; verifies **AC-16**.
-- Refusals (pgTAP): a member and a guest cannot call `admin_update_game`, create a category, insert someone else's `game_owners` row, or read `game_edits` and `cover_trash`; the function returns `reviewed` for a reviewed game and `clash` for a taken English or Chinese name, writing nothing; verifies **AC-20**, **AC-21**, **AC-25**.
+- "Looks right" on the card marks the game reviewed without opening the editor; a Reviewed row now opens the editor too (AC-48); verifies **AC-16**.
+- Refusals (pgTAP): a member and a guest cannot call `admin_update_game`, create a category, insert someone else's `game_owners` row, or read `game_edits` and `cover_trash`; the function saves a reviewed game and leaves it reviewed (changed 2026-12-22, AC-50) and returns `clash` for a taken English or Chinese name, writing nothing; verifies **AC-20**, **AC-21**, **AC-25**.
 - Failure: a failed new cover upload and a failed `admin_update_game` each leave the old cover public and no trash row; a failed move of the old file keeps the save; verifies **AC-22**.
 - Purge: a `cover_trash` row 31 days old is deleted with its file, a 29 day old row stays, and a failed delete keeps its row (Edge Function test with a stubbed Storage client); verifies **AC-23**.
 - Chinese display: `/zh` shows the Chinese name and description when present and the English otherwise; `/en` never shows Chinese; Vitest on `localized`, browser check on home, shelf, and sheet; verifies **AC-24**.
@@ -508,6 +529,66 @@ No database change: no migration, no new column, no RPC.
 - Browser (`e2e/review-search.spec.ts`, local stack, 360 px and 1280 px): typing a name in lower case without spaces finds two new games and writes `q`; a mechanic picked in the panel applies only on close and its chip removes it; `players=10-15` in the address keeps the 8 to 12 game and drops the 2 player one; no match shows the empty state and Clear all restores the list; switching tabs keeps `q`; `/zh` shows the Chinese box; no sideways scroll; verifies **AC-39** to **AC-43**, **AC-45**.
 - By hand: mark a filtered game "Looks right" and the search stays; type fast and the box is never overwritten; verifies **AC-44**.
 
+### Edit reviewed games and quick owners (amendment 2026-12-22)
+
+**Mode**: ENHANCEMENT of the Review page on the existing stack (Next.js 16 Server Actions, Supabase RPC, next-intl). Decided with the user on 2026-12-22: quick add on each row (add and remove, saved at once), a save keeps a reviewed game reviewed, a quick owner change never changes review status, the Reviewed row opens the editor like To review, and the reviewed editor shows only Save and Cancel.
+
+**Data model**: no new table or column. `game_owners`, `game_edits`, and `games.reviewed_at` and `reviewed_by` are used as they are.
+
+**Migration** `supabase/migrations/20261222090000_edit_reviewed_games.sql` (the earlier migrations are not edited):
+
+1. `create or replace function public.admin_update_game(...)` with the same arguments and grants, copied from `20261125090000_category_groups.sql`, with two changes: the `if g.reviewed_at is not null then return 'reviewed'` branch is removed, and the final stamp becomes `if p_mark_reviewed and g.reviewed_at is null then ... end if` (a reviewed game keeps its reviewer and time). Its return values are now `ok`, `notfound`, `clash`. A comment above the function records that `reviewed` is gone.
+2. New `public.admin_change_game_owner(p_game_id bigint, p_member_id uuid, p_add boolean) returns text`, `language plpgsql`, `security definer`, `set search_path = ''`. Steps: `private.is_admin()` else `42501`; `select ... from public.games where id = p_game_id for update` (not found: `notfound`); read the current owner ids as a sorted array; when adding, check `p_member_id` is an active member (`profiles.status = 'active'`, else `inactive`) unless already an owner; if the set would not change return `unchanged`; insert (`on conflict do nothing`) or delete the one row; call `private.write_game_edit(p_game_id, g.name, array['owner_ids'], jsonb_build_object('owner_ids', old), jsonb_build_object('owner_ids', new))`; return `ok`. `revoke all ... from public, anon`; `grant execute ... to authenticated`. Does not touch `games.reviewed_at`.
+3. Regenerate `src/lib/supabase/database.types.ts`.
+
+**Server actions** (`src/app/[locale]/admin/review/actions.ts`):
+
+| Action | Key inputs | Key outputs | Auth | Key errors |
+|---|---|---|---|---|
+| `saveGame` (changed) | as before | `{ status: "ok" }` | active admin | `alreadyReviewed` removed; the read of `reviewed_at` before the save is dropped; `markReviewed` is sent only by To review rows |
+| `changeOwner` (new) | `gameId`, `memberId` (uuid), `add` (boolean) | `{ status: "ok" }` or `{ status: "unchanged" }` | active admin | `notFound`, `inactive`, `forbidden`, `error` |
+
+`changeOwner` checks that `gameId` is a positive whole number and `memberId` looks like a uuid (else `notFound`), calls the RPC with the admin's own session, maps `42501` to `forbidden`, and on `ok` calls `revalidateGames()`. Failures go through `logFailure` (no member ids or names in logs beyond the game id).
+
+**Components** (`src/components/review/`):
+
+- `review-lists-provider.tsx`: a small client context holding `EditorLists`, rendered once in `ReviewLoader` inside the existing `IntlClientProvider`. `EditableRow` and the owner control read it with a hook, so the lists are not repeated in every row's props. (Runner up: keep passing `lists` as a prop; simpler, but the Reviewed tab can show up to 300 rows and each would carry the whole list.)
+- `editable-row.tsx` takes a `reviewed` boolean and gets the owner control slot; when `reviewed` it passes `reviewed` on to the editor. The Reviewed branch in `review-loader.tsx` now renders `EditableRow` too and the old name `SheetLink` becomes the "View game page" link.
+- `review-editor.tsx`: with `reviewed` it hides "Save and looks right", never sends `markReviewed`, and shows the hint line (`review.editor.staysReviewed`). The `alreadyReviewed` case, its message, and the stale row refresh are removed.
+- `owner-chips.tsx` (new, client): the chips, the x buttons, the "Add owner" button, the alert line, and the pending state; calls `changeOwner` in `useTransition`, then `router.refresh()`.
+- `add-owner-dialog.tsx` (new, client): the `Dialog` (same bottom sheet and centered classes as the editor), the search box, and the candidate list. Name matching uses the shelf's folding helper from `src/lib/games/shelf-filter.ts` through a pure function `filterMembers(members, query)` in `src/lib/games/owner-search.ts` (Vitest beside it). It must not import `@/lib/games/shelf` (see the rules in AGENTS.md).
+- The loader now calls `getEditorLists()` for both tabs (it replaces the `getChoiceLists()` plus empty `members` branch) and sends `review.owners` and `review.editor` to the browser.
+
+**State transitions**: none new. Review state stays `unreviewed` or `reviewed`; only "Looks right" and "Mark as not reviewed" move a game between them. Editing and owner changes never do.
+
+**Value sourcing**:
+
+| Action | Value produced / displayed | Source |
+|---|---|---|
+| quick owner change | which game | `gameId` input (the row's id) |
+| quick owner change | which member | `memberId` input (the id of the tapped member in `lists.members`, or of the chip being removed in `row.owners`) |
+| quick owner change | add or remove | `add` input (true from the dialog, false from a chip's x) |
+| quick owner change | who may be added | `lists.members`, active members only (`getEditorLists`), minus the game's current owners |
+| quick owner change | `game_edits` editor | `auth.uid()` inside `private.write_game_edit` |
+| quick owner change | `game_edits.game_name` | `games.name` read under the row lock |
+| quick owner change | `owner_ids` before and after | the `game_owners` rows under the lock, sorted |
+| quick owner change | chip names and "Read only" tag | `row.owners` (`display_name`, `status`) from `getReviewQueue` |
+| reviewed editor | hint and hidden "Save and looks right" | the `reviewed` flag the row got from the tab it renders in |
+| reviewed save | review stamp | unchanged: the saved `reviewed_at` and `reviewed_by` |
+
+**Key invariants**: a save or owner change never alters `reviewed_at` or `reviewed_by` of a reviewed game; every real change writes exactly one `game_edits` row in the same transaction; an `unchanged` owner call writes nothing; a game can have zero owners; only an active member is ever added as an owner.
+
+**Security model**: both functions are `security definer` with an empty `search_path` and check `private.is_admin()` first, as `admin_update_game` does; a member, guest, or disabled admin gets `42501`. The new function is granted to `authenticated` only, and the table policies "admins add any owner" and "admins remove any owner" stay for the editor. No secret key is used. No member email or other private column is read: the member list already carries only id, display name, and status.
+
+**Failure and edge cases**: a game deleted while the page is open gives `notFound` (alert, then refresh). A member disabled while the dialog is open gives `inactive`. Two admins adding different owners at the same moment both succeed (each call locks the row in turn and touches one member). Two admins saving the editor at the same moment: last save wins, as before. An editor opened from a reviewed row stays on screen if another admin marks the game "not reviewed"; the save then goes through and the game stays not reviewed (AC-50).
+
+**Critical test scenarios** (edit reviewed games and quick owners):
+- pgTAP: `admin_update_game` on a reviewed game returns `ok`, writes the new values and one `game_edits` row, and leaves `reviewed_at` and `reviewed_by` as they were; with `p_mark_reviewed` true on a reviewed game the stamp is not rewritten; on an unreviewed game `p_mark_reviewed` true still stamps; verifies **AC-50**, **AC-51**.
+- pgTAP: `admin_change_game_owner` add `ok` (row inserted, one `game_edits` row with sorted before and after ids, review status untouched), add again `unchanged` (no history row), remove `ok`, remove the last owner `ok`, add a disabled member `inactive`, remove a disabled owner `ok`, missing game `notfound`; a member, a guest, and a disabled admin get `42501` and nothing is written; the `on_owner_added` trigger still ran; verifies **AC-54**, **AC-55**.
+- Vitest, actions: `changeOwner` maps each RPC answer, `42501` to `forbidden`, a bad id to `notFound`, calls `revalidateGames()` only on `ok`; `saveGame` no longer reads `reviewed_at`, has no `alreadyReviewed`, and never sends a stamp request for a reviewed game; verifies **AC-50** to **AC-56**.
+- Vitest, pure and render: `filterMembers` (case, spaces, punctuation, full width, empty query, no match, already owners left out); `OwnerChips` shows chips, the "No owners yet" line, the "Read only" tag, and turns controls off while pending; the reviewed editor has no "Save and looks right" and shows the hint; verifies **AC-49**, **AC-52**, **AC-53**, **AC-56**.
+- Browser (`e2e/review-reviewed-edit.spec.ts`, local stack, 360 px and 1280 px): on the Reviewed tab tap a name, change the description, tap Save, and the game stays in Reviewed with the new text and the same "Reviewed by" line; on both tabs add an owner through the dialog with a typed search, see the chip, remove it with the x, and see the shelf's owner count follow; the owner area never opens the editor; no sideways scroll at 360 px; `/zh` shows Chinese text; verifies **AC-48**, **AC-49**, **AC-52** to **AC-57**.
+
 ## Build plan
 
 Ordered as Tracer Bullet (the project approach): one thin thread from the database to a saved game first, then each strand thickened.
@@ -553,6 +634,19 @@ Search on Review (amendment 2026-12-12), still Tracer Bullet: the pure rules fir
 33. [x] (2026-12-15) `cover-picker.tsx`: replace the visible native file input with the two buttons over two hidden inputs (gallery and `capture="environment"`), both feeding the existing `pick`; show "Take photo" only under `(pointer: coarse)`; add the `addGame.cover.takePhoto` and `chooseFile` messages in both languages, satisfies **AC-46**, **AC-47**
 34. [x] (2026-12-15, the Vitest check passes; the Playwright check is written but needs the local stack to run) Tests: a Vitest render check that both inputs exist with the right `accept` and `capture`, and that a file from either reaches the pipeline; a Playwright check at 360px (touch emulation shows both buttons) and 1280px (only "Choose file"), satisfies **AC-46**, **AC-47**
 
+Amendment 2026-12-22 (edit reviewed games and quick owners), Tracer Bullet: one owner added through the database, action, and chip first, then the Reviewed editor, then the polish.
+
+35. [ ] Migration `20261222090000_edit_reviewed_games.sql`: `admin_update_game` without the `reviewed` branch and with the guarded stamp, and `admin_change_game_owner` with its grants; regenerate `database.types.ts`. Satisfies **AC-50**, **AC-51**, **AC-55**.
+36. [ ] pgTAP `supabase/tests/database/21_edit_reviewed_games.test.sql` for both functions (the cases in the test scenarios), and fix `10_review_edit.test.sql` and `11_category_groups.test.sql`, which expect `reviewed`. Satisfies **AC-50**, **AC-51**, **AC-55**.
+37. [ ] Thin thread: `changeOwner` in `actions.ts` and a bare `OwnerChips` (chips with x, no dialog yet) on the To review rows, so one owner can be removed end to end. Satisfies **AC-54**, **AC-55**, **AC-56**.
+38. [ ] Pure `src/lib/games/owner-search.ts` with `filterMembers` (Vitest), and `AddOwnerDialog` wired into `OwnerChips`. Satisfies **AC-53**.
+39. [ ] `ReviewListsProvider`; `ReviewLoader` reads `getEditorLists()` on both tabs and sends `review.owners` and `review.editor` to the browser; `EditableRow` and `OwnerChips` read the lists from it. Satisfies **AC-57**.
+40. [ ] `saveGame`: drop the `reviewed_at` read and the `alreadyReviewed` result; the editor drops its `alreadyReviewed` case and message; update `actions.test.ts`. Satisfies **AC-50**, **AC-51**.
+41. [ ] Reviewed rows render `EditableRow` (with `reviewed`), "View game page" replaces the name link, and the editor shows the hint and hides "Save and looks right" for a reviewed game; `OwnerChips` shows on both tabs. Satisfies **AC-48**, **AC-49**, **AC-52**.
+42. [ ] Messages: `review.owners.*` and `review.editor.staysReviewed` in `messages/en.json` and `messages/zh.json` with the same keys, remove `review.editor.problem.alreadyReviewed`; the PR needs a native reader check of the Chinese. Satisfies **AC-57**.
+43. [ ] Vitest render checks (chips, dialog search and empty states, reviewed editor buttons) and the Playwright check `e2e/review-reviewed-edit.spec.ts`; update `e2e/review-edit.spec.ts`, which expects the old "no editor on Reviewed" behavior. Satisfies **AC-48** to **AC-57**.
+44. [ ] Docs: add one line to `docs/daily-log.md`, and tell `/sync` that AGENTS.md's Review notes (if any mention "reviewed games are read only") need a touch up. Satisfies none directly (housekeeping).
+
 ## Consequences
 
 **Positive**:
@@ -565,7 +659,7 @@ Search on Review (amendment 2026-12-12), still Tracer Bullet: the pure rules fir
 - Admins get a fifth bottom tab, so tabs are narrower at 360 px for you only.
 - The cover goes through three steps (upload, insert, cover update) with manual cleanup instead of one transaction; a crash between steps can leave an orphan file in the bucket (no game points to it, harmless, removable later).
 - `getViewer()` now reads `profiles` on every nav render (one indexed row, under `Suspense`).
-- (Amendment) The admin edits a game's details in the Review editor (replaces the earlier "fix in the Supabase dashboard until feature 19" note). Only unreviewed games are editable; a reviewed game must be marked not reviewed first.
+- (Amendment) The admin edits a game's details in the Review editor (replaces the earlier "fix in the Supabase dashboard until feature 19" note). Reviewed games are editable too since 2026-12-22 (AC-48); a save keeps them reviewed.
 - (Amendment) Chinese display touches every public read, so the cached reads now cache once per language.
 - (Amendment) The recycle bin purge depends on `pg_cron`, `pg_net`, and an Edge Function, which is more moving parts than the rest of the app.
 - (Amendment) A trashed cover can only be restored by hand in the dashboard within 30 days.
@@ -581,6 +675,10 @@ Search on Review (amendment 2026-12-12), still Tracer Bullet: the pure rules fir
 - (Search amendment) The "Reviewed" tab now reads the three choice lists on every view (for the mechanic chips).
 - (Search amendment) The Review page and the shelf now share the filter panel pieces, so a change to the shelf's panel look changes Review too.
 - The admin not found page may stream with status 200.
+- (Reviewed edits amendment) Editing a reviewed game and adding or removing an owner never send it back to To review, so a wrong edit to a reviewed game is not caught by a second look. The `game_edits` row is the only trail, and no screen shows it yet.
+- (Reviewed edits amendment) The Reviewed tab now reads the members and the three tag lists on every view, as To review already does (small reads).
+- (Reviewed edits amendment) A quick owner removal has no confirm and no Undo; adding the owner back is one tap, and `game_edits` records both.
+- (Reviewed edits amendment) Two ways to change owners now exist (the row's chips and the editor's tick list). The editor's list sends the whole owner set, so a chip change made after the editor opened is overwritten by that save (last save wins).
 
 - Search and the own toggle share the one at a time Server Action queue, so a slow search can delay a tap by a moment.
 
@@ -604,3 +702,5 @@ Search on Review (amendment 2026-12-12), still Tracer Bullet: the pure rules fir
 - [ ] Tags on the Add form (AC-26 to AC-31): a member cannot add tags to an existing game they find in search ("I own this" does not offer them); a separate feature if wanted.
 - [ ] `ChoiceGroup` moves out of the review folder: `/sync` should note the shared location in `AGENTS.md` after the build.
 - [ ] Spec 0012 (shelf owner filter) is still `Assumed`; unrelated to this feature, but still owed.
+- [ ] (Reviewed edits amendment) A screen that shows `game_edits` (who changed what on a reviewed game, and when). Until then the trail is stored but not visible.
+- [ ] (Reviewed edits amendment) If owner changes from two admins collide often, make the editor's owner tick list send only the owners it added or removed instead of the whole set.
