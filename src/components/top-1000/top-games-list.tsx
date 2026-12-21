@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -21,11 +22,13 @@ import {
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
 import {
   layoutFromCookies,
   topLayoutCookie,
   type TopLayout,
 } from "@/lib/games/top-1000-layout";
+import { scrollDeltaToKeepInPlace } from "@/lib/games/top-1000-scroll";
 import {
   parseTopPage,
   TOP_PAGES,
@@ -262,7 +265,9 @@ function PageList({
   const range = topPageRange(page);
 
   const started = useRef(false);
-  const anchor = useRef<number | null>(null);
+  const head = useRef<HTMLDivElement>(null);
+  // Where the picker sat on screen just before a layout switch.
+  const pickerTop = useRef<number | null>(null);
   const latest = useRef({ games, status, layout });
   useEffect(() => {
     latest.current = { games, status, layout };
@@ -335,25 +340,23 @@ function PageList({
     };
   }, [save]);
 
-  // After a layout switch, bring the row that was nearest the top back (AC-5).
-  useEffect(() => {
-    const id = anchor.current;
-    anchor.current = null;
-    if (id === null) return;
-    document
-      .querySelector(`[data-game-id="${id}"]`)
-      ?.scrollIntoView({ block: "start" });
+  // After a layout switch the page stays where it was: the rows change shape,
+  // so the picker is put back at the same place on screen (AC-5).
+  useLayoutEffect(() => {
+    const before = pickerTop.current;
+    pickerTop.current = null;
+    const el = head.current;
+    if (before === null || el === null) return;
+    const delta = scrollDeltaToKeepInPlace(
+      before,
+      el.getBoundingClientRect().top,
+    );
+    if (delta !== 0) window.scrollBy(0, delta);
   }, [layout]);
 
   function pick(next: TopLayout) {
     if (next === layout) return;
-    const rows = document.querySelectorAll<HTMLElement>("[data-game-id]");
-    for (const row of rows) {
-      if (row.getBoundingClientRect().bottom > 0) {
-        anchor.current = Number(row.dataset.gameId);
-        break;
-      }
-    }
+    pickerTop.current = head.current?.getBoundingClientRect().top ?? null;
     document.cookie = topLayoutCookie(next);
     setPicked(next);
   }
@@ -362,7 +365,7 @@ function PageList({
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <div className="flex items-end justify-between gap-3">
+      <div ref={head} className="flex items-end justify-between gap-3">
         <div className="flex min-w-0 flex-col">
           <h2 className="text-lg font-semibold">
             {t("pages.heading", { range })}
@@ -408,7 +411,12 @@ function PageList({
           </EmptyContent>
         </Empty>
       ) : (
-        <ul className={isGrid ? gridClass : listClass}>
+        <ul
+          className={cn(
+            isGrid ? gridClass : listClass,
+            "[overflow-anchor:none]",
+          )}
+        >
           {games.map((game) =>
             isGrid ? (
               <TopCard key={game.id} game={game} />
