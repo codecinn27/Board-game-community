@@ -19,7 +19,10 @@ describe("CoverTile", () => {
     );
 
     expect(html).toContain("<img");
-    expect(html).toContain("covers%2Fsplendor.jpg");
+    expect(html).toContain(
+      'src="https://abc.supabase.co/storage/v1/object/public/covers/splendor.jpg"',
+    );
+    expect(html).not.toContain("/_next/image");
     expect(html).not.toContain(">S<");
     vi.unstubAllEnvs();
   });
@@ -88,7 +91,9 @@ describe("CoverTile", () => {
     expect(html).toContain("size-11");
   });
 
-  it("tells the browser how wide the tile shows", () => {
+  // Vercel's resizer answers 402 once the plan's quota is used, so covers load
+  // straight from Supabase. `unoptimized` also drops srcset and sizes.
+  it("loads straight from the bucket, with no resized copies", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abc.supabase.co");
 
     const html = render(
@@ -100,7 +105,9 @@ describe("CoverTile", () => {
       />,
     );
 
-    expect(html).toContain('sizes="(min-width: 768px) 20vw, 50vw"');
+    expect(html).not.toContain("srcSet");
+    expect(html).not.toContain("srcset");
+    expect(html).not.toContain("/_next/image");
     vi.unstubAllEnvs();
   });
 
